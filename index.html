@@ -3943,7 +3943,7 @@ function addReportButton(){
 }
 (function(){
   const orig = renderProfitsReport;
-  renderProfitsReport = function(){ orig(); addReportButton(); };
+  renderProfitsReport = function(){ orig(); addReportButton(); setTimeout(()=> attachSideScroll(document.getElementById('profitsModal')), 30); };
   const bp = document.getElementById('btnProfits');
   bp.replaceWith(bp.cloneNode(true));
   document.getElementById('btnProfits').addEventListener('click', ()=> renderProfitsReport());
@@ -4011,6 +4011,42 @@ async function sendPortalLink(sub){
     try{ await navigator.clipboard.writeText(text); showSavedToast('✅ اننسخ الرابط — الصقه بأي محادثة واتساب', 4000); }
     catch(e){ prompt('انسخ الرابط:', link); }
   }
+}
+
+// ---------- شريط تمرير رفيع على اليسار (سحب لفوق ولتحت بسرعة) ----------
+function attachSideScroll(modal){
+  if(!modal) return;
+  let track = modal.querySelector('.side-scroll');
+  if(!track){
+    track = document.createElement('div');
+    track.className = 'side-scroll';
+    track.style.cssText = 'position:fixed; left:3px; top:10px; bottom:10px; width:18px; border-radius:9px; background:rgba(255,255,255,.35); z-index:10001; touch-action:none;';
+    const thumb = document.createElement('div');
+    thumb.style.cssText = 'position:absolute; left:2px; right:2px; top:0; height:60px; border-radius:7px; background:#0f6b7c; box-shadow:0 1px 4px rgba(0,0,0,.4);';
+    track.appendChild(thumb); modal.appendChild(track);
+    const upd = ()=>{
+      const max = modal.scrollHeight - modal.clientHeight;
+      track.style.display = max > 20 ? 'block' : 'none';
+      const th = Math.max(48, track.clientHeight * modal.clientHeight / modal.scrollHeight);
+      thumb.style.height = th + 'px';
+      const r = max > 0 ? modal.scrollTop / max : 0;
+      thumb.style.top = (r * (track.clientHeight - th)) + 'px';
+    };
+    const moveTo = (clientY)=>{
+      const rect = track.getBoundingClientRect(); const th = thumb.offsetHeight;
+      const r = Math.min(1, Math.max(0, (clientY - rect.top - th/2) / (rect.height - th)));
+      modal.scrollTop = r * (modal.scrollHeight - modal.clientHeight);
+    };
+    let drag = false;
+    track.addEventListener('pointerdown', e=>{ drag = true; track.setPointerCapture(e.pointerId); moveTo(e.clientY); e.preventDefault(); });
+    track.addEventListener('pointermove', e=>{ if(drag) moveTo(e.clientY); });
+    track.addEventListener('pointerup', ()=>{ drag = false; });
+    track.addEventListener('pointercancel', ()=>{ drag = false; });
+    modal.addEventListener('scroll', upd);
+    window.addEventListener('resize', upd);
+    track._upd = upd;
+  }
+  track._upd();
 }
 </script>
 </body>
