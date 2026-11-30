@@ -727,6 +727,7 @@ async function cloudLogout(){
     <button type="button" id="btnRenewedMsgs" style="width:100%; text-align:right; background:#e8f5ec; border:1px solid #25a35a; color:#1e7a45; border-radius:9px; padding:9px 12px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer; margin-bottom:6px;">📲 رسالة للمشتركين المجددين <span id="renewedMsgsCount" style="background:#1e7a45; color:#fff; border-radius:999px; padding:0 8px; margin-inline-start:4px; font-weight:800;">0</span></button>
     <div id="subsBox">
       <button type="button" class="subs-close" id="subsCloseTop">▲ إغلاق قائمة المشتركين</button>
+      <div id="listFilters" style="display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 8px;"></div>
       <input class="search" id="search" placeholder="بحث بالاسم أو الهاتف...">
       <div class="list" id="list"></div>
       <div id="subsNav" style="display:none; position:fixed; left:6px; top:50%; transform:translateY(-50%); z-index:50; flex-direction:column; gap:8px;">
@@ -1609,12 +1610,36 @@ function render(){
   renderReminders();
 }
 
+let listFilter = 'all';
+function listFilterFn(s){
+  switch(listFilter){
+    case 'active': return statusOf(s).cls !== 'bad';
+    case 'expired': return statusOf(s).cls === 'bad';
+    case 'wireless': return /wireless/i.test(s.lineType||'');
+    case 'fiber': return /fiber/i.test(s.lineType||'');
+    case 'debt': return remainingDebtOf(s) > 0;
+    default: return true;
+  }
+}
+function renderListFilters(){
+  const host = document.getElementById('listFilters'); if(!host) return;
+  const all = state.subscribers || [];
+  const defs = [['all','الكل'],['active','✅ نشط'],['expired','⛔ منتهي'],['wireless','📡 وايرلس'],['fiber','💡 فايبر'],['debt','🔴 دين']];
+  host.innerHTML = defs.map(([k,l])=>{
+    const n = all.filter(s=>{ const old=listFilter; listFilter=k; const r=listFilterFn(s); listFilter=old; return r; }).length;
+    const on = k===listFilter;
+    return `<button type="button" data-lf="${k}" style="padding:6px 10px; border-radius:999px; border:1px solid ${on?'var(--teal)':'var(--line)'}; background:${on?'var(--teal)':'#fff'}; color:${on?'#fff':'var(--ink)'}; font-family:Tajawal,sans-serif; font-size:12.5px; font-weight:700; cursor:pointer;">${l} ${n}</button>`;
+  }).join('');
+  host.querySelectorAll('[data-lf]').forEach(b=> b.onclick = ()=>{ listFilter = b.dataset.lf; renderList(); });
+}
 function renderList(){
   updateSubCountBadge();
   const listEl = document.getElementById('list');
   const q = document.getElementById('search').value.trim().toLowerCase();
+  renderListFilters();
   const subs = state.subscribers
     .filter(s => !q || s.name.toLowerCase().includes(q))
+    .filter(s => listFilterFn(s))
     .sort((a,b)=> (a.expiryDate+'T'+(a.expiryTime||'00:00')).localeCompare(b.expiryDate+'T'+(b.expiryTime||'00:00')));
 
   if(subs.length === 0){
@@ -3655,6 +3680,20 @@ function buildMonthlyTrendHtml(){
   `;
 }
 
+function buildCountsHtml(){
+  const all = state.subscribers || [];
+  const isAct = s => statusOf(s).cls !== 'bad';
+  const tally = (keyFn, order) => {
+    const m = {};
+    all.forEach(s=>{ const k = keyFn(s) || 'غير محدد'; (m[k] = m[k] || {a:0,t:0}).t++; if(isAct(s)) m[k].a++; });
+    const keys = Object.keys(m).sort((x,y)=>{ const i=order.indexOf(x), j=order.indexOf(y); return (i<0?99:i)-(j<0?99:j) || m[y].t-m[x].t; });
+    return keys.map(k=>`<tr><td style="padding:5px 4px; border-bottom:1px solid #eee;">${escapeHtml(k)}</td><td style="padding:5px 4px; border-bottom:1px solid #eee; text-align:center; color:#1e8a5f; font-weight:bold;">${m[k].a}</td><td style="padding:5px 4px; border-bottom:1px solid #eee; text-align:center; color:#b3413e;">${m[k].t-m[k].a}</td><td style="padding:5px 4px; border-bottom:1px solid #eee; text-align:center;">${m[k].t}</td></tr>`).join('');
+  };
+  const head = (title)=>`<h4 style="margin:14px 0 6px; color:#333;">${title}</h4>
+    <table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr style="background:#f2f2f2;"><th style="padding:5px 4px; text-align:right;">النوع</th><th style="padding:5px 4px;">فعّال</th><th style="padding:5px 4px;">منتهي</th><th style="padding:5px 4px;">المجموع</th></tr></thead><tbody>`;
+  return head('📦 عدد المشتركين حسب الباقة') + tally(s=>s.subType, ['Economy','Plus','Standard','Turbo','Business Pro']) + '</tbody></table>' +
+         head('📡 عدد المشتركين حسب نوع الخط') + tally(s=>s.lineType, ['EarthLink Wireless','EarthLink Fiber']) + '</tbody></table>';
+}
 function renderProfitsReport(){
   const allSubs = state.subscribers || [];
 
@@ -3719,6 +3758,7 @@ function renderProfitsReport(){
     <div style="margin-bottom:10px; padding:6px 10px; background:#eef1ec; border-radius:8px; font-size:11.5px; color:#666;">
       💡 الأرباح أدناه محسوبة فقط من المشتركين الفعالين (اشتراكهم لسه ما انتهى).
     </div>
+    ${buildCountsHtml()}
     <h4 style="margin:14px 0 6px; color:#333;">📊 الأرباح حسب نوع الخط</h4>
     <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
       <thead><tr style="background:#f2f2f2;">
