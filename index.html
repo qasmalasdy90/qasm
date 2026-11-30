@@ -1702,6 +1702,7 @@ function renderMain(){
       <div class="toolbar-side">
         <button class="tbtn gold" id="btnPrint">🖨 طباعة الوصل</button>
         <button class="tbtn" id="btnDebtReminder">🔴 دين لم يسدد</button>
+        <button class="tbtn" id="btnPortalLink">🔗 دز رابط اشتراكه</button>
         <button class="tbtn danger" id="btnDelete">حذف المشترك</button>
       </div>
     </div>
@@ -1751,6 +1752,7 @@ function renderMain(){
   document.getElementById('btnEdit').onclick = ()=>{ mode='edit'; render(); };
   document.getElementById('btnPrint').onclick = ()=> printReceipt();
   document.getElementById('btnShare').onclick = ()=> shareReceiptImage(sub);
+  document.getElementById('btnPortalLink').onclick = ()=> sendPortalLink(sub);
   document.getElementById('btnDebtReminder').onclick = (e)=>{
     if(!sub.phone){ alert('⚠️ لا يوجد رقم هاتف مسجل لهذا المشترك'); return; }
     if(remainingDebtOf(sub) <= 0){ alert('✅ هذا المشترك ما عليه دين متبقي.'); return; }
@@ -3949,6 +3951,23 @@ function afterCloudReady(){
   cloudBackupDaily();
 }
 updateNotifBtn();
+
+// ---------- رابط المشترك (يدزه واتساب جاهز بالاسم واسم الاشتراك) ----------
+const PORTAL_URL = 'https://qasmalasdy90.github.io/qasm/portal.html';
+function portalLinkFor(sub){
+  return PORTAL_URL + '?n=' + encodeURIComponent(sub.name||'') + '&u=' + encodeURIComponent(sub.nameEn||'');
+}
+async function sendPortalLink(sub){
+  // رابط عام لكل المشتركين — المشترك يكتب بنفسه اسمه بالعربي واسم اشتراكه بالانكليزي
+  const link = PORTAL_URL;
+  const text = `عزيزي المشترك ${sub.name}\nتكدر تشوف وصل اشتراكك وكم باقي لك من هذا الرابط:\n${link}\n\nافتح الرابط واكتب:\n١. اسمك بالعربي مثل ما مسجل عندنا\n٢. اسم اشتراكك بالانكليزي${sub.nameEn ? ' ('+sub.nameEn+')' : ''}\n\nقاسم الاسدي للانترنت`;
+  const num = sub.phone ? toWhatsAppNumber(sub.phone) : '';
+  if(num){ window.open('https://wa.me/'+num+'?text='+encodeURIComponent(text), '_blank', 'noopener'); }
+  else {
+    try{ await navigator.clipboard.writeText(text); showSavedToast('✅ اننسخ الرابط — الصقه بأي محادثة واتساب', 4000); }
+    catch(e){ prompt('انسخ الرابط:', link); }
+  }
+}
 </script>
 </body>
 </html>
