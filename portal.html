@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="portal.webmanifest" id="pmf">
+<link rel="icon" href="portal-icon-192.png"><link rel="apple-touch-icon" href="portal-apple-touch-icon.png">
+<meta name="theme-color" content="#094f5c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="اشتراكي">
 <title>اشتراكي — قاسم الاسدي للانترنت</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap');
@@ -37,6 +41,22 @@ button.go{width:100%; margin-top:14px; padding:13px; border:none; border-radius:
 #cardHost{display:flex; justify-content:center;}
 .again{width:100%; margin-top:12px; padding:11px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--teal-dark); font-family:inherit; font-size:14px; cursor:pointer;}
 .foot{text-align:center; color:var(--muted); font-size:12px; margin-top:14px;}
+
+/* ===== تحسين صفحة الدخول ===== */
+body{background:linear-gradient(180deg,#d9ece9 0,#eef1ec 260px);}
+.hero{background:linear-gradient(135deg,#0d3b52,#0d6e7f 55%,#12996f); color:#fff; border-radius:18px; padding:22px 18px 18px; text-align:center; margin-bottom:14px; box-shadow:0 8px 22px rgba(13,59,82,.28); border-bottom:4px solid #d9a230;}
+.hero-ic{width:62px; height:62px; margin:0 auto 6px; border-radius:50%; background:rgba(255,255,255,.16); display:flex; align-items:center; justify-content:center; font-size:32px;}
+.hero h1{color:#fff; font-size:26px; margin:2px 0 0; font-family:'Cairo',sans-serif; font-weight:800;}
+.hero .sub{color:#ffe6a8; font-size:15px; font-weight:700; margin:2px 0 6px;}
+.hero-s{font-size:13px; opacity:.92;}
+.box{border-radius:18px; padding:18px; border:1px solid #d6e4e0; box-shadow:0 6px 18px rgba(20,40,45,.08); border-top:4px solid #1662ad;}
+label{font-weight:700; font-size:13.5px;}
+.lb-n{color:#1662ad;} .lb-u{color:#0d6e7f;}
+input{background:#f7fafb; border:1.5px solid #cfdcd9; border-radius:12px; padding:13px;}
+#inName:focus{outline:none; border-color:#1662ad; box-shadow:0 0 0 3px rgba(22,98,173,.15);}
+#inUser:focus{outline:none; border-color:#0d6e7f; box-shadow:0 0 0 3px rgba(13,110,127,.18);}
+button.go{background:linear-gradient(90deg,#0d6e7f,#12996f); border-radius:12px; padding:14px; font-size:17px; box-shadow:0 4px 12px rgba(13,110,127,.3);}
+a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec; color:#1e7a45; border:1px solid #25a35a; border-radius:12px; padding:11px; font-weight:700; font-size:13.5px; margin-top:14px;}
 /* ===== WhatsApp reminder card (rendered off-screen, then captured as an image) ===== */
   .reminder-card{
     width:480px;
@@ -234,22 +254,57 @@ button.go{width:100%; margin-top:14px; padding:13px; border:none; border-radius:
   }
 
   
+  /* ===== تحسين الألوان والترتيب ===== */
+  .r-sec{margin:8px 0; border-radius:10px; overflow:hidden; border:1px solid #e0d6bd; background:#fffdf7;}
+  .r-sec-t{padding:5px 12px; font-weight:800; font-size:12.5px; color:#fff; text-align:right;}
+  .sec-user .r-sec-t{background:linear-gradient(90deg,#1662ad,#2b7fd0);}
+  .sec-sub .r-sec-t{background:linear-gradient(90deg,#0d6e7f,#12996f);}
+  .sec-money .r-sec-t{background:linear-gradient(90deg,#b07a14,#d9a230);}
+  .r-sec .r-row{border-radius:0; border-bottom:1px solid #eee5cf; background:transparent !important;}
+  .r-sec .r-row:last-child{border-bottom:none;}
+  .r-sec .r-row:nth-child(odd){background:#f8f4ea !important;}
+  .sec-user .r-row .k{color:#1662ad;} .sec-sub .r-row .k{color:#0d6e7f;} .sec-money .r-row .k{color:#8a5a00;}
+  .r-row .v.ok{color:#1e8a50;}
+  .r-sec .r-row.r-debt{background:#fbe7e7 !important;} .r-row.r-debt .k,.r-row.r-debt .v{color:#c33f3f; font-size:14px;}
+  .r-sec .r-notes-row{background:#fdf2e3 !important; border:none; border-top:1px solid #e8cf9c;}
+  .status-line{font-size:14px; padding:8px;}
+  .reminder-card .rc-body{background:#fff; border:1px solid #e6dcc3; border-radius:12px; padding:12px 14px;}
+  .reminder-card .rc-body b{background:rgba(0,0,0,.04); padding:1px 7px; border-radius:6px;}
+  .reminder-card .rc-greeting{background:linear-gradient(90deg,transparent,rgba(200,146,43,.15),transparent); padding:6px; border-radius:8px;}
+  .reminder-card.kind-debt{background:linear-gradient(180deg,#fdecec,#faf6ee 200px);}
+  .reminder-card.kind-renewed{background:linear-gradient(180deg,#e4f5ea,#faf6ee 200px);}
+
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>📶 اشتراكي</h1>
-  <div class="sub">قاسم الاسدي للانترنت — شوف وصل اشتراكك</div>
+  <div class="hero" id="hero">
+    <div class="hero-ic">📶</div>
+    <h1>اشتراكي</h1>
+    <div class="sub">قاسم الاسدي للانترنت</div>
+    <div class="hero-s">شوف وصل اشتراكك وكم باقي لك</div>
+  </div>
   <div class="box" id="loginCard">
-    <label for="inName">اسمك (مثل ما مسجل عندنا)</label>
+    <label for="inName" class="lb-n">👤 اسمك بالعربي (مثل ما مسجل عندنا)</label>
     <input id="inName" autocomplete="off" placeholder="مثلاً: علي حسن">
-    <label for="inUser">اسم الاشتراك</label>
+    <label for="inUser" class="lb-u">🔑 اسم الاشتراك بالانكليزي</label>
     <input id="inUser" class="en" autocomplete="off" autocapitalize="off" placeholder="مثلاً: s60 أو s60@vzggx2">
     <button class="go" id="btnGo">عرض وصلي</button>
     <div class="err" id="err"></div>
   </div>
-  <div id="result"><div id="cardHost"></div><button class="again" id="btnAgain">🔄 تحديث / مشترك ثاني</button></div>
-  <div class="foot">للاستفسار تواصل وياه واتساب: 07705663837</div>
+  <div id="result"><div id="cardHost"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div><button class="again" id="btnAgain" style="font-size:12.5px; padding:8px; color:#777;">مشترك ثاني؟ (تسجيل خروج)</button><button id="btnInstall" style="display:none; width:100%; margin-top:10px; padding:12px; border:none; border-radius:10px; background:#0d6e7f; color:#fff; font-family:inherit; font-weight:700; font-size:15px;">📲 ثبّت اشتراكي على الشاشة</button><div style="text-align:center; font-size:12.5px; color:#666; margin-top:8px;">💡 لتثبيته: من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية»</div></div>
+  <a class="wa" href="https://wa.me/9647705663837" target="_blank" rel="noopener">💬 للاستفسار تواصل وياه واتساب: 07705663837</a>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة الجديدة ٣ ✅</div>
+</div>
+
+<div id="instSheet" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(8,30,40,.55); align-items:flex-end; justify-content:center;">
+  <div style="width:100%; max-width:520px; background:#fff; border-radius:22px 22px 0 0; padding:20px 18px 22px; text-align:center; box-shadow:0 -8px 30px rgba(0,0,0,.3); border-top:5px solid #d9a230;">
+    <img src="portal-icon-192.png" alt="" style="width:76px; height:76px; border-radius:18px; box-shadow:0 4px 12px rgba(0,0,0,.25);">
+    <div style="font-size:19px; font-weight:800; color:#0d3b52; margin:10px 0 4px;">ثبّت اشتراكك على شاشتك</div>
+    <div id="instTxt" style="font-size:14px; color:#456; line-height:1.8; margin-bottom:14px;">ثبّته مرة وحدة، وبعدها تضغط الأيقونة وتشوف اشتراكك وكم باقي لك مباشرة.</div>
+    <button id="instGo" style="width:100%; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#0d6e7f,#12996f); color:#fff; font-family:inherit; font-size:17px; font-weight:800;">📲 تثبيت على الشاشة</button>
+    <button id="instLater" style="width:100%; margin-top:8px; padding:10px; border:none; background:transparent; color:#889; font-family:inherit; font-size:14px;">لاحقاً</button>
+  </div>
 </div>
 <script>
 const URL_ = 'https://khiafxzfbtcyplovzlau.supabase.co';
@@ -406,20 +461,28 @@ function receiptTemplate(sub){
       <div class="no" dir="rtl">رقم الوصل: <span dir="ltr" style="unicode-bidi:isolate;">${sub.receiptNo || '—'}</span></div>
     </div>
     <div class="r-body">
-      <div class="r-row"><span class="k">اسم المشترك بالعربي</span><span class="v">${escapeHtml(sub.name)}</span></div>
-      <div class="r-row"><span class="k">📞 رقم الهاتف</span><span class="v">${escapeHtml(sub.phone||'—')}</span></div>
-      ${sub.nameEn ? `<div class="r-row"><span class="k">Name (EN)</span><span class="v ltr">${escapeHtml(sub.nameEn)}</span></div>` : ''}
-      <div class="r-row"><span class="k">نوع الخط</span><span class="v">${escapeHtml(sub.lineType||'—')}</span></div>
-      <div class="r-row"><span class="k">نوع الاشتراك</span><span class="v ltr">${escapeHtml(sub.subType||'—')}</span></div>
-      <div class="r-row"><span class="k">رمز الراوتر</span><span class="v ltr">${escapeHtml(sub.routerCode||'—')}</span></div>
-      <div class="r-row"><span class="k">تاريخ الاشتراك</span><span class="v">${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)}</span></div>
-      <div class="r-row"><span class="k">تاريخ الانتهاء</span><span class="v">${fmtDateTime(sub.expiryDate, sub.expiryTime)}</span></div>
-      <div class="r-row"><span class="k">سعر الاشتراك</span><span class="v">${sub.price||0} د.ع</span></div>
-      <div class="r-row"><span class="k">💰 المبلغ الواصل</span><span class="v">${sub.paid||0} د.ع</span></div>
-      ${sub.notes ? `<div class="r-row r-notes-row" style="display:block;"><div class="k" style="margin-bottom:4px;">📝 ملاحظات</div><div class="v" style="text-align:right; line-height:1.8; white-space:pre-wrap; word-break:break-word;">${escapeHtml(sub.notes)}</div></div>` : ''}
-      ${remaining > 0 ? `<div class="r-row"><span class="k">🔴 مجموع الباقي عليك</span><span class="v">${remaining} د.ع</span></div>` : ''}
+      <div class="r-sec sec-user">
+        <div class="r-sec-t">👤 بيانات المشترك</div>
+        <div class="r-row"><span class="k">اسم المشترك بالعربي</span><span class="v">${escapeHtml(sub.name)}</span></div>
+        <div class="r-row"><span class="k">📞 رقم الهاتف</span><span class="v ltr">${escapeHtml(sub.phone||'—')}</span></div>
+        ${sub.nameEn ? `<div class="r-row"><span class="k">Name (EN)</span><span class="v ltr">${escapeHtml(sub.nameEn)}</span></div>` : ''}
+      </div>
+      <div class="r-sec sec-sub">
+        <div class="r-sec-t">📡 تفاصيل الاشتراك</div>
+        <div class="r-row"><span class="k">نوع الخط</span><span class="v ltr">${escapeHtml(sub.lineType||'—')}</span></div>
+        <div class="r-row"><span class="k">نوع الاشتراك</span><span class="v ltr">${escapeHtml(sub.subType||'—')}</span></div>
+        <div class="r-row"><span class="k">رمز الراوتر</span><span class="v ltr">${escapeHtml(sub.routerCode||'—')}</span></div>
+        <div class="r-row"><span class="k">تاريخ الاشتراك</span><span class="v">${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)}</span></div>
+        <div class="r-row"><span class="k">تاريخ الانتهاء</span><span class="v">${fmtDateTime(sub.expiryDate, sub.expiryTime)}</span></div>
+      </div>
       <div class="status-line ${st.cls}">${st.text}</div>
-      ${remainingDebtOf(sub) > 0 ? `<div class="status-line bad" style="margin-top:6px;">🔴 دين لم يسدد: ${fmtMoney(remainingDebtOf(sub))} د.ع</div>` : ''}
+      <div class="r-sec sec-money">
+        <div class="r-sec-t">💰 الحساب</div>
+        <div class="r-row"><span class="k">سعر الاشتراك</span><span class="v">${sub.price||0} د.ع</span></div>
+        <div class="r-row"><span class="k">المبلغ الواصل</span><span class="v ok">${sub.paid||0} د.ع</span></div>
+        ${remaining > 0 ? `<div class="r-row r-debt"><span class="k">🔴 مجموع الباقي عليك</span><span class="v">${fmtMoney(remaining)} د.ع</span></div>` : ''}
+        ${sub.notes ? `<div class="r-row r-notes-row" style="display:block;"><div class="k" style="margin-bottom:4px;">📝 ملاحظات</div><div class="v" style="text-align:right; line-height:1.8; white-space:pre-wrap; word-break:break-word;">${escapeHtml(sub.notes)}</div></div>` : ''}
+      </div>
       <div class="r-notes">
         تنويه للمشتركين:<br>
         ١. الصيانة مجانية للمشترك الجديد من تنصيب وبرمجة<br>
@@ -439,13 +502,15 @@ function toSub(v){
   return { name:v.n, nameEn:v.en, lineType:v.l, subType:v.t, routerCode:v.rc, subscriptionDate:v.sd, subscriptionTime:v.st,
     expiryDate:v.e, expiryTime:v.x, price:v.p, paid:v.pd, notes:v.nt, receiptNo:v.no, d:v.d, phone:'' };
 }
+let _cur=null;
 function render(v){
+  try{ const d=new Date(); const lu=document.getElementById('lastUp'); if(lu) lu.textContent='آخر تحديث: '+d.toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}); }catch(e){}
   const sub = toSub(v);
   // عليه دين ← وصل الدين الكامل، وإلا ← وصل الاشتراك الكبير
   let html = remainingDebtOf(sub) > 0 ? cardTemplate(sub, 'debt') : receiptTemplate(sub);
   html = html.replace(/<div class="r-row"><span class="k">📞 رقم الهاتف<\/span>.*?<\/div>/, '');
   $('cardHost').innerHTML = html;
-  $('result').style.display = 'block'; $('loginCard').style.display = 'none';
+  $('result').style.display = 'block'; $('loginCard').style.display = 'none'; $('hero').style.display='none';
   fit();
 }
 function fit(){
@@ -456,6 +521,7 @@ function fit(){
 }
 window.addEventListener('resize', fit);
 async function go(){
+  const _auto = !!document.getElementById('autoLoad');
   const name = $('inName').value.trim(), user = $('inUser').value.trim();
   const err = $('err'); err.style.display='none';
   if(!name || !user){ err.textContent='اكتب اسمك واسم الاشتراك'; err.style.display='block'; return; }
@@ -465,18 +531,82 @@ async function go(){
     if(!r.ok) throw new Error('http '+r.status);
     const v = await r.json();
     if(!v){ err.textContent='ما لقينا اشتراك بهالمعلومات. تأكد من الاسم واسم الاشتراك.'; err.style.display='block'; }
-    else { try{ localStorage.setItem('portalName',name); localStorage.setItem('portalUser',user); }catch(e){} render(v); }
+    else { try{ localStorage.setItem('portalName',name); localStorage.setItem('portalUser',user); }catch(e){} setPersonalManifest(name,user); _cur={name,user}; render(v); setTimeout(maybeShowInstSheet,900); }
   }catch(e){ err.textContent='صار خطأ بالاتصال، جرب مرة ثانية.'; err.style.display='block'; }
   $('btnGo').disabled = false; $('btnGo').textContent = 'عرض وصلي';
 }
+
+// تحديث تلقائي: كل ما يفتح الصفحة أو يرجع لها، وكل دقيقة وهي مفتوحة
+async function silentRefresh(btn){
+  if(!_cur) return;
+  try{
+    if(btn){ btn.textContent='⏳ جاري التحديث...'; }
+    const r = await fetch(URL_+'/rest/v1/rpc/qasm_portal', { method:'POST', headers:{ 'apikey':KEY_, 'Content-Type':'application/json' }, body: JSON.stringify({ p_name:_cur.name, p_nameen:_cur.user }) });
+    if(r.ok){ const v = await r.json(); if(v) render(v); }
+  }catch(e){}
+  if(btn){ btn.textContent='🔄 تحديث الآن'; }
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') silentRefresh(); });
+window.addEventListener('focus', ()=> silentRefresh());
+setInterval(()=>{ if(document.visibilityState==='visible') silentRefresh(); }, 60000);
+
+// ---------- شاشة تثبيت على الشاشة الرئيسية ----------
+const _isStandalone = ()=> window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+const _isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+function hideInstSheet(days){ document.getElementById('instSheet').style.display='none'; try{ localStorage.setItem('instHideUntil', String(Date.now()+days*86400000)); }catch(e){} }
+function maybeShowInstSheet(){
+  if(_isStandalone()) return;
+  try{ if(Number(localStorage.getItem('instHideUntil')||0) > Date.now()) return; }catch(e){}
+  const txt=document.getElementById('instTxt'), go=document.getElementById('instGo');
+  if(_isIOS){
+    txt.innerHTML='على الآيفون: اضغط زر المشاركة <b>⬆️</b> بأسفل المتصفح، ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b>، ثم <b>إضافة</b>.';
+    go.textContent='فهمت ✅';
+  }
+  document.getElementById('instSheet').style.display='flex';
+}
+document.getElementById('instGo').onclick=async()=>{
+  if(_dip){ _dip.prompt(); try{ await _dip.userChoice; }catch(e){} _dip=null; hideInstSheet(30); return; }
+  if(_isIOS){ hideInstSheet(3); return; }
+  const txt=document.getElementById('instTxt');
+  txt.innerHTML='اضغط على <b>⋮</b> (ثلاث نقاط) أعلى المتصفح، ثم اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.';
+  document.getElementById('instGo').style.display='none';
+};
+document.getElementById('instLater').onclick=()=> hideInstSheet(2);
+window.addEventListener('appinstalled', ()=>{ document.getElementById('instSheet').style.display='none'; });
 $('btnGo').onclick = go;
-$('btnAgain').onclick = ()=>{ try{ localStorage.removeItem('portalName'); localStorage.removeItem('portalUser'); }catch(e){} $('result').style.display='none'; $('loginCard').style.display='block'; };
+$('btnRefresh').onclick = ()=> silentRefresh($('btnRefresh'));
+$('btnAgain').onclick = ()=>{ try{ localStorage.removeItem('portalName'); localStorage.removeItem('portalUser'); }catch(e){} $('result').style.display='none'; $('loginCard').style.display='block'; $('hero').style.display=''; };
+
+// تثبيت على الشاشة: المانيفست يحمل رابط المشترك الشخصي حتى يفتح مباشرة على اشتراكه
+function setPersonalManifest(n,u){ try{
+  const base=location.origin+location.pathname.replace(/[^\/]*$/,'');
+  const mf={name:n,short_name:n,start_url:base+'portal.html?n='+encodeURIComponent(n)+'&u='+encodeURIComponent(u),scope:base,display:'standalone',background_color:'#094f5c',theme_color:'#094f5c',lang:'ar',dir:'rtl',icons:[{src:base+'portal-icon-192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:base+'portal-icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+  try{ document.title=n; let t=document.querySelector('meta[name=apple-mobile-web-app-title]'); if(t) t.content=n; }catch(e){}
+  document.getElementById('pmf').href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));
+}catch(e){} }
+let _dip=null;
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); _dip=e; const b=document.getElementById('btnInstall'); if(b) b.style.display='block'; });
+document.getElementById('btnInstall').onclick=async()=>{ if(_dip){ _dip.prompt(); _dip=null; document.getElementById('btnInstall').style.display='none'; } };
 ['inName','inUser'].forEach(i=> $(i).addEventListener('keydown', e=>{ if(e.key==='Enter') go(); }));
 try{
   const q = new URLSearchParams(location.search);
   let n = q.get('n'), u = q.get('u');
   if(!(n&&u)){ n = localStorage.getItem('portalName'); u = localStorage.getItem('portalUser'); }
-  if(n&&u){ $('inName').value=n; $('inUser').value=u; go(); }
+  if(n&&u){
+    // رابط شخصي: نقفل خانات الاسم ونحمّل الوصل تلقائياً
+    $('inName').value=n; $('inUser').value=u;
+    $('loginCard').style.display='none';
+    $('hero').insertAdjacentHTML('afterend','<div id="autoLoad" style="text-align:center; padding:26px 10px; color:#0d6e7f; font-weight:700; font-size:16px;">⏳ جاري تحميل اشتراكك...</div>');
+    go().then(()=>{
+      const al=$('autoLoad'); if(al) al.remove();
+      // إذا ما لقى الاشتراك نعرض رسالة بدل الخانات
+      if($('result').style.display!=='block'){
+        $('hero').style.display='';
+        $('autoLoad')||$('hero').insertAdjacentHTML('afterend','<div id="autoLoad" style="text-align:center; background:#fdecec; color:#c33f3f; border:1px solid #f0b8b8; border-radius:14px; padding:16px; font-weight:700; line-height:1.9;">ما كدرنا نفتح اشتراكك من هذا الرابط 😕<br>تواصل وياه واتساب: 07705663837<br><button id="manualOpen" style="margin-top:8px; padding:8px 14px; border:1px solid #ccc; border-radius:10px; background:#fff; font-family:inherit;">كتابة الاسم يدوياً</button></div>');
+        const mo=$('manualOpen'); if(mo) mo.onclick=()=>{ $('autoLoad').remove(); $('loginCard').style.display='block'; };
+      }
+    });
+  }
 }catch(e){}
 </script>
 </body>
