@@ -1,0 +1,25 @@
+{
+ "name": "اشتراكي — قاسم الأسدي",
+ "short_name": "اشتراكي",
+ "start_url": "portal.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#094f5c",
+ "theme_color": "#094f5c",
+ "lang": "ar",
+ "dir": "rtl",
+ "icons": [
+  {
+   "src": "portal-icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "portal-icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

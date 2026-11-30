@@ -493,6 +493,27 @@
     border-radius:0 0 6px 6px;
   }
 
+
+  /* ===== تحسين الألوان والترتيب ===== */
+  .r-sec{margin:8px 0; border-radius:10px; overflow:hidden; border:1px solid #e0d6bd; background:#fffdf7;}
+  .r-sec-t{padding:5px 12px; font-weight:800; font-size:12.5px; color:#fff; text-align:right;}
+  .sec-user .r-sec-t{background:linear-gradient(90deg,#1662ad,#2b7fd0);}
+  .sec-sub .r-sec-t{background:linear-gradient(90deg,#0d6e7f,#12996f);}
+  .sec-money .r-sec-t{background:linear-gradient(90deg,#b07a14,#d9a230);}
+  .r-sec .r-row{border-radius:0; border-bottom:1px solid #eee5cf; background:transparent !important;}
+  .r-sec .r-row:last-child{border-bottom:none;}
+  .r-sec .r-row:nth-child(odd){background:#f8f4ea !important;}
+  .sec-user .r-row .k{color:#1662ad;} .sec-sub .r-row .k{color:#0d6e7f;} .sec-money .r-row .k{color:#8a5a00;}
+  .r-row .v.ok{color:#1e8a50;}
+  .r-sec .r-row.r-debt{background:#fbe7e7 !important;} .r-row.r-debt .k,.r-row.r-debt .v{color:#c33f3f; font-size:14px;}
+  .r-sec .r-notes-row{background:#fdf2e3 !important; border:none; border-top:1px solid #e8cf9c;}
+  .status-line{font-size:14px; padding:8px;}
+  .reminder-card .rc-body{background:#fff; border:1px solid #e6dcc3; border-radius:12px; padding:12px 14px;}
+  .reminder-card .rc-body b{background:rgba(0,0,0,.04); padding:1px 7px; border-radius:6px;}
+  .reminder-card .rc-greeting{background:linear-gradient(90deg,transparent,rgba(200,146,43,.15),transparent); padding:6px; border-radius:8px;}
+  .reminder-card.kind-debt{background:linear-gradient(180deg,#fdecec,#faf6ee 200px);}
+  .reminder-card.kind-renewed{background:linear-gradient(180deg,#e4f5ea,#faf6ee 200px);}
+
   .r-photo-strip{
     display:flex;
     align-items:center;
@@ -2107,20 +2128,28 @@ function receiptTemplate(sub){
       <div class="no" dir="rtl">رقم الوصل: <span dir="ltr" style="unicode-bidi:isolate;">${sub.receiptNo || '—'}</span></div>
     </div>
     <div class="r-body">
-      <div class="r-row"><span class="k">اسم المشترك بالعربي</span><span class="v">${escapeHtml(sub.name)}</span></div>
-      <div class="r-row"><span class="k">📞 رقم الهاتف</span><span class="v">${escapeHtml(sub.phone||'—')}</span></div>
-      ${sub.nameEn ? `<div class="r-row"><span class="k">Name (EN)</span><span class="v ltr">${escapeHtml(sub.nameEn)}</span></div>` : ''}
-      <div class="r-row"><span class="k">نوع الخط</span><span class="v">${escapeHtml(sub.lineType||'—')}</span></div>
-      <div class="r-row"><span class="k">نوع الاشتراك</span><span class="v ltr">${escapeHtml(sub.subType||'—')}</span></div>
-      <div class="r-row"><span class="k">رمز الراوتر</span><span class="v ltr">${escapeHtml(sub.routerCode||'—')}</span></div>
-      <div class="r-row"><span class="k">تاريخ الاشتراك</span><span class="v">${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)}</span></div>
-      <div class="r-row"><span class="k">تاريخ الانتهاء</span><span class="v">${fmtDateTime(sub.expiryDate, sub.expiryTime)}</span></div>
-      <div class="r-row"><span class="k">سعر الاشتراك</span><span class="v">${sub.price||0} د.ع</span></div>
-      <div class="r-row"><span class="k">💰 المبلغ الواصل</span><span class="v">${sub.paid||0} د.ع</span></div>
-      ${sub.notes ? `<div class="r-row r-notes-row" style="display:block;"><div class="k" style="margin-bottom:4px;">📝 ملاحظات</div><div class="v" style="text-align:right; line-height:1.8; white-space:pre-wrap; word-break:break-word;">${escapeHtml(sub.notes)}</div></div>` : ''}
-      ${remaining > 0 ? `<div class="r-row"><span class="k">🔴 مجموع الباقي عليك</span><span class="v">${remaining} د.ع</span></div>` : ''}
+      <div class="r-sec sec-user">
+        <div class="r-sec-t">👤 بيانات المشترك</div>
+        <div class="r-row"><span class="k">اسم المشترك بالعربي</span><span class="v">${escapeHtml(sub.name)}</span></div>
+        <div class="r-row"><span class="k">📞 رقم الهاتف</span><span class="v ltr">${escapeHtml(sub.phone||'—')}</span></div>
+        ${sub.nameEn ? `<div class="r-row"><span class="k">Name (EN)</span><span class="v ltr">${escapeHtml(sub.nameEn)}</span></div>` : ''}
+      </div>
+      <div class="r-sec sec-sub">
+        <div class="r-sec-t">📡 تفاصيل الاشتراك</div>
+        <div class="r-row"><span class="k">نوع الخط</span><span class="v ltr">${escapeHtml(sub.lineType||'—')}</span></div>
+        <div class="r-row"><span class="k">نوع الاشتراك</span><span class="v ltr">${escapeHtml(sub.subType||'—')}</span></div>
+        <div class="r-row"><span class="k">رمز الراوتر</span><span class="v ltr">${escapeHtml(sub.routerCode||'—')}</span></div>
+        <div class="r-row"><span class="k">تاريخ الاشتراك</span><span class="v">${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)}</span></div>
+        <div class="r-row"><span class="k">تاريخ الانتهاء</span><span class="v">${fmtDateTime(sub.expiryDate, sub.expiryTime)}</span></div>
+      </div>
       <div class="status-line ${st.cls}">${st.text}</div>
-      ${remainingDebtOf(sub) > 0 ? `<div class="status-line bad" style="margin-top:6px;">🔴 دين لم يسدد: ${fmtMoney(remainingDebtOf(sub))} د.ع</div>` : ''}
+      <div class="r-sec sec-money">
+        <div class="r-sec-t">💰 الحساب</div>
+        <div class="r-row"><span class="k">سعر الاشتراك</span><span class="v">${sub.price||0} د.ع</span></div>
+        <div class="r-row"><span class="k">المبلغ الواصل</span><span class="v ok">${sub.paid||0} د.ع</span></div>
+        ${remaining > 0 ? `<div class="r-row r-debt"><span class="k">🔴 مجموع الباقي عليك</span><span class="v">${fmtMoney(remaining)} د.ع</span></div>` : ''}
+        ${sub.notes ? `<div class="r-row r-notes-row" style="display:block;"><div class="k" style="margin-bottom:4px;">📝 ملاحظات</div><div class="v" style="text-align:right; line-height:1.8; white-space:pre-wrap; word-break:break-word;">${escapeHtml(sub.notes)}</div></div>` : ''}
+      </div>
       <div class="r-notes">
         تنويه للمشتركين:<br>
         ١. الصيانة مجانية للمشترك الجديد من تنصيب وبرمجة<br>
@@ -3990,9 +4019,9 @@ function portalLinkFor(sub){
   return PORTAL_URL + '?n=' + encodeURIComponent(sub.name||'') + '&u=' + encodeURIComponent(sub.nameEn||'');
 }
 async function sendPortalLink(sub){
-  // رابط عام لكل المشتركين — المشترك يكتب بنفسه اسمه بالعربي واسم اشتراكه بالانكليزي
-  const link = PORTAL_URL;
-  const text = `عزيزي المشترك ${sub.name}\nتكدر تشوف وصل اشتراكك وكم باقي لك من هذا الرابط:\n${link}\n\nافتح الرابط واكتب:\n١. اسمك بالعربي مثل ما مسجل عندنا\n٢. اسم اشتراكك بالانكليزي${sub.nameEn ? ' ('+sub.nameEn+')' : ''}\n\nقاسم الاسدي للانترنت`;
+  // رابط شخصي: الاسم واليوزر يتعبون تلقائياً، والمشترك يثبته على شاشته
+  const link = portalLinkFor(sub);
+  const text = `عزيزي المشترك ${sub.name}\nهذا رابط اشتراكك الخاص بيك، افتحه وتشوف وصلك وكم باقي لك:\n${link}\n\nلا ترسله لأي أحد ثاني.\nتكدر تثبته على شاشة الموبايل (من قائمة المتصفح: إضافة إلى الشاشة الرئيسية) وكل ما تفتحه يطلع لك اشتراكك محدّث.\n\nقاسم الاسدي للانترنت`;
   const num = sub.phone ? toWhatsAppNumber(sub.phone) : '';
   if(num){ window.open('https://wa.me/'+num+'?text='+encodeURIComponent(text), '_blank', 'noopener'); }
   else {
