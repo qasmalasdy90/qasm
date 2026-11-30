@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اشتراكي — قاسم الاسدي للانترنت</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap');
+:root{
+    --ink:#1c2b3a;
+    --paper:#faf6ee;
+    --teal:#0d6e7f;
+    --teal-dark:#094f5c;
+    --el-blue:#1662ad;
+    --el-pink:#d81b60;
+    --gold:#c8922b;
+    --line:#d8cfbd;
+    --bg:#eef1ec;
+    --panel:#ffffff;
+    --ok:#2f8f5b;
+    --warn:#c07a10;
+    --bad:#c33f3f;
+    --muted:#7a7267;
+  }
+*{box-sizing:border-box}
+body{margin:0; background:#eef1ec; color:#1c2b3a; font-family:'Tajawal',system-ui,Tahoma,Arial,sans-serif; min-height:100vh; padding:14px;}
+.wrap{max-width:520px; margin:0 auto;}
+h1{font-size:20px; margin:12px 0 2px; color:var(--teal-dark);}
+.sub{color:var(--muted); font-size:13px; margin-bottom:14px;}
+.box{background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:12px;}
+label{display:block; font-size:13px; color:var(--muted); margin:10px 0 4px;}
+input{width:100%; padding:12px; border:1px solid var(--line); border-radius:10px; font-size:16px; font-family:inherit;}
+input.en{direction:ltr; text-align:left;}
+button.go{width:100%; margin-top:14px; padding:13px; border:none; border-radius:10px; background:var(--teal); color:#fff; font-size:16px; font-weight:700; cursor:pointer; font-family:inherit;}
+.err{color:var(--bad); font-size:14px; margin-top:10px; display:none;}
+#result{display:none;}
+#cardHost{display:flex; justify-content:center;}
+.again{width:100%; margin-top:12px; padding:11px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--teal-dark); font-family:inherit; font-size:14px; cursor:pointer;}
+.foot{text-align:center; color:var(--muted); font-size:12px; margin-top:14px;}
+/* ===== WhatsApp reminder card (rendered off-screen, then captured as an image) ===== */
+  .reminder-card{
+    width:480px;
+    padding:30px 26px;
+    background:
+      linear-gradient(180deg, rgba(200,146,43,0.08), transparent 160px),
+      var(--paper);
+    border:3px solid var(--gold);
+    border-radius:16px;
+    font-family:'Tajawal',sans-serif;
+    text-align:center;
+    color:var(--ink);
+    box-sizing:border-box;
+  }
+  .reminder-card .rc-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border-bottom:2px solid var(--gold);
+    padding-bottom:12px;
+    margin-bottom:18px;
+  }
+  .reminder-card .rc-shop{
+    font-family:'Cairo',sans-serif;
+    font-weight:800;
+    font-size:19px;
+    color:var(--teal-dark);
+  }
+  .reminder-card .rc-phone{
+    font-size:13.5px;
+    color:var(--muted);
+    direction:ltr;
+  }
+  .reminder-card .rc-icon{ font-size:46px; margin-bottom:10px; }
+  .reminder-card .rc-greeting{
+    font-size:19px;
+    font-weight:700;
+    margin-bottom:14px;
+    color:var(--teal-dark);
+  }
+  .reminder-card .rc-body{
+    font-size:16.5px;
+    line-height:2;
+    margin-bottom:16px;
+  }
+  .reminder-card .rc-body b{ color:var(--warn); }
+  .reminder-card .rc-note{
+    font-size:13.5px;
+    color:var(--ink);
+    background:#fff;
+    border:1px dashed var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+    line-height:1.9;
+    margin-bottom:14px;
+  }
+  .reminder-card .rc-footer{
+    font-size:13px;
+    color:var(--muted);
+    border-top:1px solid var(--line);
+    padding-top:10px;
+  }
+  .reminder-card.kind-renewed{
+    border-color:var(--ok);
+    background:
+      linear-gradient(180deg, rgba(47,143,91,0.08), transparent 160px),
+      var(--paper);
+  }
+  .reminder-card.kind-renewed .rc-header{ border-bottom-color:var(--ok); }
+  .reminder-card.kind-renewed .rc-greeting{ color:var(--ok); }
+  .reminder-card.kind-renewed .rc-body b{ color:var(--ok); }
+  .reminder-card.kind-debt{
+    border-color:var(--bad);
+    background:
+      linear-gradient(180deg, rgba(195,63,63,0.08), transparent 160px),
+      var(--paper);
+  }
+  .reminder-card.kind-debt .rc-header{ border-bottom-color:var(--bad); }
+  .reminder-card.kind-debt .rc-greeting{ color:var(--bad); }
+  .reminder-card.kind-debt .rc-body b{ color:var(--bad); }
+  .receipt{
+    width:100%;
+    max-width:600px;
+    background:
+      linear-gradient(180deg, rgba(200,146,43,0.06), transparent 120px),
+      var(--paper);
+    border:3px solid var(--gold);
+    border-radius:10px;
+    position:relative;
+    font-family:'Tajawal',sans-serif;
+    box-shadow:0 8px 24px rgba(20,40,45,0.14);
+    overflow:hidden;
+  }
+  .receipt::before{
+    content:"";
+    position:absolute;
+    inset:6px;
+    border:1px dashed #c9a86b;
+    border-radius:6px;
+    pointer-events:none;
+  }
+  .r-header{
+    background:linear-gradient(120deg,#0d3b52,#0d6e7f 45%,#0f8a7d 75%,#12996f);
+    color:#fff;
+    padding:12px 20px 10px;
+    margin:6px 6px 0;
+    border-radius:6px 6px 0 0;
+    display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+  }
+  .r-header .shop{font-family:'Cairo',sans-serif; font-weight:800; font-size:16px; white-space:nowrap;}
+  .r-header .owner{font-size:11.5px; opacity:.9;}
+  .r-header .phones{font-size:11.5px; opacity:.9; margin-top:3px; direction:ltr; text-align:left;}
+  .r-logo{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:8px 20px 4px;
+    margin:0 6px;
+    background:linear-gradient(180deg, rgba(200,146,43,0.10), transparent);
+  }
+  .r-logo .word{font-family:'Cairo',sans-serif; font-weight:800; font-size:20px;}
+  .r-logo .word span:first-child{color:var(--el-blue);}
+  .r-logo .word span:last-child{color:var(--el-pink);}
+  .r-logo .no{font-size:12px; color:var(--muted); font-weight:700;}
+  .r-body{padding:2px 20px 12px; margin:0 6px;}
+  .r-row{
+    display:flex;
+    justify-content:space-between;
+    padding:6px 10px;
+    border-bottom:1px solid #e4dbc6;
+    font-size:13px;
+    border-radius:6px;
+  }
+  .r-row:nth-child(odd){background:#fffdf7;}
+  .r-row:nth-child(even){background:#f4ecd9;}
+  .r-row .k{color:var(--teal-dark); font-weight:700;}
+  .r-row .v{font-weight:700; color:#173b46;}
+  .r-row .v.ltr{direction:ltr;}
+  .r-notes-row{background:#fdf2e3 !important; border:1px solid #e8cf9c;}
+  .status-line{
+    margin:8px 0 4px;
+    text-align:center;
+    font-weight:800;
+    padding:6px;
+    border-radius:6px;
+    font-size:12.5px;
+  }
+  .status-line.ok{background:#e4f5ea; color:var(--ok); border:1px solid #bfe3cc;}
+  .status-line.warn{background:#fbf0dd; color:var(--warn); border:1px solid #f0d9a8;}
+  .status-line.bad{background:#fbe7e7; color:var(--bad); border:1px solid #f2c5c5;}
+  .r-notes{
+    margin-top:8px;
+    font-size:10px;
+    color:var(--bad);
+    text-align:center;
+    font-weight:700;
+    line-height:1.55;
+    background:#fdf1f1;
+    border:1px dashed #e8b9b9;
+    border-radius:8px;
+    padding:7px 9px;
+  }
+  .r-footer{
+    text-align:center;
+    font-size:10px;
+    color:var(--muted);
+    padding:5px 10px 10px;
+    margin:0 6px 6px;
+    background:linear-gradient(0deg, rgba(200,146,43,0.08), transparent);
+    border-radius:0 0 6px 6px;
+  }
+
+  .r-photo-strip{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:0 20px 10px;
+    margin:0 6px;
+    font-size:11px;
+    color:var(--muted);
+  }
+  .r-photo-strip img{
+    width:56px; height:56px; object-fit:cover;
+    border-radius:8px; border:1px solid var(--line);
+  }
+  .photo-card img{
+    width:100%; max-width:320px; border-radius:10px;
+    border:1px solid var(--line); display:block; margin-bottom:8px;
+  }
+  .photo-date{font-size:12px; color:var(--muted); font-weight:700;}
+  .modal-photo-preview{
+    width:100%; max-height:220px; object-fit:cover;
+    border-radius:10px; border:1px solid var(--line);
+    margin-top:8px; display:none;
+  }
+
+  
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📶 اشتراكي</h1>
+  <div class="sub">قاسم الاسدي للانترنت — شوف وصل اشتراكك</div>
+  <div class="box" id="loginCard">
+    <label for="inName">اسمك (مثل ما مسجل عندنا)</label>
+    <input id="inName" autocomplete="off" placeholder="مثلاً: علي حسن">
+    <label for="inUser">اسم الاشتراك</label>
+    <input id="inUser" class="en" autocomplete="off" autocapitalize="off" placeholder="مثلاً: s60 أو s60@vzggx2">
+    <button class="go" id="btnGo">عرض وصلي</button>
+    <div class="err" id="err"></div>
+  </div>
+  <div id="result"><div id="cardHost"></div><button class="again" id="btnAgain">🔄 تحديث / مشترك ثاني</button></div>
+  <div class="foot">للاستفسار تواصل وياه واتساب: 07705663837</div>
+</div>
+<script>
+const URL_ = 'https://khiafxzfbtcyplovzlau.supabase.co';
+const KEY_ = 'sb_publishable_CyA3jrytKMLakUepFfUjBw_WQNPqclT';
+const MASTER_CARD_NO = '2394786442';
+const MASTER_CARD_NAME = 'QASIM M. RASHED';
+const $ = id => document.getElementById(id);
+function shopName(){ return 'قاسم الاسدي للانترنت'; }
+function remainingDebtOf(sub){ return Number(sub.d)||0; }
+function escapeHtml(str=''){
+  return str.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtMoney(n){
+  return Number(n||0).toLocaleString('en-US');
+}
+function fmtDate(d){
+  if(!d) return '—';
+  const [y,m,day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+function fmtTime(t){
+  if(!t) return '';
+  let [h,m] = t.split(':').map(Number);
+  const ampm = h>=12 ? 'م':'ص';
+  let h12 = h%12; if(h12===0) h12=12;
+  return `${h12}:${String(m).padStart(2,'0')} ${ampm}`;
+}
+function fmtDateTime(d,t){
+  if(!d) return '—';
+  const datePart = fmtDate(d);
+  const timePart = fmtTime(t);
+  return timePart ? `${datePart} - ${timePart}` : datePart;
+}
+function hoursLeft(sub){
+  const dt = new Date(sub.expiryDate+'T'+(sub.expiryTime||'23:59')+':00');
+  return (dt - new Date())/3600000;
+}
+function statusOf(sub){
+  const hrs = hoursLeft(sub);
+  if(hrs < 0){
+    const hrsAgo = Math.abs(hrs);
+    if(hrsAgo < 24){
+      const h = Math.floor(hrsAgo);
+      const m = Math.round((hrsAgo - h) * 60);
+      return {cls:'bad', text: h > 0 ? `منتهي منذ ${h} ساعة و${m} دقيقة` : `منتهي منذ ${m} دقيقة`};
+    }
+    return {cls:'bad', text:`منتهي منذ ${Math.floor(hrsAgo/24)} يوم`};
+  }
+  if(hrs <= 72){
+    if(hrs < 24){
+      const h = Math.floor(hrs);
+      const m = Math.round((hrs - h) * 60);
+      return {cls:'warn', text: h > 0 ? `باقي ${h} ساعة و${m} دقيقة — قارب على الانتهاء` : `باقي ${m} دقيقة — قارب على الانتهاء`};
+    }
+    return {cls:'warn', text:`باقي ${Math.floor(hrs/24)} يوم — قارب على الانتهاء`};
+  }
+  return {cls:'ok', text:`نشط — باقي ${Math.floor(hrs/24)} يوم`};
+}
+function payBoxHtml(){
+  return `<div class="pay-box" style="margin:0; text-align:left; line-height:1.5; color:inherit;">
+    <div style="font-size:10px; font-weight:400; opacity:.9; direction:rtl; text-align:left; white-space:nowrap;">تكدر تحول المبلغ على رقم الماستر</div>
+    <div style="direction:ltr; font-size:12px; font-weight:700; letter-spacing:.5px; white-space:nowrap;">${MASTER_CARD_NAME}</div>
+    <div style="direction:ltr; font-size:13px; font-weight:700; letter-spacing:1px; white-space:nowrap;">${MASTER_CARD_NO} 💳</div>
+    <div style="direction:ltr; font-size:11.5px; opacity:.9; white-space:nowrap;">07705663837 📞</div>
+  </div>`;
+}
+function daysLineHtml(sub){
+  if(!sub.expiryDate) return '';
+  const h = hoursLeft(sub);
+  const dayWord = n => n===1 ? 'يوم واحد' : n===2 ? 'يومين' : (n<=10 ? n+' أيام' : n+' يوم');
+  let txt, col;
+  if(h >= 0){
+    const d = Math.floor(h/24);
+    txt = d<1 ? '⏳ باقي لك أقل من يوم وينتهي اشتراكك' : `⏳ باقي لك ${dayWord(d)} وينتهي اشتراكك`;
+    col = '#8a5a00';
+  } else {
+    const d = Math.floor(-h/24);
+    txt = d<1 ? '⚠️ اشتراكك منتهي من اليوم' : `⚠️ اشتراكك منتهي من ${dayWord(d)}`;
+    col = '#c33f3f';
+  }
+  return `<div style="font-weight:700; color:${col}; margin-bottom:8px;">${txt}</div>`;
+}
+function cardTemplate(sub, kind){
+  const shop = shopName() || 'قاسم الاسدي للانترنت';
+  if(kind === 'debt'){
+    const remaining = remainingDebtOf(sub);
+    return `
+      <div class="reminder-card kind-debt">
+        <div class="rc-header">
+          <div class="rc-shop">${escapeHtml(shop)}</div>
+          ${payBoxHtml()}
+        </div>
+        <div class="rc-icon">🔴</div>
+        <div class="rc-greeting">عزيزي المشترك ${escapeHtml(sub.name)}</div>
+        <div class="rc-body">
+          ${daysLineHtml(sub)}
+          ${sub.subType ? `نوع الاشتراك: <b dir="ltr" style="unicode-bidi:isolate;">${escapeHtml(sub.subType)}</b><br>` : ''}
+          تاريخ الاشتراك: <b>${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)}</b><br>
+          تاريخ انتهاء الاشتراك: <b>${fmtDateTime(sub.expiryDate, sub.expiryTime)}</b><br>
+          يوجد بذمتكم دين لم يسدد بمبلغ: <b>${fmtMoney(remaining)} د.ع</b>
+          ${sub.notes ? `<br>📝 التفاصيل: ${escapeHtml(sub.notes)}` : ''}
+        </div>
+        <div class="rc-note">يرجى التكرم بتسديد الدين في أقرب وقت ممكن. مع الشكر لتعاونكم.</div>
+        <div class="rc-footer">مكتب ${escapeHtml(shop)} 🌐</div>
+      </div>`;
+  }
+  if(kind === 'renewed'){
+    return `
+      <div class="reminder-card kind-renewed">
+        <div class="rc-header">
+          <div class="rc-shop">${escapeHtml(shop)}</div>
+          ${payBoxHtml()}
+        </div>
+        <div class="rc-icon">✅</div>
+        <div class="rc-greeting">عزيزي المشترك ${escapeHtml(sub.name)}</div>
+        <div class="rc-body">
+          تم تجديد اشتراككم بنجاح 🎉<br>
+          تاريخ التجديد: <b>${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)}</b><br>
+          الاشتراك ساري لغاية: <b>${fmtDateTime(sub.expiryDate, sub.expiryTime)}</b>
+          ${remainingDebtOf(sub) > 0 ? `<div style="margin-top:10px; padding:8px 10px; border:1.5px solid #c33f3f; background:#fdecec; border-radius:10px; color:#c33f3f; font-weight:700;">🔴 بذمتكم طلب بمبلغ: ${fmtMoney(remainingDebtOf(sub))} د.ع<div style="font-weight:700; margin-top:4px;">نرجو التسديد 🙏</div>${sub.notes ? `<div style="font-weight:500; color:#444; margin-top:4px; font-size:.92em;">📝 ${escapeHtml(sub.notes)}</div>` : ''}</div>` : ''}
+        </div>
+        <div class="rc-note">نشكر ثقتكم بمكتب ${escapeHtml(shop)}، وأي استفسار نحن بخدمتكم دائماً.</div>
+        <div class="rc-footer">شكراً لتعاملكم معنا 🌐</div>
+      </div>`;
+  }
+  return `
+    <div class="reminder-card">
+      <div class="rc-header">
+        <div class="rc-shop">${escapeHtml(shop)}</div>
+        ${payBoxHtml()}
+      </div>
+      <div class="rc-icon">⏰</div>
+      <div class="rc-greeting">عزيزي المشترك ${escapeHtml(sub.name)}</div>
+      <div class="rc-body">
+        نود إعلامكم بأن اشتراككم معنا <b>شارف على الانتهاء</b><br>
+        بتاريخ: <b>${fmtDateTime(sub.expiryDate, sub.expiryTime)}</b>
+      </div>
+      <div class="rc-note">يرجى التواصل مع مكتب ${escapeHtml(shop)} في أقرب وقت لتجديد الاشتراك وتجنب انقطاع الخدمة.</div>
+      <div class="rc-footer">شكراً لتعاملكم معنا 🌐</div>
+    </div>`;
+}
+function receiptTemplate(sub){
+  const st = statusOf(sub);
+  const remaining = remainingDebtOf(sub);
+  return `
+  <div class="receipt">
+    <div class="r-header">
+      <div><div class="shop">قاسم الاسدي للانترنت</div>
+      <div class="owner">وصل حساب اشتراك انترنت</div></div>
+      ${payBoxHtml()}
+    </div>
+    <div class="r-logo">
+      <div class="word"><span>EARTH</span><span>LINK</span></div>
+      <div class="no" dir="rtl">رقم الوصل: <span dir="ltr" style="unicode-bidi:isolate;">${sub.receiptNo || '—'}</span></div>
+    </div>
+    <div class="r-body">
+      <div class="r-row"><span class="k">اسم المشترك بالعربي</span><span class="v">${escapeHtml(sub.name)}</span></div>
+      <div class="r-row"><span class="k">📞 رقم الهاتف</span><span class="v">${escapeHtml(sub.phone||'—')}</span></div>
+      ${sub.nameEn ? `<div class="r-row"><span class="k">Name (EN)</span><span class="v ltr">${escapeHtml(sub.nameEn)}</span></div>` : ''}
+      <div class="r-row"><span class="k">نوع الخط</span><span class="v">${escapeHtml(sub.lineType||'—')}</span></div>
+      <div class="r-row"><span class="k">نوع الاشتراك</span><span class="v ltr">${escapeHtml(sub.subType||'—')}</span></div>
+      <div class="r-row"><span class="k">رمز الراوتر</span><span class="v ltr">${escapeHtml(sub.routerCode||'—')}</span></div>
+      <div class="r-row"><span class="k">تاريخ الاشتراك</span><span class="v">${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)}</span></div>
+      <div class="r-row"><span class="k">تاريخ الانتهاء</span><span class="v">${fmtDateTime(sub.expiryDate, sub.expiryTime)}</span></div>
+      <div class="r-row"><span class="k">سعر الاشتراك</span><span class="v">${sub.price||0} د.ع</span></div>
+      <div class="r-row"><span class="k">💰 المبلغ الواصل</span><span class="v">${sub.paid||0} د.ع</span></div>
+      ${sub.notes ? `<div class="r-row r-notes-row" style="display:block;"><div class="k" style="margin-bottom:4px;">📝 ملاحظات</div><div class="v" style="text-align:right; line-height:1.8; white-space:pre-wrap; word-break:break-word;">${escapeHtml(sub.notes)}</div></div>` : ''}
+      ${remaining > 0 ? `<div class="r-row"><span class="k">🔴 مجموع الباقي عليك</span><span class="v">${remaining} د.ع</span></div>` : ''}
+      <div class="status-line ${st.cls}">${st.text}</div>
+      ${remainingDebtOf(sub) > 0 ? `<div class="status-line bad" style="margin-top:6px;">🔴 دين لم يسدد: ${fmtMoney(remainingDebtOf(sub))} د.ع</div>` : ''}
+      <div class="r-notes">
+        تنويه للمشتركين:<br>
+        ١. الصيانة مجانية للمشترك الجديد من تنصيب وبرمجة<br>
+        ٢. من يحصل على مشترك ينزل من سعر الاشتراك 5 آلاف دينار<br>
+        ٣. عرض خاص للمشتركين الجدد على ضوئي (فايبر) عبر تواصل<br>
+        ٤. مدة الاشتراك 30 يوم بالتمام من تاريخ التفعيل، ولا تعتمد على عدد أيام الشهر (سواء كان الشهر 28 أو 29 أو 30 أو 31 يوم يُحسب 30 يوم فقط)<br>
+        علماً الدين ممنوع بدون حراج رجاءً
+      </div>
+    </div>
+    ${sub.photo ? `<div class="r-photo-strip"><img src="${sub.photo}" alt="صورة الاشتراك"><span>${escapeHtml(sub.name)} — من ${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)} الى ${fmtDateTime(sub.expiryDate, sub.expiryTime)}<br>صورة بتاريخ ${fmtDate(sub.photoDate)}</span></div>` : ''}
+    <div class="r-footer">يرجى الاحتفاظ بهذا الوصل — تصميم قاسم الاسدي 07705663837</div>
+  </div>`;
+}
+
+// البيانات المختصرة من السحابة ← نفس حقول المشترك بالبرنامج
+function toSub(v){
+  return { name:v.n, nameEn:v.en, lineType:v.l, subType:v.t, routerCode:v.rc, subscriptionDate:v.sd, subscriptionTime:v.st,
+    expiryDate:v.e, expiryTime:v.x, price:v.p, paid:v.pd, notes:v.nt, receiptNo:v.no, d:v.d, phone:'' };
+}
+function render(v){
+  const sub = toSub(v);
+  // عليه دين ← وصل الدين الكامل، وإلا ← وصل الاشتراك الكبير
+  let html = remainingDebtOf(sub) > 0 ? cardTemplate(sub, 'debt') : receiptTemplate(sub);
+  html = html.replace(/<div class="r-row"><span class="k">📞 رقم الهاتف<\/span>.*?<\/div>/, '');
+  $('cardHost').innerHTML = html;
+  $('result').style.display = 'block'; $('loginCard').style.display = 'none';
+  fit();
+}
+function fit(){
+  const el = $('cardHost').firstElementChild; if(!el) return;
+  el.style.zoom = 1; const w = el.getBoundingClientRect().width || 480;
+  const avail = Math.min(window.innerWidth - 28, 520);
+  el.style.zoom = Math.min(1, avail / w);
+}
+window.addEventListener('resize', fit);
+async function go(){
+  const name = $('inName').value.trim(), user = $('inUser').value.trim();
+  const err = $('err'); err.style.display='none';
+  if(!name || !user){ err.textContent='اكتب اسمك واسم الاشتراك'; err.style.display='block'; return; }
+  $('btnGo').disabled = true; $('btnGo').textContent = '⏳ لحظة...';
+  try{
+    const r = await fetch(URL_+'/rest/v1/rpc/qasm_portal', { method:'POST', headers:{ 'apikey':KEY_, 'Content-Type':'application/json' }, body: JSON.stringify({ p_name:name, p_nameen:user }) });
+    if(!r.ok) throw new Error('http '+r.status);
+    const v = await r.json();
+    if(!v){ err.textContent='ما لقينا اشتراك بهالمعلومات. تأكد من الاسم واسم الاشتراك.'; err.style.display='block'; }
+    else { try{ localStorage.setItem('portalName',name); localStorage.setItem('portalUser',user); }catch(e){} render(v); }
+  }catch(e){ err.textContent='صار خطأ بالاتصال، جرب مرة ثانية.'; err.style.display='block'; }
+  $('btnGo').disabled = false; $('btnGo').textContent = 'عرض وصلي';
+}
+$('btnGo').onclick = go;
+$('btnAgain').onclick = ()=>{ try{ localStorage.removeItem('portalName'); localStorage.removeItem('portalUser'); }catch(e){} $('result').style.display='none'; $('loginCard').style.display='block'; };
+['inName','inUser'].forEach(i=> $(i).addEventListener('keydown', e=>{ if(e.key==='Enter') go(); }));
+try{ const n=localStorage.getItem('portalName'), u=localStorage.getItem('portalUser'); if(n&&u){ $('inName').value=n; $('inUser').value=u; go(); } }catch(e){}
+</script>
+</body>
+</html>
