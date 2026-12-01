@@ -169,6 +169,13 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
   .r-header .shop{font-family:'Cairo',sans-serif; font-weight:800; font-size:16px; white-space:nowrap;}
   .r-header .owner{font-size:11.5px; opacity:.9;}
   .r-header .phones{font-size:11.5px; opacity:.9; margin-top:3px; direction:ltr; text-align:left;}
+
+
+  .r-header{padding:12px 12px 10px !important; gap:6px !important;}
+  .r-header .shop{font-size:clamp(12.5px,4.3vw,16px) !important;}
+  .r-header .owner{font-size:clamp(10px,3vw,11.5px) !important;}
+  .r-header .pay-box{min-width:0;}
+  @media (max-width:380px){ .r-header .pay-box > div:nth-child(1){font-size:9px !important;} .r-header .pay-box > div:nth-child(2){font-size:11px !important;} .r-header .pay-box > div:nth-child(3){font-size:12px !important;} .r-header .pay-box > div:nth-child(4){font-size:11px !important;} }
   .r-logo{
     display:flex;
     justify-content:space-between;
@@ -294,7 +301,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
   <a class="wa" href="https://wa.me/9647705663837" target="_blank" rel="noopener">💬 للاستفسار تواصل وياه واتساب: 07705663837</a>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 7 ✅ — تعديل 2026-12-01 01:50</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 9 ✅ — تعديل 2026-12-01 14:30</div>
 </div>
 
 <div id="instSheet" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(8,30,40,.55); align-items:flex-end; justify-content:center;">
@@ -367,7 +374,7 @@ function payBoxHtml(){
   return `<div class="pay-box" style="margin:0; text-align:left; line-height:1.5; color:inherit;">
     <div style="font-size:10px; font-weight:400; opacity:.9; direction:rtl; text-align:left; white-space:nowrap;">تكدر تحول المبلغ على رقم الماستر</div>
     <div style="direction:ltr; font-size:12px; font-weight:700; letter-spacing:.5px; white-space:nowrap;">${MASTER_CARD_NAME}</div>
-    <div style="direction:ltr; font-size:13px; font-weight:700; letter-spacing:1px; white-space:nowrap; display:flex; align-items:center; gap:6px;"><span>${MASTER_CARD_NO} 💳</span><span class="copy-card" data-card="${MASTER_CARD_NO}" style="cursor:pointer; background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.6); border-radius:6px; padding:1px 7px; font-size:11px; letter-spacing:0;">📋 نسخ</span></div>
+    <div style="direction:ltr; font-size:13px; font-weight:700; letter-spacing:.5px; white-space:nowrap;">${MASTER_CARD_NO} 💳<span class="copy-card" data-card="${MASTER_CARD_NO}" style="cursor:pointer; margin-inline-start:5px; background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.6); border-radius:5px; padding:0 5px; font-size:10px; letter-spacing:0; font-weight:700; vertical-align:1px;">نسخ</span></div>
     <div style="direction:ltr; font-size:11.5px; opacity:.9; white-space:nowrap;">07705663837 📞</div>
   </div>`;
 }
@@ -520,7 +527,7 @@ function buildExtras(v){
   const msg = 'السلام عليكم، أريد تجديد اشتراكي.\nالاسم: '+v.n+'\nاليوزر: '+v.en+(v.t?'\nنوع الاشتراك: '+v.t:'');
   let bot = '<a href="https://wa.me/'+OWNER_WA+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" style="display:block; text-align:center; text-decoration:none; background:linear-gradient(90deg,#1e8a50,#25a35a); color:#fff; border-radius:12px; padding:14px; font-weight:800; font-size:16px; margin:12px 0; box-shadow:0 4px 12px rgba(30,138,80,.3);">💬 تجديد الاشتراك عبر واتساب</a>';
   if(v.h && v.h.length){
-    bot += '<div style="background:#fff; border:1.5px solid #cfe3d8; border-radius:14px; padding:12px 14px; margin:0 0 12px;"><div style="font-weight:800; color:#0d6e7f; margin-bottom:6px;">🧾 آخر تجديداتي</div>'+v.h.map(x=>'<div style="display:flex; justify-content:space-between; padding:6px 0; border-top:1px solid #eef2f0; font-size:14px;"><span>'+_esc(_fmtD(x.d))+'</span><span style="color:#0d6e7f; font-weight:700;">لين '+_esc(_fmtD(x.t))+'</span></div>').join('')+'</div>';
+    bot += '<div style="background:#fff; border:1.5px solid #cfe3d8; border-radius:14px; padding:12px 14px; margin:0 0 12px;"><div style="font-weight:800; color:#0d6e7f; margin-bottom:8px;">🧾 آخر تجديداتي</div>'+v.h.map((x,i)=>'<div style="border-top:'+(i?'1px solid #eef2f0':'none')+'; padding:8px 0; font-size:14px;"><div style="display:flex; justify-content:space-between;"><span style="color:#667;">🟢 بداية الاشتراك</span><b>'+_esc(_fmtD(x.s||x.d))+'</b></div><div style="display:flex; justify-content:space-between; margin-top:3px;"><span style="color:#667;">🔴 نهاية الاشتراك</span><b>'+_esc(_fmtD(x.t))+'</b></div></div>').join('')+'</div>';
   }
   return {top:top, bot:bot};
 }
@@ -601,7 +608,7 @@ document.getElementById('cardHost').addEventListener('click', async e=>{
   const t=e.target.closest('.copy-card'); if(!t) return;
   const no=t.dataset.card||CARD_NO;
   try{ await navigator.clipboard.writeText(no); }catch(_){ const x=document.createElement('textarea'); x.value=no; document.body.appendChild(x); x.select(); try{document.execCommand('copy');}catch(__){} x.remove(); }
-  t.textContent='✅ تم'; setTimeout(()=>t.textContent='📋 نسخ',1800);
+  t.textContent='✅'; setTimeout(()=>t.textContent='نسخ',1800);
 });
 document.getElementById('btnAddHome').onclick=async()=>{
   if(_dip){ _dip.prompt(); try{ await _dip.userChoice; }catch(e){} _dip=null; return; }
