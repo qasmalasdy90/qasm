@@ -312,9 +312,19 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
   <a class="wa" href="https://wa.me/9647705663837" target="_blank" rel="noopener">💬 للاستفسار تواصل وياه واتساب: 07705663837</a>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 12 ✅ — تعديل 2026-12-01 17:40</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 16 ✅ — تعديل 2026-12-01 22:30</div>
 </div>
 
+
+<div id="issueSheet" style="display:none; position:fixed; inset:0; z-index:9998; background:rgba(8,30,40,.55); align-items:flex-end; justify-content:center;">
+  <div style="width:100%; max-width:520px; background:#fff; border-radius:22px 22px 0 0; padding:18px; box-shadow:0 -8px 30px rgba(0,0,0,.3); border-top:5px solid #c0392b;">
+    <div style="font-size:18px; font-weight:800; color:#a93226; margin-bottom:4px;">🛠 أبلغ عن مشكلة</div>
+    <div style="font-size:13px; color:#667; margin-bottom:8px;">اكتب شنو المشكلة، وتوصلني وأتابعها وياك.</div>
+    <textarea id="issueText" rows="4" placeholder="مثلاً: الإنترنت بطيء، أو ينقطع..." style="width:100%; box-sizing:border-box; padding:10px; border:1.5px solid #ddd; border-radius:12px; font-family:inherit; font-size:15px;"></textarea>
+    <div id="issueMsg" style="font-size:13px; margin:6px 0; min-height:18px;"></div>
+    <div style="display:flex; gap:8px;"><button id="issueSend" style="flex:2; padding:13px; border:none; border-radius:12px; background:linear-gradient(90deg,#c0392b,#e0584a); color:#fff; font-family:inherit; font-size:16px; font-weight:800;">إرسال</button><button id="issueClose" style="flex:1; padding:13px; border:none; border-radius:12px; background:#eee; color:#555; font-family:inherit; font-weight:700;">إغلاق</button></div>
+  </div>
+</div>
 <div id="instSheet" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(8,30,40,.55); align-items:flex-end; justify-content:center;">
   <div style="width:100%; max-width:520px; background:#fff; border-radius:22px 22px 0 0; padding:20px 18px 22px; text-align:center; box-shadow:0 -8px 30px rgba(0,0,0,.3); border-top:5px solid #d9a230;">
     <img src="portal-icon-192.png" alt="" style="width:76px; height:76px; border-radius:18px; box-shadow:0 4px 12px rgba(0,0,0,.25);">
@@ -518,11 +528,17 @@ function buildExtras(v){
   }
   // --- أسفل الوصل: تجديد + دفع + سجل ---
   const msg = 'السلام عليكم، أريد تجديد اشتراكي.\nالاسم: '+v.n+'\nاليوزر: '+v.en+(v.t?'\nنوع الاشتراك: '+v.t:'');
-  let bot = '<a href="https://wa.me/'+OWNER_WA+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" style="display:block; text-align:center; text-decoration:none; background:linear-gradient(90deg,#1e8a50,#25a35a); color:#fff; border-radius:12px; padding:14px; font-weight:800; font-size:16px; margin:12px 0; box-shadow:0 4px 12px rgba(30,138,80,.3);">💬 تجديد الاشتراك عبر واتساب</a>';
-  v.h = (v.h||[]).filter(x=>(x.s||x.d) && x.t && x.t > (x.s||x.d)).slice(0,2);
-  if(v.h && v.h.length){
-    bot += '<div style="background:#fff; border:1.5px solid #cfe3d8; border-radius:14px; padding:12px 14px; margin:0 0 12px;"><div style="font-weight:800; color:#0d6e7f; margin-bottom:8px;">🧾 اشتراكي الحالي والسابق</div>'+v.h.map((x,i)=>'<div style="border-top:'+(i?'1px solid #eef2f0':'none')+'; padding:8px 0; font-size:14px;"><div style="display:flex; justify-content:space-between;"><span style="color:#667;">🟢 بداية الاشتراك</span><b>'+_esc(_fmtD(x.s||x.d))+'</b></div><div style="display:flex; justify-content:space-between; margin-top:3px;"><span style="color:#667;">🔴 نهاية الاشتراك</span><b>'+_esc(_fmtD(x.t))+'</b></div></div>').join('')+'</div>';
+  const _amt = n => { n=Number(n)||0; return n>0 && n<1000 ? n+' ألف د.ع' : n.toLocaleString('en-US')+' د.ع'; };
+  let bot = '<div id="fbRate"></div>';
+  if(Number(v.p)>0){
+    bot += '<div style="background:linear-gradient(135deg,#fff8e1,#ffefc2); border:1.5px solid #e6c24d; border-radius:14px; padding:12px 14px; margin:12px 0 0; text-align:center;"><div style="font-size:13px; color:#8a6500; font-weight:700;">💵 مبلغ التجديد القادم</div><div style="font-size:24px; font-weight:800; color:#6b4a00; margin:2px 0;">'+_amt(v.p)+'</div>'+(v.e?'<div style="font-size:12.5px; color:#8a6500;">يجدد بتاريخ '+_fmtD(v.e)+'</div>':'')+(Number(v.d)>0?'<div style="margin-top:6px; font-size:13px; font-weight:700; color:#c33f3f;">🔴 مع الباقي عليك: '+_amt(v.d)+'</div>':'')+'</div>';
   }
+  bot += '<a href="https://wa.me/'+OWNER_WA+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" style="display:block; text-align:center; text-decoration:none; background:linear-gradient(90deg,#1e8a50,#25a35a); color:#fff; border-radius:12px; padding:14px; font-weight:800; font-size:16px; margin:12px 0; box-shadow:0 4px 12px rgba(30,138,80,.3);">💬 تجديد الاشتراك عبر واتساب</a>';
+
+  const _rep = 'السلام عليكم، عندي مشكلة بالإنترنت.\nالاسم: '+v.n+'\nاليوزر: '+v.en+(v.t?'\nنوع الاشتراك: '+v.t:'')+'\nالمشكلة: ';
+  bot += '<div style="display:flex; gap:8px; margin:0 0 10px;"><a href="tel:07705663837" style="flex:1; text-align:center; text-decoration:none; background:#e8f1fb; color:#1662ad; border:1.5px solid #9cc0ea; border-radius:12px; padding:13px 6px; font-weight:800; font-size:15px;">📞 اتصال بالدعم</a><button id="btnIssue" style="flex:1.2; font-family:inherit; cursor:pointer; text-align:center; text-decoration:none; background:#fdecec; color:#c0392b; border:1.5px solid #eeb0b0; border-radius:12px; padding:13px 6px; font-weight:800; font-size:15px;">🛠 أبلغ عن مشكلة</button></div>';
+  bot += '<a href="https://www.speedtest.net/" target="_blank" rel="noopener" style="display:block; text-align:center; text-decoration:none; background:#eef7f1; color:#1e7a45; border:1.5px solid #a9d6b9; border-radius:12px; padding:12px; font-weight:800; font-size:15px; margin:0 0 12px;">⚡ فحص سرعة الإنترنت</a>';
+  bot += '<div id="fbMine"></div>';
   return {top:top, bot:bot};
 }
 function render(v){
@@ -532,7 +548,7 @@ function render(v){
   let html = remainingDebtOf(sub) > 0 ? cardTemplate(sub, 'debt') : receiptTemplate(sub);
   html = html.replace(/<div class="r-row"><span class="k">📞 رقم الهاتف<\/span>.*?<\/div>/, '');
   $('cardHost').innerHTML = html;
-  const ex=buildExtras(v); $('extraTop').innerHTML=ex.top; $('extraBot').innerHTML=ex.bot;
+  const ex=buildExtras(v); $('extraTop').innerHTML=ex.top; $('extraBot').innerHTML=ex.bot; try{ setupFeedback(v); }catch(e){}
   $('result').style.display = 'block'; $('loginCard').style.display = 'none'; $('hero').style.display='none';
   fit();
 }
@@ -565,7 +581,7 @@ async function silentRefresh(btn){
   try{
     if(btn){ btn.textContent='⏳ جاري التحديث...'; }
     const r = await fetch(URL_+'/rest/v1/rpc/qasm_portal', { method:'POST', headers:{ 'apikey':KEY_, 'Content-Type':'application/json' }, body: JSON.stringify({ p_name:_cur.name, p_nameen:_cur.user }) });
-    if(r.ok){ const v = await r.json(); if(v) render(v); }
+    if(r.ok){ const v = await r.json(); const ae=document.activeElement; const typing = ae && ae.tagName==='TEXTAREA'; if(v && !typing) render(v); }
   }catch(e){}
   if(btn){ btn.textContent='🔄 تحديث الآن'; }
 }
@@ -604,6 +620,64 @@ document.getElementById('cardHost').addEventListener('click', async e=>{
   try{ await navigator.clipboard.writeText(no); }catch(_){ const x=document.createElement('textarea'); x.value=no; document.body.appendChild(x); x.select(); try{document.execCommand('copy');}catch(__){} x.remove(); }
   t.textContent='✅'; setTimeout(()=>t.textContent='نسخ',1800);
 });
+
+// ---------- تقييم الخدمة + بلاغات المشاكل ----------
+async function rpcP(fn,args){ const r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':KEY_,'Content-Type':'application/json'},body:JSON.stringify(args)}); if(!r.ok) throw new Error('http '+r.status); return r.json(); }
+function _stBadge(s){ return s==='done' ? '<span style="background:#e1f4e8; color:#1e7a45; border-radius:8px; padding:2px 8px; font-size:12px; font-weight:800;">✅ تم الحل</span>' : s==='working' ? '<span style="background:#fff3cd; color:#8a6500; border-radius:8px; padding:2px 8px; font-size:12px; font-weight:800;">⏳ قيد المتابعة</span>' : '<span style="background:#e8f1fb; color:#1662ad; border-radius:8px; padding:2px 8px; font-size:12px; font-weight:800;">📨 انرسلت</span>'; }
+async function loadMyIssues(){
+  const box=document.getElementById('fbMine'); if(!box||!_cur) return;
+  try{
+    const rows=await rpcP('qasm_feedback_mine',{p_name:_cur.name,p_nameen:_cur.user});
+    if(!rows||!rows.length){ box.innerHTML=''; return; }
+    box.innerHTML='<div style="background:#fff; border:1.5px solid #eeb0b0; border-radius:14px; padding:12px 14px; margin:0 0 12px;"><div style="font-weight:800; color:#a93226; margin-bottom:6px;">📋 بلاغاتي</div>'+rows.map((x,i)=>'<div style="border-top:'+(i?'1px solid #f0e4e4':'none')+'; padding:8px 0;"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><span style="font-size:12px; color:#889;">'+_esc(_fmtD(String(x.created_at).slice(0,10)))+'</span>'+_stBadge(x.status)+'</div><div style="font-size:14px; margin-top:4px; white-space:pre-wrap;">'+_esc(x.body)+'</div>'+(x.note?'<div style="font-size:13px; color:#0d6e7f; margin-top:4px;">💬 '+_esc(x.note)+'</div>':'')+'</div>').join('')+'</div>';
+  }catch(e){ box.innerHTML=''; }
+}
+function setupFeedback(v){
+  // --- تقييم: يطلع بأول ٣ أيام من التجديد، مرة وحدة لكل اشتراك ---
+  const rb=document.getElementById('fbRate');
+  if(rb && v.sd){
+    const age=(Date.now()-new Date(v.sd+'T'+(v.st||'00:00')+':00'))/86400000;
+    const key='rated|'+(_cur?_cur.user:'')+'|'+v.sd;
+    let done=false; try{ done=!!localStorage.getItem(key); }catch(e){}
+    if(age>=0 && age<=3 && !done){
+      rb.innerHTML='<div id="rateCard" style="background:linear-gradient(135deg,#eef7f1,#e1f4e8); border:1.5px solid #a9d6b9; border-radius:14px; padding:14px; margin:12px 0 0; text-align:center;"><div style="font-weight:800; color:#1e7a45; font-size:16px; margin-bottom:8px;">شلون الإنترنت عندك؟</div><div style="display:flex; justify-content:center; gap:14px; font-size:40px;"><span data-r="3" style="cursor:pointer;">😊</span><span data-r="2" style="cursor:pointer;">😐</span><span data-r="1" style="cursor:pointer;">😞</span></div><div id="rateExtra"></div></div>';
+      rb.querySelectorAll('[data-r]').forEach(el=> el.onclick=()=>{
+        const r=Number(el.dataset.r);
+        if(r<3){
+          document.getElementById('rateExtra').innerHTML='<textarea id="rateText" rows="2" placeholder="شنو المشكلة؟ (اختياري)" style="width:100%; box-sizing:border-box; margin-top:10px; padding:8px; border:1.5px solid #ddd; border-radius:10px; font-family:inherit; font-size:14px;"></textarea><button id="rateSend" style="margin-top:8px; width:100%; padding:11px; border:none; border-radius:10px; background:#1e8a50; color:#fff; font-family:inherit; font-weight:800;">إرسال</button>';
+          document.getElementById('rateSend').onclick=()=>sendRate(r,key);
+        } else sendRate(r,key);
+      });
+    }
+  }
+  const bi=document.getElementById('btnIssue');
+  if(bi) bi.onclick=()=>{ document.getElementById('issueMsg').textContent=''; document.getElementById('issueSheet').style.display='flex'; };
+  loadMyIssues();
+}
+async function sendRate(r,key){
+  const card=document.getElementById('rateCard'); const txt=(document.getElementById('rateText')||{}).value||'';
+  try{
+    const ok=await rpcP('qasm_feedback_add',{p_name:_cur.name,p_nameen:_cur.user,p_kind:'rating',p_rating:r,p_body:txt});
+    try{ localStorage.setItem(key,'1'); }catch(e){}
+    card.innerHTML='<div style="font-weight:800; color:#1e7a45; font-size:16px;">'+(r<3?'شكراً لك، راح نتواصل وياك ونحل المشكلة 🙏':'شكراً لتقييمك 💚')+'</div>';
+    if(!ok){ /* تجاوز الحد أو بيانات غير مطابقة */ }
+  }catch(e){ card.innerHTML='<div style="color:#c33f3f; font-weight:700;">ما كدرنا نرسل التقييم هسه، جرّب بعدين.</div>'; }
+}
+document.getElementById('issueClose').onclick=()=>{ document.getElementById('issueSheet').style.display='none'; };
+document.getElementById('issueSend').onclick=async()=>{
+  const t=document.getElementById('issueText').value.trim(); const m=document.getElementById('issueMsg');
+  if(!t){ m.style.color='#c33f3f'; m.textContent='اكتب المشكلة أول.'; return; }
+  const b=document.getElementById('issueSend'); b.disabled=true; b.textContent='⏳ جاري الإرسال...';
+  try{
+    const ok=await rpcP('qasm_feedback_add',{p_name:_cur.name,p_nameen:_cur.user,p_kind:'issue',p_rating:null,p_body:t});
+    if(ok){ m.style.color='#1e7a45'; m.textContent='✅ انرسل بلاغك، راح نتابعه وياك.'; document.getElementById('issueText').value=''; loadMyIssues(); setTimeout(()=>{ document.getElementById('issueSheet').style.display='none'; },1400); }
+    else { m.style.color='#c33f3f'; m.textContent='أرسلت أكثر من اللازم، انتظر شوية أو اتصل بينا.'; }
+  }catch(e){
+    m.style.color='#c33f3f';
+    m.innerHTML='ما كدرنا نرسل البلاغ هسه. <a href="https://wa.me/'+OWNER_WA+'?text='+encodeURIComponent('السلام عليكم، عندي مشكلة بالإنترنت.\nالاسم: '+_cur.name+'\nاليوزر: '+_cur.user+'\nالمشكلة: '+t)+'" target="_blank" style="color:#1e7a45; font-weight:800;">ارسلها واتساب</a>';
+  }
+  b.disabled=false; b.textContent='إرسال';
+};
 document.getElementById('btnAddHome').onclick=async()=>{
   if(_dip){ _dip.prompt(); try{ await _dip.userChoice; }catch(e){} _dip=null; return; }
   // الموبايل ما يدعم الإضافة بضغطة: نعرض الخطوات
@@ -615,8 +689,7 @@ document.getElementById('btnAddHome').onclick=async()=>{
   document.getElementById('instLater').textContent='تمام';
   document.getElementById('instSheet').style.display='flex';
 };
-if(_isStandalone()) document.getElementById('btnAddHome').style.display='none';
-window.addEventListener('appinstalled', ()=>{ document.getElementById('instSheet').style.display='none'; document.getElementById('btnAddHome').style.display='none'; });
+window.addEventListener('appinstalled', ()=>{ document.getElementById('instSheet').style.display='none'; });
 $('btnGo').onclick = go;
 $('btnRefresh').onclick = ()=> silentRefresh($('btnRefresh'));
 

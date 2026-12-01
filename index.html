@@ -686,6 +686,7 @@ async function cloudLogout(){
       <button class="add-btn" id="btnBackups" style="flex:1; background:#6b5b3e; font-size:12.5px; padding:9px 6px;">🗂 النسخ الاحتياطية</button>
       <button class="add-btn" id="btnNotif" style="flex:1; background:#8a5a00; font-size:12.5px; padding:9px 6px;">🔔 تفعيل التنبيهات</button>
     </div>
+    <button class="add-btn" id="btnFeedback" style="background:#1662ad; font-size:13px; padding:10px 6px;">📬 تقييمات وبلاغات المشتركين <span id="fbBadge" style="display:none; background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px; margin-right:4px;"></span></button>
     <button class="add-btn" id="btnPortalAd" style="background:#c0392b; font-size:13px; padding:10px 6px;">📢 إعلان لكل المشتركين (يطلع بصفحاتهم)</button>
     <button class="add-btn" id="btnSectors" style="background:#5b3fa8; font-size:13px; padding:10px 6px;">📡 السكاتر والأبراج</button>
     <div style="display:flex; gap:6px;">
@@ -4007,6 +4008,7 @@ function monthEndReminder(){
 function afterCloudReady(){
   updateNotifBtn(); dailyAlert(); monthEndReminder();
   cloudBackupDaily();
+  try{ fbCheckOnStart(); }catch(e){}
 }
 updateNotifBtn();
 
@@ -4099,6 +4101,73 @@ document.getElementById('btnPortalAd').addEventListener('click', ()=>{
   document.getElementById('adText').value = state.portalAd || '';
   m.style.display='flex';
 });
+
+// ---------- تقييمات وبلاغات المشتركين (من صفحاتهم) ----------
+let _fbRows = [];
+async function fbFetch(){
+  if(!sb || !cloudUser) return null;
+  try{ const { data, error } = await sb.rpc('qasm_feedback_list', { p_pass: cloudUser.pass }); if(error) return null; _fbRows = data||[]; return _fbRows; }catch(e){ return null; }
+}
+function fbUpdateBadge(){
+  const n = _fbRows.filter(x=> (x.kind==='issue' && x.status==='new') || (x.kind==='rating' && x.rating===1 && x.status==='new')).length;
+  const b = document.getElementById('fbBadge'); if(!b) return;
+  b.style.display = n ? 'inline-block' : 'none'; b.textContent = n;
+  return n;
+}
+async function fbCheckOnStart(){
+  const rows = await fbFetch(); if(!rows) return;
+  const n = fbUpdateBadge();
+  if(n) showSavedToast('📬 عندك '+n+' بلاغ/تقييم جديد من المشتركين', 5000);
+}
+function fbFindSub(r){ return (state.subscribers||[]).find(s=> String(s.nameEn||'').trim().toLowerCase() === r.sub_key); }
+async function openFeedback(){
+  let m = document.getElementById('fbModal');
+  if(!m){
+    m = document.createElement('div'); m.id='fbModal';
+    m.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:9999; padding:14px; overflow-y:auto;';
+    m.innerHTML='<div style="background:var(--paper,#fff); border-radius:14px; padding:14px; max-width:560px; margin:0 auto;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b style="font-size:16px;">📬 تقييمات وبلاغات المشتركين</b><button id="fbCloseTop" class="tbtn">✖ إغلاق</button></div><div id="fbList"></div><button id="fbCloseBottom" class="tbtn" style="width:100%; margin-top:10px;">✖ إغلاق</button></div>';
+    document.body.appendChild(m);
+    m.querySelector('#fbCloseTop').onclick = m.querySelector('#fbCloseBottom').onclick = ()=> m.style.display='none';
+  }
+  m.style.display='block';
+  const list = m.querySelector('#fbList');
+  list.innerHTML = '<div class="hint">⏳ جاري التحميل...</div>';
+  const rows = await fbFetch();
+  if(!rows){ list.innerHTML = '<div class="hint">ما كدرت أحمّل. تأكد إنك شغّلت ملف supabase-feedback.sql مرة وحدة بـ Supabase، وإن السحابة متصلة.</div>'; return; }
+  fbUpdateBadge();
+  if(!rows.length){ list.innerHTML = '<div class="hint">ما اكو تقييمات أو بلاغات لحد الآن.</div>'; return; }
+  const faces = {3:'😊',2:'😐',1:'😞'};
+  const stTxt = {new:'📨 جديد', working:'⏳ قيد المتابعة', done:'✅ تم الحل'};
+  list.innerHTML = rows.map(r=>{
+    const sub = fbFindSub(r);
+    const dt = String(r.created_at).slice(0,10);
+    const head = r.kind==='rating' ? (faces[r.rating]||'') + ' تقييم' : '🛠 بلاغ';
+    const border = r.kind==='rating' ? (r.rating===1?'#e08a8a':'#cfe3d8') : '#eeb0b0';
+    return `<div style="border:1.5px solid ${border}; border-radius:10px; padding:10px; margin-bottom:8px; background:#fff;">
+      <div style="display:flex; justify-content:space-between; gap:8px;"><b>${escapeHtml(r.name||'')} <span dir="ltr" style="color:#889; font-weight:500; font-size:12px;">${escapeHtml(r.name_en||'')}</span></b><span class="hint" style="margin:0;">${fmtDate(dt)}</span></div>
+      <div style="margin:4px 0; font-weight:700;">${head} <span style="color:#667; font-weight:600; font-size:12.5px;">— ${stTxt[r.status]||r.status}</span></div>
+      ${r.body ? `<div style="white-space:pre-wrap; line-height:1.7; margin-bottom:4px;">${escapeHtml(r.body)}</div>` : ''}
+      ${r.note ? `<div style="color:#0d6e7f; font-size:13px;">💬 ردك: ${escapeHtml(r.note)}</div>` : ''}
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+        ${sub && sub.phone ? `<a class="tbtn" style="text-decoration:none;" href="tel:${escapeHtml(sub.phone)}">📞 اتصال</a><a class="tbtn" style="text-decoration:none;" target="_blank" href="https://wa.me/${toWhatsAppNumber(sub.phone)}">💬 واتساب</a>` : '<span class="hint" style="margin:0;">ما عنده رقم</span>'}
+        <button type="button" class="tbtn" data-fb="${r.id}" data-st="working">⏳ قيد المتابعة</button>
+        <button type="button" class="tbtn" data-fb="${r.id}" data-st="done">✅ تم الحل</button>
+        ${r.kind==='issue' ? `<button type="button" class="tbtn" data-fbnote="${r.id}">💬 اكتب رد له</button>` : ''}
+      </div></div>`;
+  }).join('');
+  list.querySelectorAll('[data-fb]').forEach(b=> b.onclick = async()=>{
+    try{ await sb.rpc('qasm_feedback_set', { p_pass: cloudUser.pass, p_id: Number(b.dataset.fb), p_status: b.dataset.st, p_note: null }); }catch(e){}
+    openFeedback();
+  });
+  list.querySelectorAll('[data-fbnote]').forEach(b=> b.onclick = async()=>{
+    const row = _fbRows.find(x=> String(x.id)===b.dataset.fbnote);
+    const t = prompt('اكتب رد يطلع للمشترك بصفحته:', row && row.note || '');
+    if(t===null) return;
+    try{ await sb.rpc('qasm_feedback_set', { p_pass: cloudUser.pass, p_id: Number(b.dataset.fbnote), p_status: (row&&row.status)==='new' ? 'working' : (row&&row.status)||'working', p_note: t }); }catch(e){}
+    openFeedback();
+  });
+}
+document.getElementById('btnFeedback').addEventListener('click', openFeedback);
 </script>
 </body>
 </html>
