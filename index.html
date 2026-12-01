@@ -514,6 +514,16 @@
   .reminder-card.kind-debt{background:linear-gradient(180deg,#fdecec,#faf6ee 200px);}
   .reminder-card.kind-renewed{background:linear-gradient(180deg,#e4f5ea,#faf6ee 200px);}
 
+
+  /* ===== بطاقات التذكير بنفس تصميم الوصل ===== */
+  .rc2 .r-greet{text-align:center; font-size:17px; font-weight:800; color:#0d3b52; margin:12px 0 8px;}
+  .rc2 .r-banner{text-align:center; font-weight:800; font-size:16px; padding:10px; border-radius:12px; margin-bottom:10px;}
+  .rc2 .bn-bad{background:#fbe3e3; color:#b32d2d; border:1.5px solid #e08a8a;}
+  .rc2 .bn-ok{background:#e1f4e8; color:#1e7a45; border:1.5px solid #8fcfa8;}
+  .rc2 .bn-warn{background:#fff3cd; color:#8a6500; border:1.5px solid #e6c24d;}
+  .rc2 .r-cardnote{margin-top:10px; padding:10px 12px; border:1.5px dashed #d9b9b9; border-radius:12px; background:#fff8f8; color:#7a3b3b; text-align:center; font-size:13.5px; line-height:1.8;}
+  .rc2.kind-renewed .r-cardnote{border-color:#a9d6b9; background:#f3fbf6; color:#2c6b46;}
+  .rc2.kind-reminder .r-cardnote{border-color:#e6cf8a; background:#fffaeb; color:#7a5d10;}
   .r-photo-strip{
     display:flex;
     align-items:center;
@@ -1070,7 +1080,7 @@ function statusOf(sub){
 // app open.
 function shopName(){
   const el = document.querySelector('.brand .shop');
-  return el ? el.textContent.trim() : '';
+  return el ? el.textContent.replace(/[▲▼▴▾]/g,'').trim() : '';
 }
 function normDigits(t){
   return String(t||'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x0660).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-0x06F0);
@@ -1947,63 +1957,45 @@ function daysLineHtml(sub){
   return `<div style="font-weight:700; color:${col}; margin-bottom:8px;">${txt}</div>`;
 }
 function cardTemplate(sub, kind){
-  const shop = shopName() || 'قاسم الاسدي للانترنت';
-  if(kind === 'debt'){
-    const remaining = remainingDebtOf(sub);
-    return `
-      <div class="reminder-card kind-debt">
-        <div class="rc-header">
-          <div class="rc-shop">${escapeHtml(shop)}</div>
-          ${payBoxHtml()}
-        </div>
-        <div class="rc-icon">🔴</div>
-        <div class="rc-greeting">عزيزي المشترك ${escapeHtml(sub.name)}</div>
-        <div class="rc-body">
-          ${daysLineHtml(sub)}
-          ${sub.subType ? `نوع الاشتراك: <b dir="ltr" style="unicode-bidi:isolate;">${escapeHtml(sub.subType)}</b><br>` : ''}
-          تاريخ الاشتراك: <b>${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)}</b><br>
-          تاريخ انتهاء الاشتراك: <b>${fmtDateTime(sub.expiryDate, sub.expiryTime)}</b><br>
-          يوجد بذمتكم دين لم يسدد بمبلغ: <b>${fmtMoney(remaining)} د.ع</b>
-          ${sub.notes ? `<br>📝 التفاصيل: ${escapeHtml(sub.notes)}` : ''}
-        </div>
-        <div class="rc-note">يرجى التكرم بتسديد الدين في أقرب وقت ممكن. مع الشكر لتعاونكم.</div>
-        <div class="rc-footer">مكتب ${escapeHtml(shop)} 🌐</div>
-      </div>`;
-  }
-  if(kind === 'renewed'){
-    return `
-      <div class="reminder-card kind-renewed">
-        <div class="rc-header">
-          <div class="rc-shop">${escapeHtml(shop)}</div>
-          ${payBoxHtml()}
-        </div>
-        <div class="rc-icon">✅</div>
-        <div class="rc-greeting">عزيزي المشترك ${escapeHtml(sub.name)}</div>
-        <div class="rc-body">
-          تم تجديد اشتراككم بنجاح 🎉<br>
-          تاريخ التجديد: <b>${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)}</b><br>
-          الاشتراك ساري لغاية: <b>${fmtDateTime(sub.expiryDate, sub.expiryTime)}</b>
-          ${remainingDebtOf(sub) > 0 ? `<div style="margin-top:10px; padding:8px 10px; border:1.5px solid #c33f3f; background:#fdecec; border-radius:10px; color:#c33f3f; font-weight:700;">🔴 بذمتكم طلب بمبلغ: ${fmtMoney(remainingDebtOf(sub))} د.ع<div style="font-weight:700; margin-top:4px;">نرجو التسديد 🙏</div>${sub.notes ? `<div style="font-weight:500; color:#444; margin-top:4px; font-size:.92em;">📝 ${escapeHtml(sub.notes)}</div>` : ''}</div>` : ''}
-        </div>
-        <div class="rc-note">نشكر ثقتكم بمكتب ${escapeHtml(shop)}، وأي استفسار نحن بخدمتكم دائماً.</div>
-        <div class="rc-footer">شكراً لتعاملكم معنا 🌐</div>
-      </div>`;
-  }
+  const shop = (typeof shopName==='function' && shopName()) || 'قاسم الاسدي للانترنت';
+  const remaining = remainingDebtOf(sub);
+  const st = statusOf(sub);
+  const cfg = kind==='debt'
+    ? {sub:'تذكير بتسديد الدين', cls:'bn-bad', txt:'🔴 يوجد بذمتكم دين لم يسدد'}
+    : kind==='renewed'
+    ? {sub:'تأكيد تجديد الاشتراك', cls:'bn-ok', txt:'✅ تم تجديد اشتراككم بنجاح 🎉'}
+    : {sub:'تذكير بانتهاء الاشتراك', cls:'bn-warn', txt:'⏰ اشتراككم شارف على الانتهاء'};
+  const showMoney = remaining > 0 && (kind==='debt' || kind==='renewed');
+  const note = kind==='debt' ? 'يرجى التكرم بتسديد الدين في أقرب وقت ممكن. مع الشكر لتعاونكم.'
+    : kind==='renewed' ? `نشكر ثقتكم بمكتب ${escapeHtml(shop)}، وأي استفسار نحن بخدمتكم دائماً.`
+    : `يرجى التواصل مع مكتب ${escapeHtml(shop)} في أقرب وقت لتجديد الاشتراك وتجنب انقطاع الخدمة.`;
   return `
-    <div class="reminder-card">
-      <div class="rc-header">
-        <div class="rc-shop">${escapeHtml(shop)}</div>
-        ${payBoxHtml()}
+  <div class="receipt rc2 kind-${kind||'reminder'}" style="width:480px; max-width:480px;">
+    <div class="r-header">
+      <div><div class="shop">${escapeHtml(shop)}</div>
+      <div class="owner">${cfg.sub}</div></div>
+      ${payBoxHtml()}
+    </div>
+    <div class="r-body">
+      <div class="r-greet">عزيزي المشترك <b>${escapeHtml(sub.name)}</b></div>
+      <div class="r-banner ${cfg.cls}">${cfg.txt}</div>
+      <div class="r-sec sec-sub">
+        <div class="r-sec-t">📡 تفاصيل الاشتراك</div>
+        ${sub.subType ? `<div class="r-row"><span class="k">نوع الاشتراك</span><span class="v ltr">${escapeHtml(sub.subType)}</span></div>` : ''}
+        <div class="r-row"><span class="k">${kind==='renewed' ? 'تاريخ التجديد' : 'تاريخ الاشتراك'}</span><span class="v">${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)}</span></div>
+        <div class="r-row"><span class="k">${kind==='renewed' ? 'ساري لغاية' : 'تاريخ الانتهاء'}</span><span class="v">${fmtDateTime(sub.expiryDate, sub.expiryTime)}</span></div>
       </div>
-      <div class="rc-icon">⏰</div>
-      <div class="rc-greeting">عزيزي المشترك ${escapeHtml(sub.name)}</div>
-      <div class="rc-body">
-        نود إعلامكم بأن اشتراككم معنا <b>شارف على الانتهاء</b><br>
-        بتاريخ: <b>${fmtDateTime(sub.expiryDate, sub.expiryTime)}</b>
-      </div>
-      <div class="rc-note">يرجى التواصل مع مكتب ${escapeHtml(shop)} في أقرب وقت لتجديد الاشتراك وتجنب انقطاع الخدمة.</div>
-      <div class="rc-footer">شكراً لتعاملكم معنا 🌐</div>
-    </div>`;
+      <div class="status-line ${st.cls}">${st.text}</div>
+      ${showMoney ? `<div class="r-sec sec-money">
+        <div class="r-sec-t">💰 الحساب</div>
+        <div class="r-row r-debt"><span class="k">🔴 بذمتكم طلب بمبلغ</span><span class="v">${fmtMoney(remaining)} د.ع</span></div>
+        ${kind==='renewed' ? '<div class="r-row" style="justify-content:center;"><span class="v" style="color:#c33f3f;">نرجو التسديد 🙏</span></div>' : ''}
+        ${sub.notes ? `<div class="r-row r-notes-row" style="display:block;"><div class="k" style="margin-bottom:4px;">📝 التفاصيل</div><div class="v" style="text-align:right; line-height:1.8; white-space:pre-wrap; word-break:break-word;">${escapeHtml(sub.notes)}</div></div>` : ''}
+      </div>` : ''}
+      <div class="r-cardnote">${note}</div>
+    </div>
+    <div class="r-footer">مكتب ${escapeHtml(shop)} 🌐</div>
+  </div>`;
 }
 // Builds the card image, then hands it straight to the device's own share sheet with
 // the image file attached — the user picks WhatsApp there, WhatsApp shows its own
