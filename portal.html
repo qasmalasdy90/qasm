@@ -312,7 +312,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
   <a class="wa" href="https://wa.me/9647705663837" target="_blank" rel="noopener">💬 للاستفسار تواصل وياه واتساب: 07705663837</a>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 16 ✅ — تعديل 2026-12-01 22:30</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 17 ✅ — تعديل 2026-12-01 21:55</div>
 </div>
 
 
@@ -633,13 +633,12 @@ async function loadMyIssues(){
   }catch(e){ box.innerHTML=''; }
 }
 function setupFeedback(v){
-  // --- تقييم: يطلع بأول ٣ أيام من التجديد، مرة وحدة لكل اشتراك ---
+  // --- تقييم: يطلع طول الشهر، مرة وحدة بالشهر ---
   const rb=document.getElementById('fbRate');
   if(rb && v.sd){
-    const age=(Date.now()-new Date(v.sd+'T'+(v.st||'00:00')+':00'))/86400000;
-    const key='rated|'+(_cur?_cur.user:'')+'|'+v.sd;
+    const _n=new Date(); const key='rated|'+(_cur?_cur.user:'')+'|'+_n.getFullYear()+'-'+(_n.getMonth()+1);
     let done=false; try{ done=!!localStorage.getItem(key); }catch(e){}
-    if(age>=0 && age<=3 && !done){
+    if(!done){
       rb.innerHTML='<div id="rateCard" style="background:linear-gradient(135deg,#eef7f1,#e1f4e8); border:1.5px solid #a9d6b9; border-radius:14px; padding:14px; margin:12px 0 0; text-align:center;"><div style="font-weight:800; color:#1e7a45; font-size:16px; margin-bottom:8px;">شلون الإنترنت عندك؟</div><div style="display:flex; justify-content:center; gap:14px; font-size:40px;"><span data-r="3" style="cursor:pointer;">😊</span><span data-r="2" style="cursor:pointer;">😐</span><span data-r="1" style="cursor:pointer;">😞</span></div><div id="rateExtra"></div></div>';
       rb.querySelectorAll('[data-r]').forEach(el=> el.onclick=()=>{
         const r=Number(el.dataset.r);
