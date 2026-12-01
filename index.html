@@ -686,7 +686,11 @@ async function cloudLogout(){
       <button class="add-btn" id="btnBackups" style="flex:1; background:#6b5b3e; font-size:12.5px; padding:9px 6px;">🗂 النسخ الاحتياطية</button>
       <button class="add-btn" id="btnNotif" style="flex:1; background:#8a5a00; font-size:12.5px; padding:9px 6px;">🔔 تفعيل التنبيهات</button>
     </div>
-    <button class="add-btn" id="btnFeedback" style="background:#1662ad; font-size:13px; padding:10px 6px;">📬 تقييمات وبلاغات المشتركين <span id="fbBadge" style="display:none; background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px; margin-right:4px;"></span></button>
+    <div style="display:flex; gap:6px;">
+      <button class="add-btn" id="btnRatings" style="flex:1; background:#1e8a50; font-size:13px; padding:10px 6px;">⭐ التقييمات <span id="fbBadgeR" style="display:none; background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px; margin-right:4px;"></span></button>
+      <button class="add-btn" id="btnFeedback" style="flex:1; background:#1662ad; font-size:13px; padding:10px 6px;">🛠 بلاغات المشتركين <span id="fbBadge" style="display:none; background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px; margin-right:4px;"></span></button>
+    </div>
+    <button class="add-btn" id="btnRefs" style="background:#b8860b; font-size:13px; padding:10px 6px;">🎁 الإحالات والخصومات <span id="refBadge" style="display:none; background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px; margin-right:4px;"></span></button>
     <button class="add-btn" id="btnPortalAd" style="background:#c0392b; font-size:13px; padding:10px 6px;">📢 إعلان لكل المشتركين (يطلع بصفحاتهم)</button>
     <button class="add-btn" id="btnSectors" style="background:#5b3fa8; font-size:13px; padding:10px 6px;">📡 السكاتر والأبراج</button>
     <div style="display:flex; gap:6px;">
@@ -3859,6 +3863,13 @@ function _normName(x){
   return String(x||'').toLowerCase().replace(/[ً-ْ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,'');
 }
 // الخريطة اللي تقراها صفحة المشترك: بس (الاسم، الباقة، الانتهاء، الدين) — بدون هاتف ولا ملاحظات
+
+const REF_OFFER_DEFAULT = 'خصم 5 آلاف د.ع على تجديدك القادم عن كل مشترك جديد تجيبه';
+function refCodeOf(key){
+  let h=5381; const s=String(key||'');
+  for(let i=0;i<s.length;i++){ h=((h*33)^s.charCodeAt(i))>>>0; }
+  return 'Q'+h.toString(36).toUpperCase().padStart(5,'0').slice(-5);
+}
 function buildPortalMap(){
   const map = {}, prefixCount = {};
   (state.subscribers||[]).forEach(s=>{
@@ -3866,7 +3877,7 @@ function buildPortalMap(){
     if(!k) return;
     const e = { n: s.name||'', en: s.nameEn||'', t: s.subType||'', l: s.lineType||'', rc: s.routerCode||'', sd: s.subscriptionDate||'', st: s.subscriptionTime||'', e: s.expiryDate||'', x: s.expiryTime||'', p: s.price||0, pd: s.paid||0, nt: s.notes||'', no: s.receiptNo||'', d: remainingDebtOf(s)||0,
       h: (function(){ const seen={}; return (s.history||[]).filter(x=>x.toExpiry && x.fromExpiry && x.toExpiry > x.fromExpiry).map(x=>{ const dt=x.date||''; const st=/اشتراك جديد/.test(x.label||'') ? x.fromExpiry : (x.fromExpiry > dt ? x.fromExpiry : dt); return {d:dt, s:st, t:x.toExpiry}; }).filter(x=>x.t > x.s && !seen[x.s+'|'+x.t] && (seen[x.s+'|'+x.t]=1)).slice(-2).reverse(); })(),
-      ad: String(state.portalAd||'') };
+      ad: String(state.portalAd||''), rcode: refCodeOf(k), rn: (state.referrals||[]).filter(r=>r.ref===k && !r.given).length, ro: String(state.refOffer||REF_OFFER_DEFAULT) };
     map[k] = e;
     const p = k.split('@')[0];
     prefixCount[p] = (prefixCount[p]||0)+1;
@@ -4109,10 +4120,11 @@ async function fbFetch(){
   try{ const { data, error } = await sb.rpc('qasm_feedback_list', { p_pass: cloudUser.pass }); if(error) return null; _fbRows = data||[]; return _fbRows; }catch(e){ return null; }
 }
 function fbUpdateBadge(){
-  const n = _fbRows.filter(x=> (x.kind==='issue' && x.status==='new') || (x.kind==='rating' && x.rating===1 && x.status==='new')).length;
-  const b = document.getElementById('fbBadge'); if(!b) return;
-  b.style.display = n ? 'inline-block' : 'none'; b.textContent = n;
-  return n;
+  const ni = _fbRows.filter(r=> r.kind==='issue' && r.status==='new').length;
+  const nr = _fbRows.filter(r=> r.kind==='rating' && r.rating===1 && r.status==='new').length;
+  const b = document.getElementById('fbBadge'); if(b){ b.style.display = ni ? 'inline-block' : 'none'; b.textContent = ni; }
+  const c = document.getElementById('fbBadgeR'); if(c){ c.style.display = nr ? 'inline-block' : 'none'; c.textContent = nr; }
+  return ni+nr;
 }
 async function fbCheckOnStart(){
   const rows = await fbFetch(); if(!rows) return;
@@ -4120,25 +4132,28 @@ async function fbCheckOnStart(){
   if(n) showSavedToast('📬 عندك '+n+' بلاغ/تقييم جديد من المشتركين', 5000);
 }
 function fbFindSub(r){ return (state.subscribers||[]).find(s=> String(s.nameEn||'').trim().toLowerCase() === r.sub_key); }
-async function openFeedback(){
+async function openFeedback(kind){
+  kind = kind==='rating' ? 'rating' : 'issue';
   let m = document.getElementById('fbModal');
   if(!m){
     m = document.createElement('div'); m.id='fbModal';
     m.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:9999; padding:14px; overflow-y:auto;';
-    m.innerHTML='<div style="background:var(--paper,#fff); border-radius:14px; padding:14px; max-width:560px; margin:0 auto;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b style="font-size:16px;">📬 تقييمات وبلاغات المشتركين</b><button id="fbCloseTop" class="tbtn">✖ إغلاق</button></div><div id="fbList"></div><button id="fbCloseBottom" class="tbtn" style="width:100%; margin-top:10px;">✖ إغلاق</button></div>';
+    m.innerHTML='<div style="background:var(--paper,#fff); border-radius:14px; padding:14px; max-width:560px; margin:0 auto;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b id="fbTitle" style="font-size:16px;"></b><button id="fbCloseTop" class="tbtn">✖ إغلاق</button></div><div id="fbList"></div><button id="fbCloseBottom" class="tbtn" style="width:100%; margin-top:10px;">✖ إغلاق</button></div>';
     document.body.appendChild(m);
     m.querySelector('#fbCloseTop').onclick = m.querySelector('#fbCloseBottom').onclick = ()=> m.style.display='none';
   }
   m.style.display='block';
+  m.querySelector('#fbTitle').textContent = kind==='rating' ? '⭐ تقييمات المشتركين' : '🛠 بلاغات المشتركين';
   const list = m.querySelector('#fbList');
   list.innerHTML = '<div class="hint">⏳ جاري التحميل...</div>';
   const rows = await fbFetch();
   if(!rows){ list.innerHTML = '<div class="hint">ما كدرت أحمّل. تأكد إنك شغّلت ملف supabase-feedback.sql مرة وحدة بـ Supabase، وإن السحابة متصلة.</div>'; return; }
   fbUpdateBadge();
-  if(!rows.length){ list.innerHTML = '<div class="hint">ما اكو تقييمات أو بلاغات لحد الآن.</div>'; return; }
-  const faces = {3:'😊',2:'😐',1:'😞'};
+  const shown = rows.filter(r=> r.kind===kind);
+  if(!shown.length){ list.innerHTML = '<div class="hint">'+(kind==='rating'?'ما اكو تقييمات لحد الآن.':'ما اكو بلاغات لحد الآن.')+'</div>'; return; }
+  const faces = {3:'جيد جداً',2:'جيد',1:'رديء'};
   const stTxt = {new:'📨 جديد', working:'⏳ قيد المتابعة', done:'✅ تم الحل'};
-  list.innerHTML = rows.map(r=>{
+  list.innerHTML = shown.map(r=>{
     const sub = fbFindSub(r);
     const dt = String(r.created_at).slice(0,10);
     const head = r.kind==='rating' ? (faces[r.rating]||'') + ' تقييم' : '🛠 بلاغ';
@@ -4157,17 +4172,65 @@ async function openFeedback(){
   }).join('');
   list.querySelectorAll('[data-fb]').forEach(b=> b.onclick = async()=>{
     try{ await sb.rpc('qasm_feedback_set', { p_pass: cloudUser.pass, p_id: Number(b.dataset.fb), p_status: b.dataset.st, p_note: null }); }catch(e){}
-    openFeedback();
+    openFeedback(kind);
   });
   list.querySelectorAll('[data-fbnote]').forEach(b=> b.onclick = async()=>{
     const row = _fbRows.find(x=> String(x.id)===b.dataset.fbnote);
     const t = prompt('اكتب رد يطلع للمشترك بصفحته:', row && row.note || '');
     if(t===null) return;
     try{ await sb.rpc('qasm_feedback_set', { p_pass: cloudUser.pass, p_id: Number(b.dataset.fbnote), p_status: (row&&row.status)==='new' ? 'working' : (row&&row.status)||'working', p_note: t }); }catch(e){}
-    openFeedback();
+    openFeedback(kind);
   });
 }
-document.getElementById('btnFeedback').addEventListener('click', openFeedback);
+document.getElementById('btnFeedback').addEventListener('click', ()=>openFeedback('issue'));
+document.getElementById('btnRatings').addEventListener('click', ()=>openFeedback('rating'));
+
+// ---------- الإحالات: المشترك يجيب مشترك جديد ويحصل على خصم ----------
+function refUpdateBadge(){
+  const n=(state.referrals||[]).filter(r=>!r.given).length; const b=document.getElementById('refBadge');
+  if(b){ b.style.display=n?'inline-block':'none'; b.textContent=n; }
+}
+function refFindByCode(code){
+  code=String(code||'').trim().toUpperCase(); if(!code) return null;
+  return (state.subscribers||[]).find(s=>{ const k=String(s.nameEn||'').trim().toLowerCase(); return k && refCodeOf(k)===code; })||null;
+}
+function openRefs(){
+  let m=document.getElementById('refModal');
+  if(!m){
+    m=document.createElement('div'); m.id='refModal';
+    m.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:10003; padding:14px; overflow-y:auto;';
+    m.innerHTML='<div style="background:var(--paper,#fff); border-radius:14px; padding:14px; max-width:560px; margin:0 auto; font-family:Tajawal,sans-serif;">'
+     +'<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b style="font-size:16px;">🎁 الإحالات والخصومات</b><button id="refCloseTop" class="tbtn">✖ إغلاق</button></div>'
+     +'<div style="background:#fff8e1; border:1.5px solid #e6c24d; border-radius:12px; padding:10px; margin-bottom:10px;"><div style="font-weight:800; margin-bottom:4px;">العرض (يطلع بصفحة كل مشترك)</div><textarea id="refOffer" rows="2" style="width:100%; box-sizing:border-box; padding:8px; border:1px solid #ccc; border-radius:10px; font-family:inherit; font-size:14px;"></textarea><button id="refOfferSave" class="tbtn" style="margin-top:6px;">💾 حفظ العرض</button></div>'
+     +'<div style="background:#eef7f1; border:1.5px solid #a9d6b9; border-radius:12px; padding:10px; margin-bottom:10px;"><div style="font-weight:800; margin-bottom:4px;">➕ سجّل إحالة جديدة</div><input id="refCode" placeholder="رقم الإحالة اللي أعطاه المشترك الجديد" style="width:100%; box-sizing:border-box; padding:9px; border:1px solid #ccc; border-radius:10px; font-family:inherit; font-size:14px; margin-bottom:6px;" dir="ltr"><div id="refWho" style="font-size:13px; font-weight:700; margin-bottom:6px; min-height:18px;"></div><input id="refNew" placeholder="اسم المشترك الجديد" style="width:100%; box-sizing:border-box; padding:9px; border:1px solid #ccc; border-radius:10px; font-family:inherit; font-size:14px; margin-bottom:6px;"><button id="refAdd" class="tbtn" style="width:100%;">✅ تسجيل الإحالة</button></div>'
+     +'<div id="refList"></div><button id="refCloseBottom" class="tbtn" style="width:100%; margin-top:10px;">✖ إغلاق</button></div>';
+    document.body.appendChild(m);
+    m.querySelector('#refCloseTop').onclick=m.querySelector('#refCloseBottom').onclick=()=>{ m.style.display='none'; };
+    m.querySelector('#refCode').oninput=()=>{ const s=refFindByCode(m.querySelector('#refCode').value); m.querySelector('#refWho').innerHTML = s ? '👤 المحيل: <span style="color:#1e7a45;">'+escapeHtml(s.name||'')+'</span>' : (m.querySelector('#refCode').value.trim()?'<span style="color:#c33f3f;">الرقم غير موجود</span>':''); };
+    m.querySelector('#refOfferSave').onclick=async()=>{ state.refOffer=m.querySelector('#refOffer').value.trim(); await saveState(); showSavedToast('✅ انحفظ العرض'); };
+    m.querySelector('#refAdd').onclick=async()=>{
+      const s=refFindByCode(m.querySelector('#refCode').value); const nn=m.querySelector('#refNew').value.trim();
+      if(!s){ alert('رقم الإحالة غير صحيح'); return; }
+      if(!nn){ alert('اكتب اسم المشترك الجديد'); return; }
+      state.referrals=state.referrals||[];
+      state.referrals.push({ id:Date.now(), ref:String(s.nameEn).trim().toLowerCase(), refName:s.name||'', newName:nn, date:todayISO(), given:false });
+      await saveState(); m.querySelector('#refCode').value=''; m.querySelector('#refNew').value=''; m.querySelector('#refWho').innerHTML='';
+      showSavedToast('✅ انسجلت الإحالة'); refRender();
+    };
+  }
+  m.querySelector('#refOffer').value=state.refOffer||REF_OFFER_DEFAULT;
+  m.style.display='block'; refRender();
+}
+function refRender(){
+  const m=document.getElementById('refModal'); if(!m) return; const list=m.querySelector('#refList');
+  const rows=(state.referrals||[]).slice().reverse(); refUpdateBadge();
+  if(!rows.length){ list.innerHTML='<div class="hint">ما اكو إحالات لحد الآن.</div>'; return; }
+  list.innerHTML=rows.map(r=>`<div style="border:1.5px solid ${r.given?'#cfe3d8':'#e6c24d'}; border-radius:10px; padding:10px; margin-bottom:8px; background:#fff;"><div style="display:flex; justify-content:space-between; gap:8px;"><b>${escapeHtml(r.refName||'')}</b><span class="hint" style="margin:0;">${fmtDate(r.date)}</span></div><div style="margin:4px 0;">جاب: <b>${escapeHtml(r.newName||'')}</b> — ${r.given?'✅ انعطى الخصم':'🎁 الخصم مستحق'}</div><div style="display:flex; gap:6px;"><button type="button" class="tbtn" data-rg="${r.id}">${r.given?'↩ رجّعه مستحق':'✅ انعطى الخصم'}</button><button type="button" class="tbtn" data-rd="${r.id}">🗑 حذف</button></div></div>`).join('');
+  list.querySelectorAll('[data-rg]').forEach(b=>b.onclick=async()=>{ const r=state.referrals.find(z=>String(z.id)===b.dataset.rg); if(r){ r.given=!r.given; await saveState(); refRender(); } });
+  list.querySelectorAll('[data-rd]').forEach(b=>b.onclick=async()=>{ if(!confirm('حذف هذه الإحالة؟')) return; state.referrals=state.referrals.filter(z=>String(z.id)!==b.dataset.rd); await saveState(); refRender(); });
+}
+document.getElementById('btnRefs').addEventListener('click', openRefs);
+try{ refUpdateBadge(); }catch(e){}
 </script>
 </body>
 </html>

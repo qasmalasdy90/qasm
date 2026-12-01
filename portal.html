@@ -312,7 +312,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
   <a class="wa" href="https://wa.me/9647705663837" target="_blank" rel="noopener">💬 للاستفسار تواصل وياه واتساب: 07705663837</a>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 17 ✅ — تعديل 2026-12-01 21:55</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 19 ✅ — تعديل 2026-12-02 00:10</div>
 </div>
 
 
@@ -533,12 +533,15 @@ function buildExtras(v){
   if(Number(v.p)>0){
     bot += '<div style="background:linear-gradient(135deg,#fff8e1,#ffefc2); border:1.5px solid #e6c24d; border-radius:14px; padding:12px 14px; margin:12px 0 0; text-align:center;"><div style="font-size:13px; color:#8a6500; font-weight:700;">💵 مبلغ التجديد القادم</div><div style="font-size:24px; font-weight:800; color:#6b4a00; margin:2px 0;">'+_amt(v.p)+'</div>'+(v.e?'<div style="font-size:12.5px; color:#8a6500;">يجدد بتاريخ '+_fmtD(v.e)+'</div>':'')+(Number(v.d)>0?'<div style="margin-top:6px; font-size:13px; font-weight:700; color:#c33f3f;">🔴 مع الباقي عليك: '+_amt(v.d)+'</div>':'')+'</div>';
   }
+  if(v.rcode){
+    const _rm='السلام عليكم، أنصحك تشترك بخدمة قاسم الاسدي للإنترنت 🌐\nلما تشترك اكتب رقم الإحالة: '+v.rcode+'\nومن '+v.n+' 🎁';
+    bot += '<div style="background:linear-gradient(135deg,#fdf0ff,#f3e1fb); border:1.5px solid #c9a0dc; border-radius:14px; padding:14px; margin:12px 0 0; text-align:center;"><div style="font-size:15px; font-weight:800; color:#7b2d99;">🎁 اجلب مشترك جديد واربح</div><div style="font-size:13.5px; color:#5a2a6e; margin:6px 0; line-height:1.8;">'+_esc(v.ro||'')+'</div><div style="font-size:12px; color:#7b2d99;">رقم الإحالة الخاص بك</div><div style="font-size:26px; font-weight:800; letter-spacing:3px; color:#5a2a6e; direction:ltr; margin:2px 0 8px;">'+_esc(v.rcode)+'</div><a href="https://wa.me/?text='+encodeURIComponent(_rm)+'" target="_blank" rel="noopener" style="display:block; text-decoration:none; background:#7b2d99; color:#fff; border-radius:12px; padding:12px; font-weight:800; font-size:15px;">📤 ارسل الرقم لصاحبك بالواتساب</a>'+(Number(v.rn)>0?'<div style="margin-top:10px; background:#e1f4e8; border:1.5px solid #a9d6b9; border-radius:10px; padding:9px; color:#1e7a45; font-weight:800;">🎉 عندك '+v.rn+' إحالة — خصمك مستحق عند التجديد</div>':'')+'</div>';
+  }
   bot += '<a href="https://wa.me/'+OWNER_WA+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" style="display:block; text-align:center; text-decoration:none; background:linear-gradient(90deg,#1e8a50,#25a35a); color:#fff; border-radius:12px; padding:14px; font-weight:800; font-size:16px; margin:12px 0; box-shadow:0 4px 12px rgba(30,138,80,.3);">💬 تجديد الاشتراك عبر واتساب</a>';
 
   const _rep = 'السلام عليكم، عندي مشكلة بالإنترنت.\nالاسم: '+v.n+'\nاليوزر: '+v.en+(v.t?'\nنوع الاشتراك: '+v.t:'')+'\nالمشكلة: ';
   bot += '<div style="display:flex; gap:8px; margin:0 0 10px;"><a href="tel:07705663837" style="flex:1; text-align:center; text-decoration:none; background:#e8f1fb; color:#1662ad; border:1.5px solid #9cc0ea; border-radius:12px; padding:13px 6px; font-weight:800; font-size:15px;">📞 اتصال بالدعم</a><button id="btnIssue" style="flex:1.2; font-family:inherit; cursor:pointer; text-align:center; text-decoration:none; background:#fdecec; color:#c0392b; border:1.5px solid #eeb0b0; border-radius:12px; padding:13px 6px; font-weight:800; font-size:15px;">🛠 أبلغ عن مشكلة</button></div>';
-  bot += '<a href="https://www.speedtest.net/" target="_blank" rel="noopener" style="display:block; text-align:center; text-decoration:none; background:#eef7f1; color:#1e7a45; border:1.5px solid #a9d6b9; border-radius:12px; padding:12px; font-weight:800; font-size:15px; margin:0 0 12px;">⚡ فحص سرعة الإنترنت</a>';
-  bot += '<div id="fbMine"></div>';
+    bot += '<div id="fbMine"></div>';
   return {top:top, bot:bot};
 }
 function render(v){
@@ -639,7 +642,7 @@ function setupFeedback(v){
     const _n=new Date(); const key='rated|'+(_cur?_cur.user:'')+'|'+_n.getFullYear()+'-'+(_n.getMonth()+1);
     let done=false; try{ done=!!localStorage.getItem(key); }catch(e){}
     if(!done){
-      rb.innerHTML='<div id="rateCard" style="background:linear-gradient(135deg,#eef7f1,#e1f4e8); border:1.5px solid #a9d6b9; border-radius:14px; padding:14px; margin:12px 0 0; text-align:center;"><div style="font-weight:800; color:#1e7a45; font-size:16px; margin-bottom:8px;">شلون الإنترنت عندك؟</div><div style="display:flex; justify-content:center; gap:14px; font-size:40px;"><span data-r="3" style="cursor:pointer;">😊</span><span data-r="2" style="cursor:pointer;">😐</span><span data-r="1" style="cursor:pointer;">😞</span></div><div id="rateExtra"></div></div>';
+      rb.innerHTML='<div id="rateCard" style="background:linear-gradient(135deg,#eef7f1,#e1f4e8); border:1.5px solid #a9d6b9; border-radius:14px; padding:14px; margin:12px 0 0; text-align:center;"><div style="font-weight:800; color:#1e7a45; font-size:16px; margin-bottom:8px;">كيف تقيّم الخدمة؟</div><div style="display:flex; gap:8px;"><button data-r="3" style="flex:1; padding:12px 4px; border:2px solid #1e7a45; background:#e1f4e8; color:#1e7a45; border-radius:12px; font-family:inherit; font-weight:800; font-size:15px; cursor:pointer;">جيد جداً</button><button data-r="2" style="flex:1; padding:12px 4px; border:2px solid #8a6500; background:#fff8e1; color:#8a6500; border-radius:12px; font-family:inherit; font-weight:800; font-size:15px; cursor:pointer;">جيد</button><button data-r="1" style="flex:1; padding:12px 4px; border:2px solid #c33f3f; background:#fdecec; color:#c33f3f; border-radius:12px; font-family:inherit; font-weight:800; font-size:15px; cursor:pointer;">رديء</button></div><div id="rateExtra"></div></div>';
       rb.querySelectorAll('[data-r]').forEach(el=> el.onclick=()=>{
         const r=Number(el.dataset.r);
         if(r<3){
