@@ -676,6 +676,7 @@ async function cloudLogout(){
       <button class="add-btn" id="btnBackups" style="flex:1; background:#6b5b3e; font-size:12.5px; padding:9px 6px;">🗂 النسخ الاحتياطية</button>
       <button class="add-btn" id="btnNotif" style="flex:1; background:#8a5a00; font-size:12.5px; padding:9px 6px;">🔔 تفعيل التنبيهات</button>
     </div>
+    <button class="add-btn" id="btnPortalAd" style="background:#c0392b; font-size:13px; padding:10px 6px;">📢 إعلان لكل المشتركين (يطلع بصفحاتهم)</button>
     <button class="add-btn" id="btnSectors" style="background:#5b3fa8; font-size:13px; padding:10px 6px;">📡 السكاتر والأبراج</button>
     <div style="display:flex; gap:6px;">
       <button class="add-btn" id="btnEarthlinkOpen" style="flex:1; background:var(--el-blue,#1a56c4); font-size:12.5px; padding:9px 6px;">🌐 فتح صفحة EarthLink</button>
@@ -1748,6 +1749,7 @@ function renderMain(){
         <button class="tbtn gold" id="btnPrint">🖨 طباعة الوصل</button>
         <button class="tbtn" id="btnDebtReminder">🔴 دين لم يسدد</button>
         <button class="tbtn" id="btnPortalLink">🔗 دز رابط اشتراكه</button>
+        <button class="tbtn" id="btnPortalOpen">👁 افتح صفحته</button>
         <button class="tbtn danger" id="btnDelete">حذف المشترك</button>
       </div>
     </div>
@@ -1798,6 +1800,7 @@ function renderMain(){
   document.getElementById('btnPrint').onclick = ()=> printReceipt();
   document.getElementById('btnShare').onclick = ()=> shareReceiptImage(sub);
   document.getElementById('btnPortalLink').onclick = ()=> sendPortalLink(sub);
+  document.getElementById('btnPortalOpen').onclick = ()=> window.open(portalLinkFor(sub), '_blank');
   document.getElementById('btnDebtReminder').onclick = (e)=>{
     if(!sub.phone){ alert('⚠️ لا يوجد رقم هاتف مسجل لهذا المشترك'); return; }
     if(remainingDebtOf(sub) <= 0){ alert('✅ هذا المشترك ما عليه دين متبقي.'); return; }
@@ -3868,7 +3871,9 @@ function buildPortalMap(){
   (state.subscribers||[]).forEach(s=>{
     const k = String(s.nameEn||'').trim().toLowerCase();
     if(!k) return;
-    const e = { n: s.name||'', en: s.nameEn||'', t: s.subType||'', l: s.lineType||'', rc: s.routerCode||'', sd: s.subscriptionDate||'', st: s.subscriptionTime||'', e: s.expiryDate||'', x: s.expiryTime||'', p: s.price||0, pd: s.paid||0, nt: s.notes||'', no: s.receiptNo||'', d: remainingDebtOf(s)||0 };
+    const e = { n: s.name||'', en: s.nameEn||'', t: s.subType||'', l: s.lineType||'', rc: s.routerCode||'', sd: s.subscriptionDate||'', st: s.subscriptionTime||'', e: s.expiryDate||'', x: s.expiryTime||'', p: s.price||0, pd: s.paid||0, nt: s.notes||'', no: s.receiptNo||'', d: remainingDebtOf(s)||0,
+      h: (s.history||[]).filter(x=>x.toExpiry).slice(-3).reverse().map(x=>({d:x.date||'', t:x.toExpiry||'', l:x.label||''})),
+      ad: String(state.portalAd||'') };
     map[k] = e;
     const p = k.split('@')[0];
     prefixCount[p] = (prefixCount[p]||0)+1;
@@ -4083,6 +4088,25 @@ function attachSideScroll(modal){
   window.addEventListener('scroll',upd,{passive:true}); window.addEventListener('resize',upd);
   window._subsBar={ show:o=>{ track.style.display=o?'block':'none'; upd(); } };
 })();
+
+// ---------- إعلان يطلع بصفحة كل مشترك ----------
+document.getElementById('btnPortalAd').addEventListener('click', ()=>{
+  let m = document.getElementById('adModal');
+  if(!m){
+    m = document.createElement('div'); m.id='adModal';
+    m.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:10002; display:flex; align-items:center; justify-content:center; padding:16px;';
+    m.innerHTML = '<div style="background:#fff; border-radius:14px; padding:16px; width:100%; max-width:440px; font-family:Tajawal,sans-serif;"><div style="font-weight:800; font-size:16px; margin-bottom:6px;">📢 إعلان لكل المشتركين</div><div style="font-size:12.5px; color:#666; margin-bottom:8px;">اكتب الرسالة، وتطلع بأعلى صفحة كل مشترك. اتركها فاضية وإحفظ حتى تختفي.</div><textarea id="adText" rows="5" style="width:100%; box-sizing:border-box; padding:10px; border:1px solid #ccc; border-radius:10px; font-family:inherit; font-size:15px;"></textarea><div style="display:flex; gap:8px; margin-top:10px;"><button id="adSave" style="flex:2; padding:11px; border:none; border-radius:10px; background:#1e8a5f; color:#fff; font-family:inherit; font-weight:800;">💾 حفظ ونشر</button><button id="adClose" style="flex:1; padding:11px; border:none; border-radius:10px; background:#888; color:#fff; font-family:inherit; font-weight:700;">✖ إغلاق</button></div></div>';
+    document.body.appendChild(m);
+    document.getElementById('adClose').onclick = ()=> m.style.display='none';
+    document.getElementById('adSave').onclick = async ()=>{
+      state.portalAd = document.getElementById('adText').value.trim();
+      await saveState(); m.style.display='none';
+      showSavedToast(state.portalAd ? '✅ انحفظ الإعلان وراح يطلع للمشتركين' : '✅ انشال الإعلان');
+    };
+  }
+  document.getElementById('adText').value = state.portalAd || '';
+  m.style.display='flex';
+});
 </script>
 </body>
 </html>
