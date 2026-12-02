@@ -4172,7 +4172,7 @@ async function openFeedback(kind){
   list.innerHTML = clearBar + shown.map(r=>{
     const sub = fbFindSub(r);
     const dt = String(r.created_at).slice(0,10);
-    const head = r.kind==='rating' ? (faces[r.rating]||'') + ' تقييم' : '🛠 بلاغ';
+    const head = r.kind==='rating' ? (faces[r.rating]||'') + ' تقييم' + (r.public?' 👁 منشور':'') : '🛠 بلاغ';
     const border = r.kind==='rating' ? (r.rating===1?'#e08a8a':'#cfe3d8') : '#eeb0b0';
     return `<div style="border:1.5px solid ${border}; border-radius:10px; padding:10px; margin-bottom:8px; background:#fff;">
       <div style="display:flex; justify-content:space-between; gap:8px;"><b>${escapeHtml(r.name||'')} <span dir="ltr" style="color:#889; font-weight:500; font-size:12px;">${escapeHtml(r.name_en||'')}</span></b><span class="hint" style="margin:0;">${fmtDate(dt)}</span></div>
@@ -4184,6 +4184,7 @@ async function openFeedback(kind){
         <button type="button" class="tbtn" data-fb="${r.id}" data-st="working">⏳ قيد المتابعة</button>
         <button type="button" class="tbtn" data-fb="${r.id}" data-st="done">✅ تم الحل</button>
         ${r.kind==='rating' ? (r.rating>=2 ? `<button type="button" class="tbtn" data-fbq="${r.id}" data-txt="شكراً لك على تقييمك الكريم 🌹">🌹 رد: شكراً</button>` : `<button type="button" class="tbtn" data-fbq="${r.id}" data-txt="نأسف لهذا 🙏 ممكن تكتب لنا شنو السبب حتى نصلحه؟ أو اتصل بصاحب البرج.">❓ رد: ما هو السبب؟</button>`) : ''}
+        ${r.kind==='rating' ? `<button type="button" class="tbtn" data-fbpub="${r.id}" data-p="${r.public?0:1}" style="${r.public?'background:#e1f4e8;':''}">${r.public?'🙈 إخفاء من المشتركين':'👁 انشره للمشتركين'}</button>` : ''}
         <button type="button" class="tbtn" data-fbnote="${r.id}">💬 اكتب رد له</button>
         <button type="button" class="tbtn danger" data-fbdel="${r.id}">🗑 حذف</button>
       </div></div>`;
@@ -4199,6 +4200,10 @@ async function openFeedback(kind){
   });
   list.querySelectorAll('[data-fbq]').forEach(b=> b.onclick = async()=>{
     try{ await sb.rpc('qasm_feedback_set', { p_pass: cloudUser.pass, p_id: Number(b.dataset.fbq), p_status: 'done', p_note: b.dataset.txt }); showSavedToast('✅ انرسل الرد وراح يطلع بصفحته',2500); }catch(e){}
+    openFeedback(kind);
+  });
+  list.querySelectorAll('[data-fbpub]').forEach(b=> b.onclick = async()=>{
+    try{ const { error } = await sb.rpc('qasm_feedback_publish', { p_pass: cloudUser.pass, p_id: Number(b.dataset.fbpub), p_pub: b.dataset.p==='1' }); if(error) throw error; showSavedToast(b.dataset.p==='1'?'✅ اننشر للمشتركين':'✅ انخفى',2000); }catch(e){ alert('ما كدرت. تأكد إنك شغّلت ملف supabase-reviews.sql بـ Supabase.'); return; }
     openFeedback(kind);
   });
   list.querySelectorAll('[data-fbdel]').forEach(b=> b.onclick = async()=>{

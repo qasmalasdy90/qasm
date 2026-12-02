@@ -312,7 +312,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
   <a class="wa" href="https://wa.me/9647705663837" target="_blank" rel="noopener">💬 للاستفسار تواصل وياه واتساب: 07705663837</a>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 34 ✅ — تعديل 2026-12-02 07:00</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 37 ✅ — تعديل 2026-12-02 07:50</div>
 </div>
 
 
@@ -555,7 +555,7 @@ function buildExtras(v){
   // --- أسفل الوصل: تجديد + دفع + سجل ---
   const msg = 'السلام عليكم، أريد التواصل معكم.\nالاسم: '+v.n+'\nاليوزر: '+v.en+(v.t?'\nنوع الاشتراك: '+v.t:'');
   const _amt = n => { n=Number(n)||0; return n>0 && n<1000 ? n+' ألف د.ع' : n.toLocaleString('en-US')+' د.ع'; };
-  let bot = '<div id="fbRate"></div><div id="fbRateReply"></div>';
+  let bot = '<div id="fbRate"></div><div id="fbRateReply"></div><div id="fbReviews"></div>';
   if(Number(v.p)>0){
     bot += '<div style="background:linear-gradient(135deg,#fff8e1,#ffefc2); border:1.5px solid #e6c24d; border-radius:14px; padding:12px 14px; margin:12px 0 0; text-align:center;"><div style="font-size:13px; color:#8a6500; font-weight:700;">💵 مبلغ التجديد القادم</div><div style="font-size:24px; font-weight:800; color:#6b4a00; margin:2px 0;">'+_amt(v.p)+'</div>'+(v.e?'<div style="font-size:12.5px; color:#8a6500;">يجدد بتاريخ '+_fmtD(v.e)+'</div>':'')+(Number(v.d)>0?'<div style="margin-top:6px; font-size:13px; font-weight:700; color:#c33f3f;">🔴 مع الباقي عليك: '+_amt(v.d)+'</div>':'')+'</div>';
   }
@@ -683,12 +683,18 @@ async function sendRef(){
   try{ _refCode=await rpcP('qasm_ref_send',{p_name:_cur.name,p_nameen:_cur.user,p_code:used}); }catch(e){ _refCode=null; }
   _showRefNum();
 }
-async function loadRefMine(){
+async function loadRefMine(v){
   const box=document.getElementById('refMine'), bt=document.getElementById('btnRefSend'); if(!box||!_cur) return;
   if(bt) bt.onclick=sendRef;
   try{ _refCode=await rpcP('qasm_ref_new',{p_name:_cur.name,p_nameen:_cur.user}); }catch(e){ _refCode=null; } _showRefNum();
   try{ const n=await rpcP('qasm_ref_mine',{p_name:_cur.name,p_nameen:_cur.user});
-    box.innerHTML = Number(n)>0 ? '<div style="margin-top:10px; background:#e1f4e8; border:1.5px solid #a9d6b9; border-radius:10px; padding:9px; color:#1e7a45; font-weight:800;">🎉 عندك '+n+' إحالة — خصمك مستحق عند التجديد</div>' : '';
+    const c=Number(n)||0; let txt='';
+    if(c>0){
+      const mm=String((v&&v.ro)||'').match(/(\d+)\s*(?:ألف|آلاف|الف|ألاف)/); const amt=mm? Number(mm[1])*c : 0;
+      const who = c===1 ? 'جبت مشترك جديد' : c===2 ? 'جبت مشتركين جدد' : c<=10 ? 'جبت '+c+' مشتركين جدد' : 'جبت '+c+' مشترك جديد';
+      txt='🎉 مبروك! '+who+(amt?'، وعندك خصم '+amt+(amt>=3&&amt<=10?' آلاف':' ألف')+' د.ع على تجديدك القادم':'، وعندك خصم على تجديدك القادم');
+    }
+    box.innerHTML = c>0 ? '<div style="margin-top:10px; background:#e1f4e8; border:1.5px solid #a9d6b9; border-radius:10px; padding:10px; color:#1e7a45; font-weight:800; line-height:1.8;">'+_esc(txt)+'</div>' : '';
   }catch(e){ box.innerHTML=''; }
 }
 async function loadRateReply(){
@@ -697,13 +703,24 @@ async function loadRateReply(){
     box.innerHTML = r&&r.note ? '<div style="background:#e8f1fb; border:1.5px solid #9cc0ea; border-radius:14px; padding:12px 14px; margin:12px 0 0; color:#1662ad; line-height:1.8;"><div style="font-weight:800; margin-bottom:2px;">💬 رد صاحب البرج على تقييمك</div><div style="font-weight:700; white-space:pre-wrap;">'+_esc(r.note)+'</div></div>' : '';
   }catch(e){ box.innerHTML=''; }
 }
+async function loadReviews(){
+  const box=document.getElementById('fbReviews'); if(!box||!_cur) return;
+  try{ const d=await rpcP('qasm_reviews',{p_name:_cur.name,p_nameen:_cur.user});
+    const c3=Number(d&&d.c3)||0, c2=Number(d&&d.c2)||0, c1=Number(d&&d.c1)||0, cm=(d&&d.comments)||[];
+    if(!(c3+c2+c1)){ box.innerHTML=''; return; }
+    const lab={3:'#1e7a45',2:'#8a6500',1:'#c33f3f'};
+    const chip=(n,t,c)=> n? '<div style="flex:1; text-align:center; border:1.5px solid '+c+'; border-radius:12px; padding:8px 4px;"><div style="font-size:22px; font-weight:800; color:'+c+';">'+n+'</div><div style="font-size:13px; font-weight:800; color:'+c+';">'+t+'</div></div>' : '';
+    box.innerHTML='<div style="background:#fff; border:1.5px solid #d6e3dc; border-radius:14px; padding:12px 14px; margin:12px 0 0;"><div style="font-weight:800; color:#0d6e7f; margin-bottom:8px;">⭐ آراء المشتركين</div><div style="display:flex; gap:8px;">'+chip(c3,'جيد جداً',lab[3])+chip(c2,'جيد',lab[2])+chip(c1,'رديء',lab[1])+'</div>'+(cm.length?'<div style="margin-top:8px;">'+cm.map((x,i)=>'<div style="border-top:1px solid #eef2f0; padding:7px 0; font-size:14px; line-height:1.7; white-space:pre-wrap;"><b style="color:'+(lab[x.rating]||'#555')+';">'+(x.rating===3?'جيد جداً':x.rating===2?'جيد':'رديء')+':</b> '+_esc(x.body)+'</div>').join('')+'</div>':'')+'</div>';
+  }catch(e){ box.innerHTML=''; }
+}
+let _curV=null;
 function setupFeedback(v){
-  // --- تقييم: يطلع طول الشهر، مرة وحدة بالشهر ---
+  _curV=v;
+  // --- تقييم: ظاهر دائماً، والمشترك يقدر يقيّم مرة ثانية ---
   const rb=document.getElementById('fbRate');
   if(rb && v.sd){
-    const _n=new Date(); const key='rated|'+(_cur?_cur.user:'')+'|'+_n.getFullYear()+'-'+(_n.getMonth()+1);
-    let done=false; try{ done=!!localStorage.getItem(key); }catch(e){}
-    if(!done){
+    const key='rated';
+    {
       rb.innerHTML='<div id="rateCard" style="background:linear-gradient(135deg,#eef7f1,#e1f4e8); border:1.5px solid #a9d6b9; border-radius:14px; padding:14px; margin:12px 0 0; text-align:center;"><div style="font-weight:800; color:#1e7a45; font-size:16px; margin-bottom:8px;">كيف تقيّم الخدمة؟</div><div style="display:flex; gap:8px;"><button data-r="3" style="flex:1; padding:12px 4px; border:2px solid #1e7a45; background:#e1f4e8; color:#1e7a45; border-radius:12px; font-family:inherit; font-weight:800; font-size:15px; cursor:pointer;">جيد جداً</button><button data-r="2" style="flex:1; padding:12px 4px; border:2px solid #8a6500; background:#fff8e1; color:#8a6500; border-radius:12px; font-family:inherit; font-weight:800; font-size:15px; cursor:pointer;">جيد</button><button data-r="1" style="flex:1; padding:12px 4px; border:2px solid #c33f3f; background:#fdecec; color:#c33f3f; border-radius:12px; font-family:inherit; font-weight:800; font-size:15px; cursor:pointer;">رديء</button></div><div id="rateExtra"></div></div>';
       rb.querySelectorAll('[data-r]').forEach(el=> el.onclick=()=>{
         const r=Number(el.dataset.r);
@@ -717,15 +734,17 @@ function setupFeedback(v){
   const bi=document.getElementById('btnIssue');
   if(bi) bi.onclick=()=>{ document.getElementById('issueMsg').textContent=''; document.getElementById('issueSheet').style.display='flex'; };
   loadMyIssues();
-  loadRefMine();
+  loadRefMine(v);
   loadRateReply();
+  loadReviews();
 }
 async function sendRate(r,key){
   const card=document.getElementById('rateCard'); const txt=(document.getElementById('rateText')||{}).value||'';
   try{
     const ok=await rpcP('qasm_feedback_add',{p_name:_cur.name,p_nameen:_cur.user,p_kind:'rating',p_rating:r,p_body:txt});
     try{ localStorage.setItem(key,'1'); }catch(e){}
-    card.innerHTML='<div style="font-weight:800; color:#1e7a45; font-size:16px;">'+(r<3?'شكراً لك، راح نتواصل وياك ونحل المشكلة 🙏':'شكراً لتقييمك 💚')+'</div>';
+    card.innerHTML='<div style="font-weight:800; color:#1e7a45; font-size:16px;">'+(r<3?'شكراً لك، راح نتواصل وياك ونحل المشكلة 🙏':'شكراً لتقييمك 💚')+'</div><button id="rateAgain" style="margin-top:8px; padding:8px 14px; border:1.5px solid #a9d6b9; background:#fff; color:#1e7a45; border-radius:10px; font-family:inherit; font-weight:700; cursor:pointer;">قيّم مرة ثانية</button>';
+    const ra=document.getElementById('rateAgain'); if(ra) ra.onclick=()=>{ try{ setupFeedback(_curV); }catch(e){} };
     if(!ok){ /* تجاوز الحد أو بيانات غير مطابقة */ }
   }catch(e){ card.innerHTML='<div style="color:#c33f3f; font-weight:700;">ما كدرنا نرسل التقييم هسه، جرّب بعدين.</div>'; }
 }
