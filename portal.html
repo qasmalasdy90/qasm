@@ -312,7 +312,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
   <a class="wa" href="https://wa.me/9647705663837" target="_blank" rel="noopener">💬 للاستفسار تواصل وياه واتساب: 07705663837</a>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 37 ✅ — تعديل 2026-12-02 07:50</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 38 ✅ — تعديل 2026-12-02 08:05</div>
 </div>
 
 
@@ -691,7 +691,8 @@ async function loadRefMine(v){
     const c=Number(n)||0; let txt='';
     if(c>0){
       const mm=String((v&&v.ro)||'').match(/(\d+)\s*(?:ألف|آلاف|الف|ألاف)/); const amt=mm? Number(mm[1])*c : 0;
-      const who = c===1 ? 'جبت مشترك جديد' : c===2 ? 'جبت مشتركين جدد' : c<=10 ? 'جبت '+c+' مشتركين جدد' : 'جبت '+c+' مشترك جديد';
+      const W=['','واحد','اثنين','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة'];
+      const who = c===1 ? 'جبت مشترك واحد جديد' : c===2 ? 'جبت مشتركين اثنين جدد' : c<=10 ? 'جبت '+W[c]+' مشتركين جدد' : 'جبت '+c+' مشترك جديد';
       txt='🎉 مبروك! '+who+(amt?'، وعندك خصم '+amt+(amt>=3&&amt<=10?' آلاف':' ألف')+' د.ع على تجديدك القادم':'، وعندك خصم على تجديدك القادم');
     }
     box.innerHTML = c>0 ? '<div style="margin-top:10px; background:#e1f4e8; border:1.5px solid #a9d6b9; border-radius:10px; padding:10px; color:#1e7a45; font-weight:800; line-height:1.8;">'+_esc(txt)+'</div>' : '';
