@@ -299,20 +299,20 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
   <div class="hero" id="hero">
     <div class="hero-ic">📶</div>
     <h1>اشتراكي</h1>
-    <div class="sub">قاسم الاسدي للانترنت</div>
-    <div class="hero-s">شوف وصل اشتراكك وكم باقي لك</div>
+    <div class="sub">قاسم الأسدي للإنترنت</div>
+    <div class="hero-s" style="line-height:1.9;">سجّل دخولك وشوف وصل اشتراكك وكم باقي لك قبل ما ينتهي<br>وشوف الدين الباقي عليك إن وجد<br>🛠 بلّغ عن مشكلة &nbsp;•&nbsp; ⭐ قيّم الخدمة</div>
   </div>
   <div class="box" id="loginCard">
     <label for="inName" class="lb-n">👤 اسمك بالعربي (مثل ما مسجل عندنا)</label>
     <input id="inName" autocomplete="off" placeholder="مثلاً: علي حسن">
     <label for="inUser" class="lb-u">🔑 اسم الاشتراك بالانكليزي</label>
     <input id="inUser" class="en" autocomplete="off" autocapitalize="off" placeholder="مثلاً: s60 أو s60@vzggx2">
-    <button class="go" id="btnGo">عرض وصلي</button>
+    <button class="go" id="btnGo">تسجيل الدخول للاشتراك</button>
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
   <a class="wa" href="https://wa.me/9647705663837" target="_blank" rel="noopener">💬 للاستفسار تواصل وياه واتساب: 07705663837</a>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 24 ✅ — تعديل 2026-12-02 04:25</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 27 ✅ — تعديل 2026-12-02 05:20</div>
 </div>
 
 
@@ -517,17 +517,43 @@ let _cur=null;
 const OWNER_WA='9647705663837', CARD_NO='2394786442', CARD_NAME='QASIM M. RASHED';
 function _esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function _fmtD(iso){ if(!iso) return ''; const a=String(iso).split('-'); return a.length===3? a[2]+'/'+a[1]+'/'+a[0] : iso; }
+
+let _tickTimer=null, _tickI=0;
+function setupTicker(){
+  if(_tickTimer){ clearInterval(_tickTimer); _tickTimer=null; }
+  const box=document.getElementById('ticker'), msgs=window._tickMsgs||[]; if(!box||!msgs.length) return;
+  const show=(i,fade)=>{
+    const m=msgs[i]; const go=()=>{
+      box.style.background=m.c; box.style.border='1.5px solid '+m.b; box.style.color=m.k;
+      document.getElementById('tickText').textContent=m.t;
+      document.getElementById('tickDots').innerHTML=msgs.length>1?msgs.map((_,k)=>'<span style="display:inline-block; width:'+(k===i?16:7)+'px; height:7px; border-radius:4px; margin:0 2px; background:'+m.k+'; opacity:'+(k===i?1:.3)+';"></span>').join(''):'';
+      box.style.opacity=1; };
+    if(fade){ box.style.opacity=0; setTimeout(go,350); } else go();
+  };
+  if(_tickI>=msgs.length) _tickI=0;
+  show(_tickI,false);
+  if(msgs.length>1) _tickTimer=setInterval(()=>{ _tickI=(_tickI+1)%msgs.length; show(_tickI,true); },5000);
+}
 function buildExtras(v){
   // --- أعلى الوصل: إعلان + تنبيه ملون ---
   let top='';
-  if(v.ad) top += '<div style="background:linear-gradient(90deg,#fff3cd,#ffe69c); border:1.5px solid #e0b43c; border-radius:14px; padding:12px 14px; margin-bottom:10px; color:#5c4300; font-weight:700; line-height:1.9; white-space:pre-wrap;">📢 '+_esc(v.ad)+'</div>';
+  const _amt0 = n => { n=Number(n)||0; return n>0 && n<1000 ? n+' ألف د.ع' : n.toLocaleString('en-US')+' د.ع'; };
+  const msgs=[];
+  if(Number(v.d)>0) msgs.push({t:'🔴 بذمتكم طلب بمبلغ '+_amt0(v.d), c:'#fbe3e3', b:'#e08a8a', k:'#b32d2d'});
   const exp = v.e ? new Date(v.e+'T'+(v.x||'00:00')+':00') : null;
   if(exp){
-    const ms = exp - new Date(), days = Math.floor(ms/86400000);
-    if(ms<=0) top += '<div style="background:#fbe3e3; border:1.5px solid #e08a8a; color:#b32d2d; border-radius:14px; padding:11px 14px; margin-bottom:10px; font-weight:800; text-align:center;">🔴 اشتراكك منتهي — جدّد حتى يرجع الإنترنت</div>';
+    const ms = exp - new Date(), days = Math.ceil(ms/86400000);
+    if(ms<=0) msgs.push({t:'🔴 اشتراكك منتهي — جدّد حتى يرجع الإنترنت', c:'#fbe3e3', b:'#e08a8a', k:'#b32d2d'});
+    else msgs.push({t:'⏳ ينتهي اشتراكك بتاريخ '+_fmtD(v.e)+' — باقي '+days+' يوم', c:days<=3?'#fff3cd':'#e8f1fb', b:days<=3?'#e0b43c':'#9cc0ea', k:days<=3?'#7a5a00':'#1662ad'});
   }
+  if(v.ad) msgs.push({t:'📢 '+v.ad, c:'#fff3cd', b:'#e0b43c', k:'#5c4300'});
+  if(v.rcode) msgs.push({t:'🎁 اجلب مشترك جديد واربح — رقم الإحالة: '+v.rcode, c:'#f3e1fb', b:'#c9a0dc', k:'#5a2a6e'});
+  msgs.push({t:'💳 حوّل المبلغ على الماستر: '+CARD_NO, c:'#e1f4e8', b:'#a9d6b9', k:'#1e7a45'});
+  msgs.push({t:'📞 للتواصل عبر الواتساب اتصل بصاحب البرج: 07705663837', c:'#e8f1fb', b:'#9cc0ea', k:'#1662ad'});
+  window._tickMsgs=msgs;
+  top += '<div id="ticker" style="border-radius:14px; padding:12px 14px 8px; margin-bottom:10px; text-align:center; font-weight:800; line-height:1.8; transition:opacity .35s; min-height:48px;"><div id="tickText"></div><div id="tickDots" style="margin-top:4px; line-height:1;"></div></div>';
   // --- أسفل الوصل: تجديد + دفع + سجل ---
-  const msg = 'السلام عليكم، أريد تجديد اشتراكي.\nالاسم: '+v.n+'\nاليوزر: '+v.en+(v.t?'\nنوع الاشتراك: '+v.t:'');
+  const msg = 'السلام عليكم، أريد التواصل معكم.\nالاسم: '+v.n+'\nاليوزر: '+v.en+(v.t?'\nنوع الاشتراك: '+v.t:'');
   const _amt = n => { n=Number(n)||0; return n>0 && n<1000 ? n+' ألف د.ع' : n.toLocaleString('en-US')+' د.ع'; };
   let bot = '<div id="fbRate"></div>';
   if(Number(v.p)>0){
@@ -537,10 +563,10 @@ function buildExtras(v){
     const _rm='السلام عليكم 🌹\nأنصحك تشترك مع قاسم الأسدي للإنترنت، صاحب البرج (اشتراك وايرلس واشتراك ضوئي).\n✅ إنترنت مستقر وخدمة قوية، ودعم وقت العطل.\n✅ تطبيق خاص تعرف بيه اشتراكك وكم باقي له.\n✅ صيانة مجانية ومكتب تتواصل وياه مباشرة.\n✅ تقدر تحوّل المبلغ على الماستر إذا ما تجي.\n💰 الأسعار تبدأ من 40 ألف.\n📞 للتواصل مع قاسم الأسدي صاحب البرج: 07705663837\n🎁 لما تشترك اكتب رقم الإحالة: '+v.rcode+' ودزه لصاحب البرج،\nحتى يكون لي أنا '+v.n+' خصم، وإنت أيضاً لما تجيب مشترك جديد يكون لك خصم.';
     bot += '<div style="background:linear-gradient(135deg,#fdf0ff,#f3e1fb); border:1.5px solid #c9a0dc; border-radius:14px; padding:14px; margin:12px 0 0; text-align:center;"><div style="font-size:15px; font-weight:800; color:#7b2d99;">🎁 اجلب مشترك جديد واربح</div><div style="font-size:13.5px; color:#5a2a6e; margin:6px 0; line-height:1.8;">'+_esc(v.ro||'')+'</div><div style="font-size:12px; color:#7b2d99;">رقم الإحالة الخاص بك</div><div style="font-size:26px; font-weight:800; letter-spacing:3px; color:#5a2a6e; direction:ltr; margin:2px 0 8px;">'+_esc(v.rcode)+'</div><a href="https://wa.me/?text='+encodeURIComponent(_rm)+'" target="_blank" rel="noopener" style="display:block; text-decoration:none; background:#7b2d99; color:#fff; border-radius:12px; padding:12px; font-weight:800; font-size:15px;">📤 ارسل الرقم لصاحبك بالواتساب</a>'+(Number(v.rn)>0?'<div style="margin-top:10px; background:#e1f4e8; border:1.5px solid #a9d6b9; border-radius:10px; padding:9px; color:#1e7a45; font-weight:800;">🎉 عندك '+v.rn+' إحالة — خصمك مستحق عند التجديد</div>':'')+'</div>';
   }
-  bot += '<a href="https://wa.me/'+OWNER_WA+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" style="display:block; text-align:center; text-decoration:none; background:linear-gradient(90deg,#1e8a50,#25a35a); color:#fff; border-radius:12px; padding:14px; font-weight:800; font-size:16px; margin:12px 0; box-shadow:0 4px 12px rgba(30,138,80,.3);">💬 تجديد الاشتراك عبر واتساب</a>';
+  bot += '<a href="https://wa.me/'+OWNER_WA+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" style="display:block; text-align:center; text-decoration:none; background:linear-gradient(90deg,#1662ad,#2a82d6); color:#fff; border-radius:12px; padding:14px; font-weight:800; font-size:16px; margin:12px 0; box-shadow:0 4px 12px rgba(22,98,173,.3);">💬 التواصل عبر الواتساب</a>';
 
   const _rep = 'السلام عليكم، عندي مشكلة بالإنترنت.\nالاسم: '+v.n+'\nاليوزر: '+v.en+(v.t?'\nنوع الاشتراك: '+v.t:'')+'\nالمشكلة: ';
-  bot += '<div style="display:flex; gap:8px; margin:0 0 10px;"><a href="tel:07705663837" style="flex:1; text-align:center; text-decoration:none; background:#e8f1fb; color:#1662ad; border:1.5px solid #9cc0ea; border-radius:12px; padding:13px 6px; font-weight:800; font-size:15px;">📞 اتصال بالدعم</a><button id="btnIssue" style="flex:1.2; font-family:inherit; cursor:pointer; text-align:center; text-decoration:none; background:#fdecec; color:#c0392b; border:1.5px solid #eeb0b0; border-radius:12px; padding:13px 6px; font-weight:800; font-size:15px;">🛠 أبلغ عن مشكلة</button></div>';
+  bot += '<div style="display:flex; gap:8px; margin:0 0 10px;"><a href="tel:07705663837" style="flex:1; text-align:center; text-decoration:none; background:#e8f1fb; color:#1662ad; border:1.5px solid #9cc0ea; border-radius:12px; padding:13px 6px; font-weight:800; font-size:15px;">📞 اتصال بصاحب البرج</a><button id="btnIssue" style="flex:1.2; font-family:inherit; cursor:pointer; text-align:center; text-decoration:none; background:#fdecec; color:#c0392b; border:1.5px solid #eeb0b0; border-radius:12px; padding:13px 6px; font-weight:800; font-size:15px;">🛠 أبلغ عن مشكلة</button></div>';
     bot += '<div id="fbMine"></div>';
   return {top:top, bot:bot};
 }
@@ -551,7 +577,7 @@ function render(v){
   let html = remainingDebtOf(sub) > 0 ? cardTemplate(sub, 'debt') : receiptTemplate(sub);
   html = html.replace(/<div class="r-row"><span class="k">📞 رقم الهاتف<\/span>.*?<\/div>/, '');
   $('cardHost').innerHTML = html;
-  const ex=buildExtras(v); $('extraTop').innerHTML=ex.top; $('extraBot').innerHTML=ex.bot; try{ setupFeedback(v); }catch(e){}
+  const ex=buildExtras(v); $('extraTop').innerHTML=ex.top; $('extraBot').innerHTML=ex.bot; try{ setupTicker(); }catch(e){} try{ setupFeedback(v); }catch(e){}
   $('result').style.display = 'block'; $('loginCard').style.display = 'none'; $('hero').style.display='none';
   fit();
 }
@@ -575,7 +601,7 @@ async function go(){
     if(!v){ err.textContent='ما لقينا اشتراك بهالمعلومات. تأكد من الاسم واسم الاشتراك.'; err.style.display='block'; }
     else { try{ localStorage.setItem('portalName',name); localStorage.setItem('portalUser',user); }catch(e){} setPersonalManifest(name,user); _cur={name,user}; render(v); setTimeout(maybeShowInstSheet,900); }
   }catch(e){ err.textContent='صار خطأ بالاتصال، جرب مرة ثانية.'; err.style.display='block'; }
-  $('btnGo').disabled = false; $('btnGo').textContent = 'عرض وصلي';
+  $('btnGo').disabled = false; $('btnGo').textContent = 'تسجيل الدخول للاشتراك';
 }
 
 // تحديث تلقائي: كل ما يفتح الصفحة أو يرجع لها، وكل دقيقة وهي مفتوحة
@@ -630,7 +656,7 @@ function _stBadge(s){ return s==='done' ? '<span style="background:#e1f4e8; colo
 async function loadMyIssues(){
   const box=document.getElementById('fbMine'); if(!box||!_cur) return;
   try{
-    const rows=await rpcP('qasm_feedback_mine',{p_name:_cur.name,p_nameen:_cur.user});
+    let rows=await rpcP('qasm_feedback_mine',{p_name:_cur.name,p_nameen:_cur.user}); rows=(rows||[]).filter(x=>x.status!=='done');
     if(!rows||!rows.length){ box.innerHTML=''; return; }
     box.innerHTML='<div style="background:#fff; border:1.5px solid #eeb0b0; border-radius:14px; padding:12px 14px; margin:0 0 12px;"><div style="font-weight:800; color:#a93226; margin-bottom:6px;">📋 بلاغاتي</div>'+rows.map((x,i)=>'<div style="border-top:'+(i?'1px solid #f0e4e4':'none')+'; padding:8px 0;"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><span style="font-size:12px; color:#889;">'+_esc(_fmtD(String(x.created_at).slice(0,10)))+'</span>'+_stBadge(x.status)+'</div><div style="font-size:14px; margin-top:4px; white-space:pre-wrap;">'+_esc(x.body)+'</div>'+(x.note?'<div style="font-size:13px; color:#0d6e7f; margin-top:4px;">💬 '+_esc(x.note)+'</div>':'')+'</div>').join('')+'</div>';
   }catch(e){ box.innerHTML=''; }
@@ -698,25 +724,51 @@ $('btnRefresh').onclick = ()=> silentRefresh($('btnRefresh'));
 // تثبيت على الشاشة: المانيفست يحمل رابط المشترك الشخصي حتى يفتح مباشرة على اشتراكه
 function setPersonalManifest(n,u){ try{
   const base=location.origin+location.pathname.replace(/[^\/]*$/,'');
-  const mf={name:n,short_name:n,start_url:base+'portal.html?n='+encodeURIComponent(n)+'&u='+encodeURIComponent(u),scope:base,display:'standalone',background_color:'#094f5c',theme_color:'#094f5c',lang:'ar',dir:'rtl',icons:[{src:base+'portal-icon-192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:base+'portal-icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+  const mf={name:n,short_name:n,start_url:base+'portal.html?n='+encodeURIComponent(n)+'&u='+encodeURIComponent(u)+'&d='+encodeURIComponent(_devId()),scope:base,display:'standalone',background_color:'#094f5c',theme_color:'#094f5c',lang:'ar',dir:'rtl',icons:[{src:base+'portal-icon-192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:base+'portal-icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
   try{ document.title=n; let t=document.querySelector('meta[name=apple-mobile-web-app-title]'); if(t) t.content=n; }catch(e){}
   document.getElementById('pmf').href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));
 }catch(e){} }
+function _devId(){ try{ let d=localStorage.getItem('portalDev'); if(!d){ d=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2)); localStorage.setItem('portalDev',d); } return d; }catch(e){ return 'nodev'; } }
+async function claimOk(n,u){
+  // الرابط مربوط بأول جهاز يفتحه. إذا صار خطأ أو ما اشتغل الربط نسمح (حتى ما نخرب على المشتركين)
+  try{
+    const r=await fetch(URL_+'/rest/v1/rpc/qasm_claim',{method:'POST',headers:{'apikey':KEY_,'Content-Type':'application/json'},body:JSON.stringify({p_name:n,p_nameen:u,p_device:_devId()})});
+    if(!r.ok) return true; const v=await r.json(); return v!==false;
+  }catch(e){ return true; }
+}
 let _dip=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); _dip=e; });
 ['inName','inUser'].forEach(i=> $(i).addEventListener('keydown', e=>{ if(e.key==='Enter') go(); }));
+(async function(){
 try{
   const q = new URLSearchParams(location.search);
-  let n = q.get('n'), u = q.get('u');
-  if(!(n&&u)){ n = localStorage.getItem('portalName'); u = localStorage.getItem('portalUser'); }
+  let n = q.get('n'), u = q.get('u'); const fromLink = !!(n&&u);
+  const dq=q.get('d'); if(dq){ try{ localStorage.setItem('portalDev',dq); }catch(e){} }
+  if(!fromLink){ n = localStorage.getItem('portalName'); u = localStorage.getItem('portalUser'); }
   if(n&&u){
-    // رابط شخصي: نقفل خانات الاسم ونحمّل الوصل تلقائياً
+    if(fromLink && !q.get('o')){
+      const ok=await claimOk(n,u);
+      if(!ok){
+        $('inName').value=''; $('inUser').value='';
+        $('loginCard').style.display='block';
+        $('loginCard').insertAdjacentHTML('afterbegin','<div style="background:#fff3cd; border:1px solid #e0b43c; color:#5c4300; border-radius:12px; padding:10px 12px; margin-bottom:10px; font-weight:700; line-height:1.8; text-align:center;">هذا الرابط مفتوح على جهاز ثاني 🔒<br>اكتب اسمك واسم الاشتراك حتى تدخل.</div>');
+        return;
+      }
+    }
+    if(fromLink && !q.get('o') && !q.get('d')){
+      let known=false; try{ known = localStorage.getItem('portalName')===n && localStorage.getItem('portalUser')===u; }catch(e){}
+      if(!known){
+        // أول مرة: الخانتين معبّاتين، والمشترك يضغط تسجيل الدخول
+        $('inName').value=n; $('inUser').value=u; $('loginCard').style.display='block';
+        return;
+      }
+    }
+    // رابط شخصي: نحمّل الوصل تلقائياً
     $('inName').value=n; $('inUser').value=u;
     $('loginCard').style.display='none';
     $('hero').insertAdjacentHTML('afterend','<div id="autoLoad" style="text-align:center; padding:26px 10px; color:#0d6e7f; font-weight:700; font-size:16px;">⏳ جاري تحميل اشتراكك...</div>');
     go().then(()=>{
       const al=$('autoLoad'); if(al) al.remove();
-      // إذا ما لقى الاشتراك نعرض رسالة بدل الخانات
       if($('result').style.display!=='block'){
         $('hero').style.display='';
         $('autoLoad')||$('hero').insertAdjacentHTML('afterend','<div id="autoLoad" style="text-align:center; background:#fdecec; color:#c33f3f; border:1px solid #f0b8b8; border-radius:14px; padding:16px; font-weight:700; line-height:1.9;">ما كدرنا نفتح اشتراكك من هذا الرابط 😕<br>تواصل وياه واتساب: 07705663837<br><button id="manualOpen" style="margin-top:8px; padding:8px 14px; border:1px solid #ccc; border-radius:10px; background:#fff; font-family:inherit;">كتابة الاسم يدوياً</button></div>');
@@ -725,6 +777,7 @@ try{
     });
   }
 }catch(e){}
+})();
 </script>
 </body>
 </html>

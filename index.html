@@ -1765,6 +1765,7 @@ function renderMain(){
         <button class="tbtn" id="btnDebtReminder">🔴 دين لم يسدد</button>
         <button class="tbtn" id="btnPortalLink">🔗 دز رابط اشتراكه</button>
         <button class="tbtn" id="btnPortalOpen">👁 افتح صفحته</button>
+        <button class="tbtn" id="btnClaimReset">🔓 فك ربط جهازه</button>
         <button class="tbtn danger" id="btnDelete">حذف المشترك</button>
       </div>
     </div>
@@ -1815,7 +1816,13 @@ function renderMain(){
   document.getElementById('btnPrint').onclick = ()=> printReceipt();
   document.getElementById('btnShare').onclick = ()=> shareReceiptImage(sub);
   document.getElementById('btnPortalLink').onclick = ()=> sendPortalLink(sub);
-  document.getElementById('btnPortalOpen').onclick = ()=> window.open(portalLinkFor(sub), '_blank');
+  document.getElementById('btnPortalOpen').onclick = ()=> window.open(portalLinkFor(sub)+'&o=1', '_blank');
+  document.getElementById('btnClaimReset').onclick = async ()=>{
+    if(!sb || !cloudUser){ alert('السحابة غير متصلة'); return; }
+    if(!confirm('فك ربط جهاز '+(sub.name||'المشترك')+'؟ استخدمها إذا غيّر تلفونه، وبعدها دز له الرابط من جديد.')) return;
+    try{ const { error } = await sb.rpc('qasm_claim_reset', { p_pass: cloudUser.pass, p_key: String(sub.nameEn||'').trim().toLowerCase() }); if(error) throw error; showSavedToast('✅ انفك الربط، دز له الرابط من جديد',3000); }
+    catch(e){ alert('ما كدرت أفك الربط. تأكد إنك شغّلت ملف supabase-claim.sql بـ Supabase.'); }
+  };
   document.getElementById('btnDebtReminder').onclick = (e)=>{
     if(!sub.phone){ alert('⚠️ لا يوجد رقم هاتف مسجل لهذا المشترك'); return; }
     if(remainingDebtOf(sub) <= 0){ alert('✅ هذا المشترك ما عليه دين متبقي.'); return; }
@@ -4020,6 +4027,13 @@ function afterCloudReady(){
   updateNotifBtn(); dailyAlert(); monthEndReminder();
   cloudBackupDaily();
   try{ fbCheckOnStart(); }catch(e){}
+  // نشر خريطة صفحات المشتركين تلقائياً مرة لكل نسخة (حتى تطلع الإحالات بدون ما تعدل شي)
+  try{
+    const V='19'; let last=''; try{ last=localStorage.getItem('qasmPortalPub')||''; }catch(e){}
+    if(last!==V && sb && cloudUser){
+      sb.rpc('qasm_save',{ p_pass: cloudUser.pass, p_rows:[{ key:'portal', data: buildPortalMap() }] }).then(r=>{ if(!r.error){ try{ localStorage.setItem('qasmPortalPub',V); }catch(e){} showSavedToast('✅ تحدّثت صفحات المشتركين',2500); } });
+    }
+  }catch(e){}
 }
 updateNotifBtn();
 
