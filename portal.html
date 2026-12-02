@@ -312,7 +312,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
   <a class="wa" href="https://wa.me/9647705663837" target="_blank" rel="noopener">💬 للاستفسار تواصل وياه واتساب: 07705663837</a>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 33 ✅ — تعديل 2026-12-02 06:40</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 34 ✅ — تعديل 2026-12-02 07:00</div>
 </div>
 
 
@@ -555,7 +555,7 @@ function buildExtras(v){
   // --- أسفل الوصل: تجديد + دفع + سجل ---
   const msg = 'السلام عليكم، أريد التواصل معكم.\nالاسم: '+v.n+'\nاليوزر: '+v.en+(v.t?'\nنوع الاشتراك: '+v.t:'');
   const _amt = n => { n=Number(n)||0; return n>0 && n<1000 ? n+' ألف د.ع' : n.toLocaleString('en-US')+' د.ع'; };
-  let bot = '<div id="fbRate"></div>';
+  let bot = '<div id="fbRate"></div><div id="fbRateReply"></div>';
   if(Number(v.p)>0){
     bot += '<div style="background:linear-gradient(135deg,#fff8e1,#ffefc2); border:1.5px solid #e6c24d; border-radius:14px; padding:12px 14px; margin:12px 0 0; text-align:center;"><div style="font-size:13px; color:#8a6500; font-weight:700;">💵 مبلغ التجديد القادم</div><div style="font-size:24px; font-weight:800; color:#6b4a00; margin:2px 0;">'+_amt(v.p)+'</div>'+(v.e?'<div style="font-size:12.5px; color:#8a6500;">يجدد بتاريخ '+_fmtD(v.e)+'</div>':'')+(Number(v.d)>0?'<div style="margin-top:6px; font-size:13px; font-weight:700; color:#c33f3f;">🔴 مع الباقي عليك: '+_amt(v.d)+'</div>':'')+'</div>';
   }
@@ -691,6 +691,12 @@ async function loadRefMine(){
     box.innerHTML = Number(n)>0 ? '<div style="margin-top:10px; background:#e1f4e8; border:1.5px solid #a9d6b9; border-radius:10px; padding:9px; color:#1e7a45; font-weight:800;">🎉 عندك '+n+' إحالة — خصمك مستحق عند التجديد</div>' : '';
   }catch(e){ box.innerHTML=''; }
 }
+async function loadRateReply(){
+  const box=document.getElementById('fbRateReply'); if(!box||!_cur) return;
+  try{ const r=await rpcP('qasm_rating_reply',{p_name:_cur.name,p_nameen:_cur.user});
+    box.innerHTML = r&&r.note ? '<div style="background:#e8f1fb; border:1.5px solid #9cc0ea; border-radius:14px; padding:12px 14px; margin:12px 0 0; color:#1662ad; line-height:1.8;"><div style="font-weight:800; margin-bottom:2px;">💬 رد صاحب البرج على تقييمك</div><div style="font-weight:700; white-space:pre-wrap;">'+_esc(r.note)+'</div></div>' : '';
+  }catch(e){ box.innerHTML=''; }
+}
 function setupFeedback(v){
   // --- تقييم: يطلع طول الشهر، مرة وحدة بالشهر ---
   const rb=document.getElementById('fbRate');
@@ -712,6 +718,7 @@ function setupFeedback(v){
   if(bi) bi.onclick=()=>{ document.getElementById('issueMsg').textContent=''; document.getElementById('issueSheet').style.display='flex'; };
   loadMyIssues();
   loadRefMine();
+  loadRateReply();
 }
 async function sendRate(r,key){
   const card=document.getElementById('rateCard'); const txt=(document.getElementById('rateText')||{}).value||'';

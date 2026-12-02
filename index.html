@@ -4168,7 +4168,8 @@ async function openFeedback(kind){
   if(!shown.length){ list.innerHTML = '<div class="hint">'+(kind==='rating'?'ما اكو تقييمات لحد الآن.':'ما اكو بلاغات لحد الآن.')+'</div>'; return; }
   const faces = {3:'جيد جداً',2:'جيد',1:'رديء'};
   const stTxt = {new:'📨 جديد', working:'⏳ قيد المتابعة', done:'✅ تم الحل'};
-  list.innerHTML = shown.map(r=>{
+  const clearBar = '<div style="display:flex; justify-content:flex-end; margin-bottom:8px;"><button type="button" class="tbtn danger" id="fbClearAll">🗑 '+(kind==="rating"?'مسح كل التقييمات':'مسح البلاغات المحلولة')+'</button></div>';
+  list.innerHTML = clearBar + shown.map(r=>{
     const sub = fbFindSub(r);
     const dt = String(r.created_at).slice(0,10);
     const head = r.kind==='rating' ? (faces[r.rating]||'') + ' تقييم' : '🛠 بلاغ';
@@ -4182,18 +4183,34 @@ async function openFeedback(kind){
         ${sub && sub.phone ? `<a class="tbtn" style="text-decoration:none;" href="tel:${escapeHtml(sub.phone)}">📞 اتصال</a><a class="tbtn" style="text-decoration:none;" target="_blank" href="https://wa.me/${toWhatsAppNumber(sub.phone)}">💬 واتساب</a>` : '<span class="hint" style="margin:0;">ما عنده رقم</span>'}
         <button type="button" class="tbtn" data-fb="${r.id}" data-st="working">⏳ قيد المتابعة</button>
         <button type="button" class="tbtn" data-fb="${r.id}" data-st="done">✅ تم الحل</button>
-        ${r.kind==='issue' ? `<button type="button" class="tbtn" data-fbnote="${r.id}">💬 اكتب رد له</button>` : ''}
+        ${r.kind==='rating' ? (r.rating>=2 ? `<button type="button" class="tbtn" data-fbq="${r.id}" data-txt="شكراً لك على تقييمك الكريم 🌹">🌹 رد: شكراً</button>` : `<button type="button" class="tbtn" data-fbq="${r.id}" data-txt="نأسف لهذا 🙏 ممكن تكتب لنا شنو السبب حتى نصلحه؟ أو اتصل بصاحب البرج.">❓ رد: ما هو السبب؟</button>`) : ''}
+        <button type="button" class="tbtn" data-fbnote="${r.id}">💬 اكتب رد له</button>
+        <button type="button" class="tbtn danger" data-fbdel="${r.id}">🗑 حذف</button>
       </div></div>`;
   }).join('');
+  const ca=list.querySelector('#fbClearAll'); if(ca) ca.onclick = async()=>{
+    if(!confirm(kind==='rating' ? 'مسح كل التقييمات نهائياً؟' : 'مسح كل البلاغات المحلولة نهائياً؟')) return;
+    try{ const { error } = await sb.rpc('qasm_feedback_clear', { p_pass: cloudUser.pass, p_kind: kind }); if(error) throw error; showSavedToast('✅ انمسحت',2000); }catch(e){ alert('ما كدرت أمسح. تأكد إنك شغّلت ملف supabase-cleanup.sql بـ Supabase.'); return; }
+    openFeedback(kind);
+  };
   list.querySelectorAll('[data-fb]').forEach(b=> b.onclick = async()=>{
     try{ await sb.rpc('qasm_feedback_set', { p_pass: cloudUser.pass, p_id: Number(b.dataset.fb), p_status: b.dataset.st, p_note: null }); }catch(e){}
+    openFeedback(kind);
+  });
+  list.querySelectorAll('[data-fbq]').forEach(b=> b.onclick = async()=>{
+    try{ await sb.rpc('qasm_feedback_set', { p_pass: cloudUser.pass, p_id: Number(b.dataset.fbq), p_status: 'done', p_note: b.dataset.txt }); showSavedToast('✅ انرسل الرد وراح يطلع بصفحته',2500); }catch(e){}
+    openFeedback(kind);
+  });
+  list.querySelectorAll('[data-fbdel]').forEach(b=> b.onclick = async()=>{
+    if(!confirm('حذف هذا نهائياً؟')) return;
+    try{ const { error } = await sb.rpc('qasm_feedback_delete', { p_pass: cloudUser.pass, p_id: Number(b.dataset.fbdel) }); if(error) throw error; }catch(e){ alert('ما كدرت أحذف. تأكد إنك شغّلت ملف supabase-cleanup.sql بـ Supabase.'); return; }
     openFeedback(kind);
   });
   list.querySelectorAll('[data-fbnote]').forEach(b=> b.onclick = async()=>{
     const row = _fbRows.find(x=> String(x.id)===b.dataset.fbnote);
     const t = prompt('اكتب رد يطلع للمشترك بصفحته:', row && row.note || '');
     if(t===null) return;
-    try{ await sb.rpc('qasm_feedback_set', { p_pass: cloudUser.pass, p_id: Number(b.dataset.fbnote), p_status: (row&&row.status)==='new' ? 'working' : (row&&row.status)||'working', p_note: t }); }catch(e){}
+    try{ await sb.rpc('qasm_feedback_set', { p_pass: cloudUser.pass, p_id: Number(b.dataset.fbnote), p_status: row&&row.kind==='rating' ? 'done' : ((row&&row.status)==='new' ? 'working' : (row&&row.status)||'working'), p_note: t }); }catch(e){}
     openFeedback(kind);
   });
 }
@@ -4247,7 +4264,11 @@ function refRender(){
   const m=document.getElementById('refModal'); if(!m) return; const list=m.querySelector('#refList'); refUpdateBadge();
   const rows=_refRows.filter(r=>r.used_at);
   if(!rows.length){ list.innerHTML='<div class="hint">ما اكو إحالات مستعملة لحد الآن. (الأرقام اللي انعطت للمشتركين: '+_refRows.length+')</div>'; return; }
-  list.innerHTML=rows.map(r=>`<div style="border:1.5px solid ${r.given?'#cfe3d8':'#e6c24d'}; border-radius:10px; padding:10px; margin-bottom:8px; background:#fff;"><div style="display:flex; justify-content:space-between; gap:8px;"><b>${escapeHtml(r.sub_name||'')}</b><span class="hint" style="margin:0;">رقم ${r.code} — ${fmtDate(String(r.used_at).slice(0,10))}</span></div><div style="margin:4px 0;">جاب: <b>${escapeHtml(r.used_name||'')}</b> — ${r.given?'✅ انعطى الخصم':'🎁 الخصم مستحق'}</div><button type="button" class="tbtn" data-rg="${r.code}">${r.given?'↩ رجّعه مستحق':'✅ انعطى الخصم'}</button></div>`).join('');
+  list.innerHTML=rows.map(r=>`<div style="border:1.5px solid ${r.given?'#cfe3d8':'#e6c24d'}; border-radius:10px; padding:10px; margin-bottom:8px; background:#fff;"><div style="display:flex; justify-content:space-between; gap:8px;"><b>${escapeHtml(r.sub_name||'')}</b><span class="hint" style="margin:0;">رقم ${r.code} — ${fmtDate(String(r.used_at).slice(0,10))}</span></div><div style="margin:4px 0;">جاب: <b>${escapeHtml(r.used_name||'')}</b> — ${r.given?'✅ انعطى الخصم':'🎁 الخصم مستحق'}</div><div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="tbtn" data-rg="${r.code}">${r.given?'↩ رجّعه مستحق':'✅ انعطى الخصم'}</button><button type="button" class="tbtn danger" data-rd="${r.code}">🗑 حذف</button></div></div>`).join('');
+  list.querySelectorAll('[data-rd]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('حذف هذه الإحالة نهائياً؟')) return;
+    try{ const { error } = await sb.rpc('qasm_ref_delete',{ p_pass: cloudUser.pass, p_code: Number(b.dataset.rd) }); if(error) throw error; await refFetch(); refRender(); }catch(e){ alert('ما كدرت أحذف. تأكد إنك شغّلت ملف supabase-cleanup.sql بـ Supabase.'); }
+  });
   list.querySelectorAll('[data-rg]').forEach(b=>b.onclick=async()=>{ const r=_refRows.find(z=>String(z.code)===b.dataset.rg); if(!r) return;
     try{ await sb.rpc('qasm_ref_given',{ p_pass: cloudUser.pass, p_code: r.code, p_given: !r.given }); await refFetch(); refRender(); }catch(e){} });
 }
