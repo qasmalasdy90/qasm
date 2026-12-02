@@ -4187,16 +4187,19 @@ async function openFeedback(kind){
   if(!rows){ list.innerHTML = '<div class="hint">ما كدرت أحمّل. تأكد إنك شغّلت ملف supabase-feedback.sql مرة وحدة بـ Supabase، وإن السحابة متصلة.</div>'; return; }
   fbUpdateBadge();
   const shown = rows.filter(r=> r.kind===kind);
+  if(kind==='rating') shown.sort((a,b)=> (a.public?1:0)-(b.public?1:0) || String(b.created_at).localeCompare(String(a.created_at)));
+  const nUnpub = shown.filter(r=>!r.public).length, nPub = shown.length-nUnpub;
   if(!shown.length){ list.innerHTML = '<div class="hint">'+(kind==='rating'?'ما اكو تقييمات لحد الآن.':'ما اكو بلاغات لحد الآن.')+'</div>'; return; }
   const faces = {3:'جيد جداً',2:'جيد',1:'رديء'};
   const stTxt = {new:'📨 جديد', working:'⏳ قيد المتابعة', done:'✅ تم الحل'};
   const clearBar = '<div style="display:flex; justify-content:flex-end; margin-bottom:8px;"><button type="button" class="tbtn danger" id="fbClearAll">🗑 '+(kind==="rating"?'مسح كل التقييمات':'مسح البلاغات المحلولة')+'</button></div>';
-  list.innerHTML = clearBar + shown.map(r=>{
+  list.innerHTML = clearBar + shown.map((r,i)=>{
+    const pre = kind!=='rating' ? '' : ((i===0 || !!r.public!==!!shown[i-1].public) ? (r.public ? '<div id="fbPubSec" style="margin:12px 0 8px; padding:6px 10px; background:#e1f4e8; color:#1e7a45; border-radius:8px; font-weight:800;">👁 منشورة للمشتركين ('+nPub+')</div>' : '<div id="fbUnpubSec" style="margin:4px 0 8px; padding:6px 10px; background:#fff3cd; color:#8a6500; border-radius:8px; font-weight:800;">🆕 غير منشورة ('+nUnpub+')</div>') : '');
     const sub = fbFindSub(r);
     const dt = String(r.created_at).slice(0,10);
     const head = r.kind==='rating' ? (faces[r.rating]||'') + ' تقييم' + (r.public?' 👁 منشور':'') : '🛠 بلاغ';
     const border = r.kind==='rating' ? (r.rating===1?'#e08a8a':'#cfe3d8') : '#eeb0b0';
-    return `<div style="border:1.5px solid ${border}; border-radius:10px; padding:10px; margin-bottom:8px; background:#fff;">
+    return pre + `<div style="border:1.5px solid ${border}; border-radius:10px; padding:10px; margin-bottom:8px; background:#fff;">
       <div style="display:flex; justify-content:space-between; gap:8px;"><b>${escapeHtml(r.name||'')} <span dir="ltr" style="color:#889; font-weight:500; font-size:12px;">${escapeHtml(r.name_en||'')}</span></b><span class="hint" style="margin:0;">${fmtDate(dt)}</span></div>
       <div style="margin:4px 0; font-weight:700;">${head} <span style="color:#667; font-weight:600; font-size:12.5px;">— ${stTxt[r.status]||r.status}</span></div>
       ${r.body ? `<div style="white-space:pre-wrap; line-height:1.7; margin-bottom:4px;">${escapeHtml(r.body)}</div>` : ''}
@@ -4211,6 +4214,15 @@ async function openFeedback(kind){
         <button type="button" class="tbtn danger" data-fbdel="${r.id}">🗑 حذف</button>
       </div></div>`;
   }).join('');
+  { const old=m.querySelector('#fbNav'); if(old) old.remove();
+    if(kind==='rating' && nUnpub && nPub){
+      const nb=document.createElement('button'); nb.id='fbNav'; nb.type='button';
+      nb.style.cssText='position:fixed; left:14px; bottom:18px; z-index:10010; border:none; border-radius:24px; padding:12px 16px; background:#0d6e7f; color:#fff; font-family:inherit; font-weight:800; font-size:14px; box-shadow:0 3px 10px rgba(0,0,0,.35); cursor:pointer;';
+      const setLbl=()=>{ const ps=m.querySelector('#fbPubSec'); const down = ps && (ps.getBoundingClientRect().top > m.clientHeight*0.5); nb.textContent = down ? '⬇️ المنشورة' : '⬆️ غير المنشورة'; return down; };
+      nb.onclick=()=>{ const down=setLbl(); const t=m.querySelector(down?'#fbPubSec':'#fbUnpubSec'); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); };
+      m.addEventListener('scroll',setLbl); m.appendChild(nb); setLbl();
+    }
+  }
   const ca=list.querySelector('#fbClearAll'); if(ca) ca.onclick = async()=>{
     if(!confirm(kind==='rating' ? 'مسح كل التقييمات نهائياً؟' : 'مسح كل البلاغات المحلولة نهائياً؟')) return;
     try{ const { error } = await sb.rpc('qasm_feedback_clear', { p_pass: cloudUser.pass, p_kind: kind }); if(error) throw error; showSavedToast('✅ انمسحت',2000); }catch(e){ alert('ما كدرت أمسح. تأكد إنك شغّلت ملف supabase-cleanup.sql بـ Supabase.'); return; }
