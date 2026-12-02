@@ -766,6 +766,10 @@ async function cloudLogout(){
 
     <div id="remindersBanner"></div>
     <button type="button" id="btnRenewedMsgs" style="width:100%; text-align:right; background:#e8f5ec; border:1px solid #25a35a; color:#1e7a45; border-radius:9px; padding:9px 12px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer; margin-bottom:6px;">📲 رسالة للمشتركين المجددين <span id="renewedMsgsCount" style="background:#1e7a45; color:#fff; border-radius:999px; padding:0 8px; margin-inline-start:4px; font-weight:800;">0</span></button>
+    <div style="display:flex; gap:6px; margin-bottom:6px;">
+      <button type="button" id="btnBulkLink" style="flex:1; background:#e8f1fb; border:1px solid #1662ad; color:#1662ad; border-radius:9px; padding:9px 6px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer;">📨 دز الرابط لكل النشطين</button>
+      <button type="button" id="btnBulkDebt" style="flex:1; background:#fdecec; border:1px solid #c33f3f; color:#c33f3f; border-radius:9px; padding:9px 6px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer;">📨 ذكّر كل المدينين</button>
+    </div>
     <div id="subsBox">
       <button type="button" class="subs-close" id="subsCloseTop">▲ إغلاق قائمة المشتركين</button>
       <div id="listFilters" style="display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 8px;"></div>
@@ -4278,6 +4282,73 @@ function refRender(){
     try{ await sb.rpc('qasm_ref_given',{ p_pass: cloudUser.pass, p_code: r.code, p_given: !r.given }); await refFetch(); refRender(); }catch(e){} });
 }
 document.getElementById('btnRefs').addEventListener('click', openRefs);
+
+// ---------- إرسال جماعي بالواتساب (واحد واحد، بضغطة لكل مشترك) ----------
+function bulkPhoneOk(sub){ const n = sub.phone ? toWhatsAppNumber(sub.phone) : ''; return /^\d{11,15}$/.test(n) ? n : ''; }
+function bulkText(mode, sub){
+  const link = portalLinkFor(sub);
+  if(mode==='debt'){
+    return `عزيزي المشترك ${sub.name}\n🔴 بذمتكم طلب بمبلغ ${fmtMoney(remainingDebtOf(sub))} د.ع\nنرجو التسديد، وتكدر تحوّل على الماستر: ${MASTER_CARD_NO}\n\nتفاصيل اشتراكك:\n${link}`;
+  }
+  return `عزيزي المشترك ${sub.name}\nصار عندك صفحة خاصة باشتراكك من قاسم الأسدي للإنترنت 🌐\nافتح الرابط وسجّل الدخول، وتشوف وصل اشتراكك وكم باقي لك قبل ما ينتهي، وإذا عليك دين. وتكدر تبلّغ عن مشكلة وتقيّم الخدمة:\n${link}\n\nلا ترسله لأي أحد ثاني.`;
+}
+function bulkQueue(mode){
+  state.bulkSent = state.bulkSent || {link:{}, debt:{}}; state.bulkSent[mode] = state.bulkSent[mode] || {};
+  const done = state.bulkSent[mode], today = todayISO();
+  return (state.subscribers||[]).filter(s=>{
+    if(sessionSkip.has(s.id)) return false;
+    if(!s.expiryDate || hoursLeft(s) <= 0) return false;                  // النشطين بس
+    if(mode==='debt' && remainingDebtOf(s) <= 0) return false;           // المدينين بس
+    const d = done[s.id]; if(d && (mode==='link' || d===today)) return false; // اللي انرسل له قبل
+    return true;
+  });
+}
+function openBulk(mode){
+  sessionSkip.clear();
+  let host=document.getElementById('bulkModal');
+  if(!host){ host=document.createElement('div'); host.id='bulkModal'; host.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:10004; padding:14px; overflow-y:auto;'; document.body.appendChild(host); }
+  host.style.display='block';
+  const title = mode==='debt' ? '📨 تذكير المدينين' : '📨 دز الرابط للمشتركين النشطين';
+  const render=()=>{
+    const q=bulkQueue(mode); const sub=q[0];
+    const total = (state.subscribers||[]).filter(s=> s.expiryDate && hoursLeft(s)>0 && (mode!=='debt' || remainingDebtOf(s)>0)).length;
+    const head=`<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b style="font-size:16px;">${title}</b><button type="button" class="tbtn" id="bulkClose">✖ إغلاق</button></div>`;
+    if(!sub){
+      host.innerHTML=`<div style="background:#fff; border-radius:14px; padding:14px; max-width:520px; margin:0 auto; font-family:Tajawal,sans-serif;">${head}<div style="text-align:center; padding:18px 6px; font-weight:800; color:#1e7a45; font-size:16px;">✅ خلصت، ما باقي أحد (${total} مشترك)</div><button type="button" class="tbtn" id="bulkReset" style="width:100%;">🔄 ابدأ من جديد للكل</button></div>`;
+      host.querySelector('#bulkClose').onclick=()=>{ host.style.display='none'; };
+      host.querySelector('#bulkReset').onclick=async()=>{ if(!confirm('تريد تدز للكل من جديد؟')) return; state.bulkSent[mode]={}; await saveState(); render(); };
+      return;
+    }
+    const ok=bulkPhoneOk(sub); const idx = total - q.length + 1;
+    host.innerHTML=`<div style="background:#fff; border-radius:14px; padding:14px; max-width:520px; margin:0 auto; font-family:Tajawal,sans-serif;">${head}
+      <div style="font-size:13px; color:#666; margin-bottom:6px;">المتبقي: <b>${q.length}</b> من ${total}</div>
+      <div style="border:1.5px solid ${ok?'#a9d6b9':'#e6c24d'}; border-radius:12px; padding:12px; margin-bottom:10px;">
+        <div style="font-size:17px; font-weight:800;">${escapeHtml(sub.name||'')}</div>
+        ${mode==='debt'?`<div style="color:#c33f3f; font-weight:700; margin:2px 0;">الدين: ${fmtMoney(remainingDebtOf(sub))} د.ع</div>`:''}
+        <div style="direction:ltr; text-align:right; color:#555; margin:4px 0;">${sub.phone?escapeHtml(sub.phone):'— ما عنده رقم —'}</div>
+        ${ok?'':'<div style="color:#b8860b; font-weight:700; margin-bottom:6px;">⚠️ ضيف رقم صحيح لهذا المشترك حتى توصله الرسالة</div>'}
+        <div id="bulkEdit" style="display:${ok?'none':'block'}; margin-bottom:6px;"><input id="bulkPhone" inputmode="tel" placeholder="رقم الواتساب مثل 07701234567" dir="ltr" style="width:100%; box-sizing:border-box; padding:9px; border:1px solid #ccc; border-radius:10px; font-family:inherit; font-size:15px;"><button type="button" class="tbtn" id="bulkSavePhone" style="width:100%; margin-top:6px;">💾 حفظ الرقم</button></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          ${ok?'<button type="button" class="tbtn" id="bulkSend" style="flex:2; background:#1e8a50; color:#fff; font-weight:800;">📤 افتح الواتساب وأرسل</button>':''}
+          <button type="button" class="tbtn" id="bulkFix" style="flex:1;">✏️ ${ok?'الرقم غلط / ما بي واتساب':'كتابة الرقم'}</button>
+          <button type="button" class="tbtn" id="bulkSkip" style="flex:1;">⏭ تخطي</button>
+        </div>
+      </div></div>`;
+    host.querySelector('#bulkClose').onclick=()=>{ host.style.display='none'; };
+    host.querySelector('#bulkFix').onclick=()=>{ host.querySelector('#bulkEdit').style.display='block'; host.querySelector('#bulkPhone').focus(); };
+    host.querySelector('#bulkSavePhone').onclick=async()=>{ const v=host.querySelector('#bulkPhone').value.trim(); if(!/^\d{11,15}$/.test(toWhatsAppNumber(v))){ alert('الرقم غير صحيح، اكتبه مثل 07701234567'); return; } sub.phone=v; await saveState(); showSavedToast('✅ انحفظ الرقم',1500); render(); };
+    host.querySelector('#bulkSkip').onclick=()=>{ q.shift(); sessionSkip.add(sub.id); render(); };
+    const sb=host.querySelector('#bulkSend');
+    if(sb) sb.onclick=async()=>{
+      window.open('https://wa.me/'+bulkPhoneOk(sub)+'?text='+encodeURIComponent(bulkText(mode,sub)),'_blank','noopener');
+      state.bulkSent[mode][sub.id]=todayISO(); await saveState(); render();
+    };
+  };
+  render();
+}
+const sessionSkip = new Set();
+document.getElementById('btnBulkLink').addEventListener('click', ()=>openBulk('link'));
+document.getElementById('btnBulkDebt').addEventListener('click', ()=>openBulk('debt'));
 </script>
 </body>
 </html>
