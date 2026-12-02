@@ -312,7 +312,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
   <a class="wa" href="https://wa.me/9647705663837" target="_blank" rel="noopener">💬 للاستفسار تواصل وياه واتساب: 07705663837</a>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 38 ✅ — تعديل 2026-12-02 08:05</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 42 ✅ — تعديل 2026-12-02 13:05</div>
 </div>
 
 
@@ -436,7 +436,7 @@ function cardTemplate(sub, kind){
       ${payBoxHtml()}
     </div>
     <div class="r-body">
-      <div class="r-greet">عزيزي المشترك <b>${escapeHtml(sub.name)}</b></div>
+      <div class="r-greet">عزيزي المشترك <b>${escapeHtml(sub.name)}</b><button id="btnEditName" class="noprint" style="margin-right:6px; padding:3px 10px; border:1px solid #c8d4d0; background:#fff; color:#0d6e7f; border-radius:10px; font-family:inherit; font-weight:700; font-size:12px; cursor:pointer;">✏️ تعديل</button></div><div id="nameBox"></div>
       <div class="r-banner ${cfg.cls}">${cfg.txt}</div>
       <div class="r-sec sec-sub">
         <div class="r-sec-t">📡 تفاصيل الاشتراك</div>
@@ -473,7 +473,7 @@ function receiptTemplate(sub){
     <div class="r-body">
       <div class="r-sec sec-user">
         <div class="r-sec-t">👤 بيانات المشترك</div>
-        <div class="r-row"><span class="k">اسم المشترك بالعربي</span><span class="v">${escapeHtml(sub.name)}</span></div>
+        <div class="r-row"><span class="k">اسم المشترك بالعربي</span><span class="v">${escapeHtml(sub.name)}<button id="btnEditName" class="noprint" style="margin-right:6px; padding:2px 9px; border:1px solid #c8d4d0; background:#fff; color:#0d6e7f; border-radius:10px; font-family:inherit; font-weight:700; font-size:12px; cursor:pointer;">✏️ تعديل</button></span></div><div id="nameBox"></div>
         <div class="r-row"><span class="k">📞 رقم الهاتف</span><span class="v ltr">${escapeHtml(sub.phone||'—')}</span></div>
         ${sub.nameEn ? `<div class="r-row"><span class="k">Name (EN)</span><span class="v ltr">${escapeHtml(sub.nameEn)}</span></div>` : ''}
       </div>
@@ -587,18 +587,23 @@ function fit(){
   el.style.zoom = Math.min(1, avail / w);
 }
 window.addEventListener('resize', fit);
+async function applyDisplayName(v,name,user){
+  try{ const r=await fetch(URL_+'/rest/v1/rpc/qasm_name_get',{method:'POST',headers:{'apikey':KEY_,'Content-Type':'application/json'},body:JSON.stringify({p_name:name,p_nameen:v.en||user})});
+    if(r.ok){ const d=await r.json(); if(d && typeof d==='string'){ v.n0=v.n; v.n=d; } } }catch(e){}
+  return v;
+}
 async function go(){
   const _auto = !!document.getElementById('autoLoad');
-  const name = $('inName').value.trim(), user = $('inUser').value.trim();
+  const user = $('inUser').value.trim(), name = $('inName').value.trim() || '-';
   const err = $('err'); err.style.display='none';
-  if(!name || !user){ err.textContent='اكتب اسمك واسم الاشتراك'; err.style.display='block'; return; }
+  if(!user){ err.textContent='اكتب اسم الاشتراك'; err.style.display='block'; return; }
   $('btnGo').disabled = true; $('btnGo').textContent = '⏳ لحظة...';
   try{
     const r = await fetch(URL_+'/rest/v1/rpc/qasm_portal', { method:'POST', headers:{ 'apikey':KEY_, 'Content-Type':'application/json' }, body: JSON.stringify({ p_name:name, p_nameen:user }) });
     if(!r.ok) throw new Error('http '+r.status);
     const v = await r.json();
-    if(!v){ err.textContent='ما لقينا اشتراك بهالمعلومات. تأكد من الاسم واسم الاشتراك.'; err.style.display='block'; }
-    else { try{ localStorage.setItem('portalName',name); localStorage.setItem('portalUser',user); }catch(e){} setPersonalManifest(name,user); _cur={name,user}; render(v); setTimeout(maybeShowInstSheet,900); }
+    if(!v){ err.textContent='ما لقينا اشتراك بهالمعلومات. تأكد من اسم الاشتراك.'; err.style.display='block'; }
+    else { try{ localStorage.setItem('portalName',name); localStorage.setItem('portalUser',user); }catch(e){} setPersonalManifest(name,user); _cur={name,user}; await applyDisplayName(v,name,user); render(v); setTimeout(maybeShowInstSheet,900); }
   }catch(e){ err.textContent='صار خطأ بالاتصال، جرب مرة ثانية.'; err.style.display='block'; }
   $('btnGo').disabled = false; $('btnGo').textContent = 'تسجيل الدخول للاشتراك';
 }
@@ -609,7 +614,7 @@ async function silentRefresh(btn){
   try{
     if(btn){ btn.textContent='⏳ جاري التحديث...'; }
     const r = await fetch(URL_+'/rest/v1/rpc/qasm_portal', { method:'POST', headers:{ 'apikey':KEY_, 'Content-Type':'application/json' }, body: JSON.stringify({ p_name:_cur.name, p_nameen:_cur.user }) });
-    if(r.ok){ const v = await r.json(); const ae=document.activeElement; const typing = ae && ae.tagName==='TEXTAREA'; if(v && !typing) render(v); }
+    if(r.ok){ const v = await r.json(); const ae=document.activeElement; const typing = ae && (ae.tagName==='TEXTAREA' || ae.id==='nameIn'); if(v && !typing){ await applyDisplayName(v,_cur.name,_cur.user); render(v); } }
   }catch(e){}
   if(btn){ btn.textContent='🔄 تحديث الآن'; }
 }
@@ -715,6 +720,26 @@ async function loadReviews(){
   }catch(e){ box.innerHTML=''; }
 }
 let _curV=null;
+function setupNameEdit(v){
+  let b=document.getElementById('btnEditName'); const box=document.getElementById('nameBox'); if(!b||!box||!_cur) return;
+  if(window._nameFlash && Date.now()<window._nameFlash){
+    box.innerHTML='<div style="background:#fff8e1; border:1.5px solid #e6c24d; border-radius:12px; padding:10px 12px; margin:6px 0; text-align:center; line-height:1.9; font-size:14px; color:#6b5200;">عزيزي <b>'+_esc(v.n)+'</b>، قمت بتغيير اسمك، وبانتظار موافقة صاحب البرج على التغيير</div>';
+    clearTimeout(window._nameFlashT); window._nameFlashT=setTimeout(()=>{ window._nameFlash=0; const bx=document.getElementById('nameBox'); if(bx) bx.innerHTML=''; }, Math.max(500,window._nameFlash-Date.now()));
+  }
+  b=document.getElementById('btnEditName'); if(!b) return;
+  b.onclick=()=>{
+    box.innerHTML='<div style="background:#fff; border:1.5px solid #c8d4d0; border-radius:14px; padding:12px; text-align:right;"><div style="font-weight:800; color:#0d6e7f; margin-bottom:6px;">عدّل اسمك</div><input id="nameIn" maxlength="40" value="'+_esc(v.n||'')+'" style="width:100%; box-sizing:border-box; padding:11px; border:1.5px solid #c8d4d0; border-radius:10px; font-family:inherit; font-size:16px;"><div style="display:flex; gap:8px; margin-top:8px;"><button id="nameSave" style="flex:2; padding:11px; border:none; background:#0d6e7f; color:#fff; border-radius:10px; font-family:inherit; font-weight:800; font-size:15px; cursor:pointer;">💾 حفظ</button><button id="nameCancel" style="flex:1; padding:11px; border:1.5px solid #c8d4d0; background:#fff; border-radius:10px; font-family:inherit; font-weight:700; cursor:pointer;">إلغاء</button></div><div style="font-size:12px; color:#778; margin-top:6px; line-height:1.7;">ينرسل لصاحب البرج للموافقة. رابطك ودخولك ما يتأثرون.</div><div id="nameMsg" style="font-size:13px; color:#c33f3f; margin-top:4px;"></div></div>';
+    document.getElementById('nameCancel').onclick=()=>{ silentRefresh(); };
+    document.getElementById('nameSave').onclick=async()=>{
+      const val=document.getElementById('nameIn').value.trim(), m=document.getElementById('nameMsg');
+      if(val.length>0 && val.length<2){ m.textContent='الاسم قصير'; return; }
+      try{ const ok=await rpcP('qasm_name_set',{p_name:_cur.name,p_nameen:v.en||_cur.user,p_display:val});
+        if(ok===false || ok===null){ m.textContent='ما كدرنا نحفظ الاسم، جرّب بعد شوية.'; return; }
+        window._nameFlash=Date.now()+7000; silentRefresh();
+      }catch(e){ m.textContent='صار خطأ بالاتصال، جرّب مرة ثانية.'; }
+    };
+  };
+}
 function setupFeedback(v){
   _curV=v;
   // --- تقييم: ظاهر دائماً، والمشترك يقدر يقيّم مرة ثانية ---
@@ -737,6 +762,7 @@ function setupFeedback(v){
   loadMyIssues();
   loadRefMine(v);
   loadRateReply();
+  try{ setupNameEdit(v); }catch(e){}
   loadReviews();
 }
 async function sendRate(r,key){

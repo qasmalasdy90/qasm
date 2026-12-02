@@ -1690,7 +1690,7 @@ function renderList(){
     const st = statusOf(s);
     return `<div class="sub-item ${s.id===activeId?'active':''}" data-id="${s.id}">
       <div class="row1">
-        <span class="name">${escapeHtml(s.name)}</span>
+        <span class="name">${escapeHtml(s.name)}${typedNameOf(s)?` <span style="font-size:11px; color:#0d6e7f; font-weight:600;">(كتب: ${escapeHtml(typedNameOf(s))})</span>`:''}</span>
         <span style="display:flex; flex-direction:column; align-items:center; gap:2px;">
           <span class="badge ${st.cls}">${st.cls==='bad'?'منتهي':st.cls==='warn'?'قريباً':'نشط'}</span>
           <span style="font-size:10.5px; color:var(--muted); white-space:nowrap;">${daysBadgeText(s)}</span>
@@ -1755,6 +1755,7 @@ function renderMain(){
   main.innerHTML = `
     <div class="view-panel">
     <button type="button" id="btnCloseView" title="إغلاق" style="position:absolute; top:14px; left:14px; z-index:5; width:34px; height:34px; padding:0; border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--bad); font-weight:800; font-size:15px; cursor:pointer;">✕</button>
+    ${typedNameOf(sub)?`<div style="background:#fff8e1; border:1.5px solid #e6c24d; color:#6b5200; border-radius:10px; padding:9px 12px; margin:0 0 8px; font-size:14px; line-height:1.8;">✏️ المشترك <b>${escapeHtml(sub.name)}</b> عدّل اسمه إلى: <b>${escapeHtml(typedNameOf(sub))}</b><div style="display:flex; gap:6px; margin-top:6px;"><button type="button" class="tbtn" id="btnNameOk" style="flex:2; background:#1e8a50; color:#fff; font-weight:800;">✅ أوافق</button><button type="button" class="tbtn" id="btnNameNo" style="flex:1;">❌ لا أوافق</button></div><div style="font-size:12px; color:#8a6a00; margin-top:4px;">الرابط والدخول ما يتأثرون (يعتمدون على اسم الاشتراك الإنكليزي).</div></div>`:''}
     <div class="toolbar">
       <div class="toolbar-main">
         <button class="tbtn primary" id="btnRenew">↻ تجديد الاشتراك</button>
@@ -1820,6 +1821,16 @@ function renderMain(){
   document.getElementById('btnPrint').onclick = ()=> printReceipt();
   document.getElementById('btnShare').onclick = ()=> shareReceiptImage(sub);
   document.getElementById('btnPortalLink').onclick = ()=> sendPortalLink(sub);
+  { const ok=document.getElementById('btnNameOk'), no=document.getElementById('btnNameNo'), k=String(sub.nameEn||'').trim().toLowerCase();
+    if(ok) ok.onclick=async()=>{
+      const nn=typedNameOf(sub); if(!nn) return; if(!confirm('توافق على الاسم "'+nn+'" مكان "'+sub.name+'"؟')) return;
+      sub.name=nn; await saveState();
+      try{ await sb.rpc('qasm_name_clear',{p_pass:cloudUser.pass,p_key:k}); }catch(e){}
+      delete portalNames[k]; render();
+      showSavedToast('✅ انوافق على الاسم',2000);
+    };
+    if(no) no.onclick=async()=>{ if(!confirm('ترفض الاسم ويبقى اسمه القديم؟')) return; try{ await sb.rpc('qasm_name_clear',{p_pass:cloudUser.pass,p_key:k}); }catch(e){} delete portalNames[k]; render(); };
+  }
   document.getElementById('btnPortalOpen').onclick = ()=> window.open(portalLinkFor(sub)+'&o=1', '_blank');
   document.getElementById('btnClaimReset').onclick = async ()=>{
     if(!sb || !cloudUser){ alert('السحابة غير متصلة'); return; }
@@ -3881,6 +3892,11 @@ function refCodeOf(key){
   for(let i=0;i<s.length;i++){ h=((h*33)^s.charCodeAt(i))>>>0; }
   return 'Q'+h.toString(36).toUpperCase().padStart(5,'0').slice(-5);
 }
+let portalNames = {};
+async function loadPortalNames(){
+  try{ if(!sb||!cloudUser) return; const r=await sb.rpc('qasm_names_list',{p_pass:cloudUser.pass}); if(!r.error && r.data && typeof r.data==='object'){ portalNames=r.data; try{ const c=(state.subscribers||[]).filter(x=>typedNameOf(x)).length; if(c && !window._nmToast){ window._nmToast=1; showSavedToast('✏️ '+c+' مشترك عدّلوا أسماءهم وينتظرون موافقتك',4000); } }catch(e){} try{ if(typeof renderList==='function') renderList(); }catch(e){} } }catch(e){}
+}
+function typedNameOf(sub){ const k=String(sub.nameEn||'').trim().toLowerCase(); const t=k && portalNames[k]; return (t && t!==sub.name) ? t : ''; }
 function buildPortalMap(){
   const map = {}, prefixCount = {};
   (state.subscribers||[]).forEach(s=>{
@@ -4032,6 +4048,8 @@ function afterCloudReady(){
   cloudBackupDaily();
   try{ fbCheckOnStart(); }catch(e){}
   try{ refCheckOnStart(); }catch(e){}
+  try{ resumeBulk(); }catch(e){}
+  try{ loadPortalNames(); setInterval(loadPortalNames,120000); }catch(e){}
   // نشر خريطة صفحات المشتركين تلقائياً مرة لكل نسخة (حتى تطلع الإحالات بدون ما تعدل شي)
   try{
     const V='19'; let last=''; try{ last=localStorage.getItem('qasmPortalPub')||''; }catch(e){}
@@ -4292,61 +4310,95 @@ function bulkText(mode, sub){
   }
   return `عزيزي المشترك ${sub.name}\nصار عندك صفحة خاصة باشتراكك من قاسم الأسدي للإنترنت 🌐\nافتح الرابط وسجّل الدخول، وتشوف وصل اشتراكك وكم باقي لك قبل ما ينتهي، وإذا عليك دين. وتكدر تبلّغ عن مشكلة وتقيّم الخدمة:\n${link}\n\nلا ترسله لأي أحد ثاني.`;
 }
-function bulkQueue(mode){
+function bulkHold(mode){ state.bulkHold = state.bulkHold || {link:{}, debt:{}}; state.bulkHold[mode] = state.bulkHold[mode] || {}; return state.bulkHold[mode]; }
+function bulkAll(mode){   // كل المطلوبين (نشطين / مدينين) اللي ما انرسل لهم
   state.bulkSent = state.bulkSent || {link:{}, debt:{}}; state.bulkSent[mode] = state.bulkSent[mode] || {};
   const done = state.bulkSent[mode], today = todayISO();
   return (state.subscribers||[]).filter(s=>{
-    if(sessionSkip.has(s.id)) return false;
-    if(!s.expiryDate || hoursLeft(s) <= 0) return false;                  // النشطين بس
-    if(mode==='debt' && remainingDebtOf(s) <= 0) return false;           // المدينين بس
-    const d = done[s.id]; if(d && (mode==='link' || d===today)) return false; // اللي انرسل له قبل
+    if(!s.expiryDate || hoursLeft(s) <= 0) return false;
+    if(mode==='debt' && remainingDebtOf(s) <= 0) return false;
+    const d = done[s.id]; if(d && (mode==='link' || d===today)) return false;
     return true;
   });
 }
+function bulkQueue(mode){ const h=bulkHold(mode); return bulkAll(mode).filter(s=> bulkPhoneOk(s) && !h[s.id]); }   // جاهزين
+function bulkPending(mode){ const h=bulkHold(mode); return bulkAll(mode).filter(s=> !bulkPhoneOk(s) || h[s.id]); }  // معلّقين
 function openBulk(mode){
-  sessionSkip.clear();
   let host=document.getElementById('bulkModal');
   if(!host){ host=document.createElement('div'); host.id='bulkModal'; host.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:10004; padding:14px; overflow-y:auto;'; document.body.appendChild(host); }
   host.style.display='block';
   const title = mode==='debt' ? '📨 تذكير المدينين' : '📨 دز الرابط للمشتركين النشطين';
+  const goWa=async(sub)=>{
+    const url='https://wa.me/'+bulkPhoneOk(sub)+'?text='+encodeURIComponent(bulkText(mode,sub));
+    state.bulkSent[mode][sub.id]=todayISO(); delete bulkHold(mode)[sub.id]; await saveState();
+    try{ sessionStorage.setItem('bulkResume', mode); }catch(e){}
+    render();
+    location.href = url;
+  };
   const render=()=>{
-    const q=bulkQueue(mode); const sub=q[0];
-    const total = (state.subscribers||[]).filter(s=> s.expiryDate && hoursLeft(s)>0 && (mode!=='debt' || remainingDebtOf(s)>0)).length;
-    const head=`<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b style="font-size:16px;">${title}</b><button type="button" class="tbtn" id="bulkClose">✖ إغلاق</button></div>`;
-    if(!sub){
-      host.innerHTML=`<div style="background:#fff; border-radius:14px; padding:14px; max-width:520px; margin:0 auto; font-family:Tajawal,sans-serif;">${head}<div style="text-align:center; padding:18px 6px; font-weight:800; color:#1e7a45; font-size:16px;">✅ خلصت، ما باقي أحد (${total} مشترك)</div><button type="button" class="tbtn" id="bulkReset" style="width:100%;">🔄 ابدأ من جديد للكل</button></div>`;
-      host.querySelector('#bulkClose').onclick=()=>{ host.style.display='none'; };
-      host.querySelector('#bulkReset').onclick=async()=>{ if(!confirm('تريد تدز للكل من جديد؟')) return; state.bulkSent[mode]={}; await saveState(); render(); };
-      return;
-    }
-    const ok=bulkPhoneOk(sub); const idx = total - q.length + 1;
-    host.innerHTML=`<div style="background:#fff; border-radius:14px; padding:14px; max-width:520px; margin:0 auto; font-family:Tajawal,sans-serif;">${head}
-      <div style="font-size:13px; color:#666; margin-bottom:6px;">المتبقي: <b>${q.length}</b> من ${total}</div>
-      <div style="border:1.5px solid ${ok?'#a9d6b9':'#e6c24d'}; border-radius:12px; padding:12px; margin-bottom:10px;">
+    const q=bulkQueue(mode), pend=bulkPending(mode); const sub=q[0];
+    const total = q.length + pend.length;
+    const head=`<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b style="font-size:16px;">${title}</b><button type="button" class="tbtn" id="bulkClose">✖ إغلاق</button></div>
+      <div style="font-size:13px; color:#666; margin-bottom:8px;">✅ جاهزين: <b>${q.length}</b> &nbsp;•&nbsp; ⏳ معلّقين: <b style="color:#b8860b;">${pend.length}</b></div>`;
+    let main='';
+    if(sub){
+      main=`<div style="border:1.5px solid #a9d6b9; border-radius:12px; padding:12px; margin-bottom:10px;">
         <div style="font-size:17px; font-weight:800;">${escapeHtml(sub.name||'')}</div>
         ${mode==='debt'?`<div style="color:#c33f3f; font-weight:700; margin:2px 0;">الدين: ${fmtMoney(remainingDebtOf(sub))} د.ع</div>`:''}
-        <div style="direction:ltr; text-align:right; color:#555; margin:4px 0;">${sub.phone?escapeHtml(sub.phone):'— ما عنده رقم —'}</div>
-        ${ok?'':'<div style="color:#b8860b; font-weight:700; margin-bottom:6px;">⚠️ ضيف رقم صحيح لهذا المشترك حتى توصله الرسالة</div>'}
-        <div id="bulkEdit" style="display:${ok?'none':'block'}; margin-bottom:6px;"><input id="bulkPhone" inputmode="tel" placeholder="رقم الواتساب مثل 07701234567" dir="ltr" style="width:100%; box-sizing:border-box; padding:9px; border:1px solid #ccc; border-radius:10px; font-family:inherit; font-size:15px;"><button type="button" class="tbtn" id="bulkSavePhone" style="width:100%; margin-top:6px;">💾 حفظ الرقم</button></div>
+        <div style="direction:ltr; text-align:right; color:#555; margin:4px 0;">${escapeHtml(sub.phone||'')}</div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          ${ok?'<button type="button" class="tbtn" id="bulkSend" style="flex:2; background:#1e8a50; color:#fff; font-weight:800;">📤 افتح الواتساب وأرسل</button>':''}
-          <button type="button" class="tbtn" id="bulkFix" style="flex:1;">✏️ ${ok?'الرقم غلط / ما بي واتساب':'كتابة الرقم'}</button>
-          <button type="button" class="tbtn" id="bulkSkip" style="flex:1;">⏭ تخطي</button>
-        </div>
-      </div></div>`;
-    host.querySelector('#bulkClose').onclick=()=>{ host.style.display='none'; };
-    host.querySelector('#bulkFix').onclick=()=>{ host.querySelector('#bulkEdit').style.display='block'; host.querySelector('#bulkPhone').focus(); };
-    host.querySelector('#bulkSavePhone').onclick=async()=>{ const v=host.querySelector('#bulkPhone').value.trim(); if(!/^\d{11,15}$/.test(toWhatsAppNumber(v))){ alert('الرقم غير صحيح، اكتبه مثل 07701234567'); return; } sub.phone=v; await saveState(); showSavedToast('✅ انحفظ الرقم',1500); render(); };
-    host.querySelector('#bulkSkip').onclick=()=>{ q.shift(); sessionSkip.add(sub.id); render(); };
-    const sb=host.querySelector('#bulkSend');
-    if(sb) sb.onclick=async()=>{
-      window.open('https://wa.me/'+bulkPhoneOk(sub)+'?text='+encodeURIComponent(bulkText(mode,sub)),'_blank','noopener');
-      state.bulkSent[mode][sub.id]=todayISO(); await saveState(); render();
-    };
+          <button type="button" class="tbtn" id="bulkSend" style="flex:2; background:#1e8a50; color:#fff; font-weight:800;">📤 افتح الواتساب وأرسل</button>
+          <button type="button" class="tbtn" id="bulkHoldBtn" style="flex:1;">⏳ علّقه</button>
+        </div></div>`;
+    } else {
+      main=`<div style="text-align:center; padding:14px 6px; font-weight:800; color:#1e7a45; font-size:16px;">${total?'✅ خلصت الجاهزين':'✅ خلصت، ما باقي أحد'}</div>`;
+    }
+    let pendHtml='';
+    if(pend.length){
+      const h=bulkHold(mode);
+      pendHtml=`<div style="border:1.5px solid #e6c24d; background:#fffbea; border-radius:12px; padding:10px; margin-bottom:10px;"><div style="font-weight:800; color:#8a6a00; margin-bottom:6px;">⏳ المعلّقين (${pend.length})</div>`+
+        pend.map(s=>{ const ok=bulkPhoneOk(s); return `<div class="bp-row" data-id="${s.id}" style="background:#fff; border:1px solid #eadfb0; border-radius:10px; padding:8px; margin-bottom:6px;">
+          <div style="font-weight:800;">${escapeHtml(s.name||'')} ${mode==='debt'?`<span style="color:#c33f3f; font-weight:700; font-size:13px;">(${fmtMoney(remainingDebtOf(s))} د.ع)</span>`:''}</div>
+          <div style="font-size:12px; color:${ok?'#555':'#b8860b'}; margin:2px 0;">${ok?'معلّق من عندك':'⚠️ ما عنده رقم صحيح'}</div>
+          <input class="bp-name" value="${escapeHtml(s.name||'')}" placeholder="الاسم" style="width:100%; box-sizing:border-box; padding:8px; border:1px solid #ccc; border-radius:8px; font-family:inherit; font-size:14px; margin-bottom:4px;">
+          <input class="bp-phone" inputmode="tel" dir="ltr" value="${escapeHtml(s.phone||'')}" placeholder="رقم الواتساب 07701234567" style="width:100%; box-sizing:border-box; padding:8px; border:1px solid #ccc; border-radius:8px; font-family:inherit; font-size:14px;">
+          <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
+            <button type="button" class="tbtn bp-pick" style="flex:1 1 100%; display:none;">📇 اختر من جهات الاتصال</button>
+            <button type="button" class="tbtn bp-save" style="flex:1;">💾 حفظ</button>
+            ${ok?'<button type="button" class="tbtn bp-send" style="flex:2; background:#1e8a50; color:#fff; font-weight:800;">📤 أرسل</button>':''}
+            ${h[s.id]&&ok?'<button type="button" class="tbtn bp-ready" style="flex:1;">↩ جاهز</button>':''}
+          </div></div>`; }).join('')+`</div>`;
+    }
+    const reset = (!sub && !pend.length) ? `<button type="button" class="tbtn" id="bulkReset" style="width:100%;">🔄 ابدأ من جديد للكل</button>` : '';
+    host.innerHTML=`<div style="background:#fff; border-radius:14px; padding:14px; max-width:520px; margin:0 auto; font-family:Tajawal,sans-serif;">${head}${main}${pendHtml}${reset}</div>`;
+    host.querySelector('#bulkClose').onclick=()=>{ host.style.display='none'; try{ sessionStorage.removeItem('bulkResume'); }catch(e){} };
+    const rs=host.querySelector('#bulkReset'); if(rs) rs.onclick=async()=>{ if(!confirm('تريد تدز للكل من جديد؟')) return; state.bulkSent[mode]={}; state.bulkHold[mode]={}; await saveState(); render(); };
+    const sb=host.querySelector('#bulkSend'); if(sb) sb.onclick=()=>goWa(sub);
+    const hb=host.querySelector('#bulkHoldBtn'); if(hb) hb.onclick=async()=>{ bulkHold(mode)[sub.id]=1; await saveState(); render(); };
+    host.querySelectorAll('.bp-row').forEach(row=>{
+      const s=(state.subscribers||[]).find(x=>String(x.id)===row.dataset.id); if(!s) return;
+      const saveFields=async()=>{
+        const ph=row.querySelector('.bp-phone').value.trim(), nm=row.querySelector('.bp-name').value.trim();
+        if(ph && !/^\d{11,15}$/.test(toWhatsAppNumber(ph))){ alert('الرقم غير صحيح، اكتبه مثل 07701234567'); return false; }
+        if(nm) s.name=nm; if(ph) s.phone=ph;
+        if(bulkPhoneOk(s)) delete bulkHold(mode)[s.id];
+        await saveState(); return true;
+      };
+      row.querySelector('.bp-save').onclick=async()=>{ if(await saveFields()){ showSavedToast('✅ انحفظ',1500); render(); } };
+      const sn=row.querySelector('.bp-send'); if(sn) sn.onclick=async()=>{ if(await saveFields()) goWa(s); };
+      const rd=row.querySelector('.bp-ready'); if(rd) rd.onclick=async()=>{ delete bulkHold(mode)[s.id]; await saveState(); render(); };
+      const pk=row.querySelector('.bp-pick');
+      if(pk && ('contacts' in navigator) && ('ContactsManager' in window)){
+        pk.style.display='block';
+        pk.onclick=async()=>{ try{ const r=await navigator.contacts.select(['name','tel'],{multiple:false}); const t=r&&r[0]&&r[0].tel&&r[0].tel[0]; if(!t){ showSavedToast('ما اخترت رقم',1500); return; } row.querySelector('.bp-phone').value=t.replace(/\s+/g,''); }catch(e){} };
+      }
+    });
   };
   render();
 }
 const sessionSkip = new Set();
+function resumeBulk(){ let m=''; try{ m=sessionStorage.getItem('bulkResume')||''; }catch(e){} if(m==='link'||m==='debt') openBulk(m); }
+window.addEventListener('pageshow', e=>{ if(e.persisted){ try{ resumeBulk(); }catch(_){} } });
 document.getElementById('btnBulkLink').addEventListener('click', ()=>openBulk('link'));
 document.getElementById('btnBulkDebt').addEventListener('click', ()=>openBulk('debt'));
 </script>
