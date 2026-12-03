@@ -671,7 +671,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.59 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.61 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -3446,7 +3446,8 @@ function mergeEarthlinkRows(rows){
         existing.history = existing.history || [];
         existing.history.push({ label:'مستورد من لوحة EarthLink', date: today, at: Date.now(), fromExpiry: existing.expiryDate||'', fromTime: existing.expiryTime||'', toExpiry: existing.expiryDate||'', toTime: existing.expiryTime||'' });
       }
-      if(r.mobile && !existing.phone) existing.phone = r.mobile;
+      // الاستيراد للمشترك الموجود يحدّث تواريخ الانتهاء والتجديد والدين (إذا تغيّر بلوحة EarthLink).
+      // الأسماء والأرقام والنوع: ما تنلمس من الاستيراد (تنعدل بيدك فقط).
       // تاريخ آخر تجديد من لوحة EarthLink (Last Refill) هو الأدق دائماً
       if(r.refillDays!=null) existing.renewedAt = startFromImport(parsed, r.refillDays, today);
       if(parsed && existing.subscriptionDate){ const sf = startFromImport(parsed, r.refillDays, today); const dd=(new Date(existing.subscriptionDate+'T00:00:00')-new Date(sf+'T00:00:00'))/86400000; if(dd>=1 && dd<=3) existing.subscriptionDate = sf; }
@@ -3468,8 +3469,6 @@ function mergeEarthlinkRows(rows){
         }
         existing.elLast = {u:r.unpaid, n:r.userNotes||''};
       }
-      if(r.displayName && (!existing.name || existing.name === existing.nameEn)) existing.name = r.displayName;
-      if(r.accName && subTypes.includes(r.accName)) existing.subType = r.accName;
       updated++;
     } else {
       state.subscribers.push({
