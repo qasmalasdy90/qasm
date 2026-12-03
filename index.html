@@ -1059,6 +1059,16 @@ function daysBadgeText(sub){
   if(h >= 0){ const d = Math.floor(h/24); return d<1 ? 'باقي أقل من يوم' : 'باقي '+w(d); }
   const d = Math.floor(-h/24); return d<1 ? 'اليوم' : 'من '+w(d);
 }
+function elapsedLine(sub){
+  try{
+    const s=new Date(sub.subscriptionDate+'T'+(sub.subscriptionTime||'00:00')+':00'), e=new Date(sub.expiryDate+'T'+(sub.expiryTime||'00:00')+':00'), now=new Date();
+    if(isNaN(s)||isNaN(e)) return '';
+    const total=Math.max(1,Math.round((e-s)/86400000));
+    if(now<e){ const d=Math.max(0,Math.floor((now-s)/86400000)); return d<1?'اشتراكك بدأ اليوم':'مضى من اشتراكك '+d+' يوم'; }
+    const ago=Math.floor((now-e)/86400000);
+    return 'مضى من اشتراكك '+total+' يوم'+(ago<1?'، وانتهى اليوم':'، وانتهى من '+ago+' يوم');
+  }catch(x){ return ''; }
+}
 function statusOf(sub){
   const hrs = hoursLeft(sub);
   if(hrs < 0){
@@ -2013,7 +2023,7 @@ function cardTemplate(sub, kind){
         <div class="r-row"><span class="k">${kind==='renewed' ? 'تاريخ التجديد' : 'تاريخ الاشتراك'}</span><span class="v">${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)}</span></div>
         <div class="r-row"><span class="k">${kind==='renewed' ? 'ساري لغاية' : 'تاريخ الانتهاء'}</span><span class="v">${fmtDateTime(sub.expiryDate, sub.expiryTime)}</span></div>
       </div>
-      <div class="status-line ${st.cls}">${st.text}</div>
+      <div class="status-line ${st.cls}">${st.text}${elapsedLine(sub)?`<div style="font-size:.82em; font-weight:600; margin-top:3px; opacity:.9;">${elapsedLine(sub)}</div>`:''}</div>
       ${showMoney ? `<div class="r-sec sec-money">
         <div class="r-sec-t">💰 الحساب</div>
         <div class="r-row r-debt"><span class="k">🔴 بذمتكم طلب بمبلغ</span><span class="v">${fmtMoney(remaining)} د.ع</span></div>
@@ -2165,7 +2175,7 @@ function receiptTemplate(sub){
         <div class="r-row"><span class="k">تاريخ الاشتراك</span><span class="v">${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)}</span></div>
         <div class="r-row"><span class="k">تاريخ الانتهاء</span><span class="v">${fmtDateTime(sub.expiryDate, sub.expiryTime)}</span></div>
       </div>
-      <div class="status-line ${st.cls}">${st.text}</div>
+      <div class="status-line ${st.cls}">${st.text}${elapsedLine(sub)?`<div style="font-size:.82em; font-weight:600; margin-top:3px; opacity:.9;">${elapsedLine(sub)}</div>`:''}</div>
       <div class="r-sec sec-money">
         <div class="r-sec-t">💰 الحساب</div>
         <div class="r-row"><span class="k">سعر الاشتراك</span><span class="v">${sub.price||0} د.ع</span></div>
