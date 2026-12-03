@@ -1658,13 +1658,14 @@ function listFilterFn(s){
     case 'wireless': return /wireless/i.test(s.lineType||'');
     case 'fiber': return /fiber/i.test(s.lineType||'');
     case 'debt': return remainingDebtOf(s) > 0;
+    case 'names': return !!typedNameOf(s);
     default: return true;
   }
 }
 function renderListFilters(){
   const host = document.getElementById('listFilters'); if(!host) return;
   const all = state.subscribers || [];
-  const defs = [['all','الكل'],['active','✅ نشط'],['expired','⛔ منتهي'],['wireless','📡 وايرلس'],['fiber','💡 فايبر'],['debt','🔴 دين']];
+  const defs = [['all','الكل'],['active','✅ نشط'],['expired','⛔ منتهي'],['wireless','📡 وايرلس'],['fiber','💡 فايبر'],['debt','🔴 دين'],['names','✏️ عدّلوا أسماءهم']];
   host.innerHTML = defs.map(([k,l])=>{
     const n = all.filter(s=>{ const old=listFilter; listFilter=k; const r=listFilterFn(s); listFilter=old; return r; }).length;
     const on = k===listFilter;
