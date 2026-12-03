@@ -311,7 +311,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 46 ✅ — تعديل 2026-12-03 05:40</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 47 ✅ — تعديل 2026-12-03 06:00</div>
 </div>
 
 
@@ -557,9 +557,12 @@ function buildExtras(v){
     if(ms<=0) msgs.push(GR('🔴 اشتراكك منتهي — جدّد حتى يرجع الإنترنت'));
     else msgs.push(GR('⏳ ينتهي اشتراكك بتاريخ '+_fmtD(v.e)+' — باقي '+days+' يوم'));
   }
+  if(Array.isArray(v.al)){
+    v.al.forEach(a=>msgs.push(GR(a.t, a.u?{u:a.u}:null)));
+  if(v.rcode) msgs.push(GR('', {f:()=>'🎁 اجلب مشترك جديد واربح خصم. رقم إحالتك: '+(_refCode||v.rcode)+'، أرسله لصاحبك بالواتساب'}));
+  } else {
   msgs.push(GR('💳 حوّل المبلغ على الماستر: '+CARD_NO));
   (Array.isArray(v.ads)&&v.ads.length ? v.ads : (v.ad?[v.ad]:[])).forEach(a=>msgs.push(GR('📢 '+a)));
-  if(v.rcode) msgs.push(GR('', {f:()=>'🎁 اجلب مشترك جديد واربح خصم. رقم إحالتك: '+(_refCode||v.rcode)+'، أرسله لصاحبك بالواتساب'}));
   msgs.push(GR('💬 قاسم الأسدي للإنترنت — تواصل مع صاحب البرج عبر الواتساب إن احتجت أي شي', {u:'https://wa.me/9647705663837'}));
   msgs.push(GR('🌐 إنترنت مستقر وخدمة قوية، ودعم وقت العطل، وصيانة مجانية، ومكتب تتواصل وياه مباشرة'));
   msgs.push(GR('🛠 الصيانة مجانية للمشتركين الجدد من تنصيب البرمجة'));
@@ -568,6 +571,9 @@ function buildExtras(v){
   msgs.push(GR('📅 مدة الاشتراك 30 يوم بالتمام من تاريخ التفعيل، ولا تعتمد على أيام الشهر'));
   msgs.push(GR('🙏 نرجو عدم تراكم الدين، وفي حال عدم التسديد يتوقف الاشتراك'));
   msgs.push(GR('🛍 ادخل إلى رابط مكتب العقيلة — قاسم الأسدي، وشوف عروض المكتب', {u:'https://qasmalasdy90.github.io/Alaqelah/'}));
+
+  if(v.rcode) msgs.push(GR('', {f:()=>'🎁 اجلب مشترك جديد واربح خصم. رقم إحالتك: '+(_refCode||v.rcode)+'، أرسله لصاحبك بالواتساب'}));
+  }
   window._tickMsgs=msgs;
   top += '<div id="ticker" style="border-radius:14px; padding:12px 14px 8px; margin-bottom:10px; text-align:center; font-weight:800; line-height:1.8; transition:opacity .35s; min-height:48px;"><div id="tickText"></div><div id="tickDots" style="margin-top:4px; line-height:1;"></div></div>';
   // --- أسفل الوصل: تجديد + دفع + سجل ---

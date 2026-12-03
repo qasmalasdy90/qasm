@@ -1223,10 +1223,11 @@ function markDebtPaid(subId){
   sub.paid = Number(sub.price)||0;
   sub.elUnpaid = 0;
   sub.elNote = ''; // يشيل "باقي" لحد اللصقة الجاية
+  sub.manualDebt = ''; // المجموع اليدوي يتصفّر كله مع التسديد الكامل
   if(sub.notes) sub.notes = sub.notes.replace(/دين\D{0,10}?[\d,\.]+/g, '').trim();
   saveState();
   render();
-  showSavedToast(`✅ تم تسديد دين ${sub.name}`);
+  showSavedToast(`✅ تم تسديد الدين والمجموع لـ ${sub.name}`);
 }
 // تذكير الدين منفصل تماماً عن تذكير الانتهاء: كل واحد له شريط زر مستقل بأعلى
 // القائمة الجانبية، ونافذته الخاصة — حتى لو اشترك واحد عليه الاثنين معاً
@@ -3428,6 +3429,8 @@ function mergeEarthlinkRows(rows){
       // تاريخ آخر تجديد من لوحة EarthLink (Last Refill) هو الأدق دائماً
       if(r.refillDays!=null) existing.renewedAt = addDays(today, -r.refillDays);
       if(r.unpaid!=null){
+        const lastSame = existing.elSynced && existing.elLast && existing.elLast.u===r.unpaid && existing.elLast.n===(r.userNotes||'');
+        if(!lastSame){
         const wasUnpaid = existing.elUnpaid > 0;
         existing.elUnpaid = r.unpaid; existing.elNote = r.userNotes||'';
         const price = subTypePrices[existing.subType] || Number(existing.price) || 0;
@@ -3440,6 +3443,8 @@ function mergeEarthlinkRows(rows){
           existing.paid = price;
         }
         existing.elSynced = true;
+        }
+        existing.elLast = {u:r.unpaid, n:r.userNotes||''};
       }
       if(r.displayName && (!existing.name || existing.name === existing.nameEn)) existing.name = r.displayName;
       if(r.accName && subTypes.includes(r.accName)) existing.subType = r.accName;
@@ -3461,7 +3466,7 @@ function mergeEarthlinkRows(rows){
         price: subTypePrices[(r.accName && subTypes.includes(r.accName)) ? r.accName : 'Plus'] || 0,
         paid: r.unpaid ? 0 : (subTypePrices[(r.accName && subTypes.includes(r.accName)) ? r.accName : 'Plus'] || 0),
         notes:'', photos:[], photo:null, photoDate:null,
-        elUnpaid: r.unpaid||0, elNote: r.userNotes||'', elSynced: true
+        elUnpaid: r.unpaid||0, elNote: r.userNotes||'', elSynced: true, elLast:{u:r.unpaid||0, n:r.userNotes||''}
       });
       { const _n = state.subscribers[state.subscribers.length-1]; _n.notNew = (hoursLeft(_n) < 0) || (remainingDebtOf(_n) > 0); }
       added++;
@@ -3729,10 +3734,13 @@ function profitOfSub(s){
   return Number(s.price)||0;
 }
 function oneTimeFixes(){
-  if(state.fixV >= 1) return;
-  const ab = (state.subscribers||[]).find(s=>String(s.nameEn||'').toLowerCase()==='abd144@vzggx2');
-  if(ab) ab.manualDebt = 40;   // عبد الله المالكي: عليه 40 بس (قاسم)
-  state.fixV = 1; saveState();
+  if(state.fixV === 1){   // عبد الله المالكي: انسدد، نشيل الـ 40 اليدوي اللي كان باقي
+    const ab2 = (state.subscribers||[]).find(s=>String(s.nameEn||'').toLowerCase()==='abd144@vzggx2');
+    if(ab2) ab2.manualDebt = '';
+    state.fixV = 2; saveState(); return;
+  }
+  if(state.fixV >= 2) return;
+  state.fixV = 2; saveState();
 }
 // حركة الاشتراكات: مشترك جديد (اسمه ما كان عندك) مقابل مشترك ما جدد (انتهى ولا تجدد)
 // التجديد أو لصق صفحة إيرثلنك لمشترك قديم ما ينحسب جديد
@@ -3957,7 +3965,7 @@ function buildPortalMap(){
     if(!k) return;
     const e = { n: s.name||'', en: s.nameEn||'', t: s.subType||'', l: s.lineType||'', rc: s.routerCode||'', sd: s.subscriptionDate||'', st: s.subscriptionTime||'', e: s.expiryDate||'', x: s.expiryTime||'', p: s.price||0, pd: s.paid||0, nt: s.notes||'', no: s.receiptNo||'', d: remainingDebtOf(s)||0,
       h: (function(){ const seen={}; return (s.history||[]).filter(x=>x.toExpiry && x.fromExpiry && x.toExpiry > x.fromExpiry).map(x=>{ const dt=x.date||''; const st=/اشتراك جديد/.test(x.label||'') ? x.fromExpiry : (x.fromExpiry > dt ? x.fromExpiry : dt); return {d:dt, s:st, t:x.toExpiry}; }).filter(x=>x.t > x.s && !seen[x.s+'|'+x.t] && (seen[x.s+'|'+x.t]=1)).slice(-2).reverse(); })(),
-      ad: String(state.portalAd||''), ads: (Array.isArray(state.portalAds)? state.portalAds.filter(x=>x.on).map(x=>x.t) : (state.portalAd?[String(state.portalAd)]:[])), rcode: refCodeOf(k), rn: (state.referrals||[]).filter(r=>r.ref===k && !r.given).length, ro: String(state.refOffer||REF_OFFER_DEFAULT) };
+      ad: String(state.portalAd||''), ads: (state.portalAds||[]).filter(x=>x.on && !x.k).map(x=>x.t), al: (state.portalAds||[]).filter(x=>x.on).map(x=>({t: x.k? x.t : '📢 '+x.t, u: x.u||''})), rcode: refCodeOf(k), rn: (state.referrals||[]).filter(r=>r.ref===k && !r.given).length, ro: String(state.refOffer||REF_OFFER_DEFAULT) };
     map[k] = e;
     const p = k.split('@')[0];
     prefixCount[p] = (prefixCount[p]||0)+1;
@@ -4186,8 +4194,22 @@ function attachSideScroll(modal){
 })();
 
 // ---------- إعلانات تطلع بصفحة كل مشترك (أكثر من إعلان) ----------
+function defaultAds(){
+  return [
+    {id:'d1', k:1, on:true, t:'💳 حوّل المبلغ على الماستر: '+MASTER_CARD_NO},
+    {id:'d2', k:1, on:true, t:'💬 قاسم الأسدي للإنترنت — تواصل مع صاحب البرج عبر الواتساب إن احتجت أي شي', u:'https://wa.me/9647705663837'},
+    {id:'d3', k:1, on:true, t:'🌐 إنترنت مستقر وخدمة قوية، ودعم وقت العطل، وصيانة مجانية، ومكتب تتواصل وياه مباشرة'},
+    {id:'d4', k:1, on:true, t:'🛠 الصيانة مجانية للمشتركين الجدد من تنصيب البرمجة'},
+    {id:'d5', k:1, on:true, t:'🎁 اللي يجيب مشترك جديد ينزل من سعر اشتراكه 5 آلاف دينار'},
+    {id:'d6', k:1, on:true, t:'💡 عرض خاص للمشتركين الجدد على الضوئي فايبر، عبر التواصل'},
+    {id:'d7', k:1, on:true, t:'📅 مدة الاشتراك 30 يوم بالتمام من تاريخ التفعيل، ولا تعتمد على أيام الشهر'},
+    {id:'d8', k:1, on:true, t:'🙏 نرجو عدم تراكم الدين، وفي حال عدم التسديد يتوقف الاشتراك'},
+    {id:'d9', k:1, on:true, t:'🛍 ادخل إلى رابط مكتب العقيلة — قاسم الأسدي، وشوف عروض المكتب', u:'https://qasmalasdy90.github.io/Alaqelah/'}
+  ];
+}
 function adsList(){
   if(!Array.isArray(state.portalAds)){ state.portalAds = state.portalAd ? [{id:'a'+Date.now(), t:String(state.portalAd), on:true}] : []; }
+  if(state.adsSeedV !== 1){ state.portalAds = state.portalAds.concat(defaultAds()); state.adsSeedV = 1; }
   return state.portalAds;
 }
 document.getElementById('btnPortalAd').addEventListener('click', ()=>{
@@ -4202,7 +4224,7 @@ document.getElementById('btnPortalAd').addEventListener('click', ()=>{
     const list=adsList();
     m.innerHTML = `<div style="background:#fff; border-radius:14px; padding:16px; width:100%; max-width:480px; margin:0 auto; font-family:Tajawal,sans-serif;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b style="font-size:16px;">📢 إعلانات المشتركين</b><button type="button" class="tbtn" id="adClose">✖ إغلاق</button></div>
-      <div style="font-size:12.5px; color:#667; margin-bottom:8px; line-height:1.7;">كل إعلان شغّال يطلع بشريط الإعلانات بصفحة كل مشترك، ويتبدل مع الباقي كل 5 ثواني.</div>
+      <div style="font-size:12.5px; color:#667; margin-bottom:8px; line-height:1.7;">هاي كل الإعلانات اللي تطلع بشريط الإعلانات بصفحة كل مشترك (تتبدل كل 5 ثواني). تقدر تعدّل أو توقف أو تحذف أي واحد. وفوقهم يطلع تلقائياً الترحيب باسم المشترك وديونه وتاريخ انتهائه ورقم إحالته.</div>
       <textarea id="adNew" rows="2" placeholder="اكتب إعلان جديد..." style="width:100%; box-sizing:border-box; padding:10px; border:1.5px solid #ccc; border-radius:10px; font-family:inherit; font-size:15px;"></textarea>
       <button type="button" class="tbtn" id="adAdd" style="width:100%; margin:6px 0 12px; background:#1e8a50; color:#fff; font-weight:800;">➕ إضافة إعلان</button>
       <div id="adRows">${list.length? list.map((x,i)=>`<div data-i="${i}" style="border:1.5px solid ${x.on?'#a9d6b9':'#ddd'}; background:${x.on?'#f3fbf6':'#f6f6f6'}; border-radius:10px; padding:9px; margin-bottom:8px;">
