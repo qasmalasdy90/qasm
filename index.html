@@ -1621,8 +1621,35 @@ async function writeLiveBackup(){
     console.error('writeLiveBackup failed', err);
   }
 }
+// ---------- سجل الاشتراكات (دورات الاشتراك) — مربوط بالمشترك (اليوزر الإنكليزي) مو بالاسم العربي ----------
+function ensureSubLog(sub){
+  if(!sub || !sub.expiryDate) return false;
+  let ch=false; const today=todayISO(), cutoff=addDays(today,-30);
+  sub.subLog = sub.subLog || [];
+  const log=sub.subLog; let cur=log[0] && log[0].cur ? log[0] : null;
+  const mk=()=>({s:sub.subscriptionDate||'', st:sub.subscriptionTime||'', e:sub.expiryDate, et:sub.expiryTime||'', cur:true});
+  if(!cur){
+    if(!log.length && sub.subscriptionDate){
+      const ps=addDays(sub.subscriptionDate,-30);
+      if(sub.subscriptionDate>=cutoff) log.unshift({s:ps, st:sub.subscriptionTime||'', e:sub.subscriptionDate, et:sub.subscriptionTime||'', est:true});
+    }
+    log.unshift(mk()); ch=true;
+  } else if(cur.e!==sub.expiryDate || (cur.et||'')!==(sub.expiryTime||'')){
+    if(sub.expiryDate > cur.e){ cur.cur=false; log.unshift(mk()); }
+    else { cur.e=sub.expiryDate; cur.et=sub.expiryTime||''; cur.s=sub.subscriptionDate||cur.s; cur.st=sub.subscriptionTime||''; }
+    ch=true;
+  } else if((cur.s||'')!==(sub.subscriptionDate||'') && sub.subscriptionDate){ cur.s=sub.subscriptionDate; cur.st=sub.subscriptionTime||''; ch=true; }
+  // مسح تلقائي: أي سجل مرّ على انتهائه أكثر من 30 يوم
+  const before=log.length;
+  sub.subLog = log.filter(x=> x.cur || !x.e || x.e>=cutoff);
+  if(sub.subLog.length!==before) ch=true;
+  if(sub.history){ const hb=sub.history.length; sub.history=sub.history.filter(h=> !h.toExpiry || h.toExpiry>=cutoff); if(sub.history.length!==hb) ch=true; }
+  return ch;
+}
+function syncAllSubLogs(){ let ch=false; (state.subscribers||[]).forEach(s=>{ try{ if(ensureSubLog(s)) ch=true; }catch(e){} }); return ch; }
 async function saveState(opts){
   try{
+    try{ syncAllSubLogs(); }catch(e){}
     if(!(opts && opts.noBump)) state.savedAt = Date.now();
     localStorage.setItem(STORE_KEY, JSON.stringify(slimState(state)));
     if(!(opts && opts.noBump)) scheduleCloudSave();
@@ -1803,6 +1830,14 @@ function renderMain(){
                <div class="hint" style="margin:2px 0 0;">من ${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)} الى ${fmtDateTime(sub.expiryDate, sub.expiryTime)}</div>
                <div class="hint" style="margin:2px 0 0;">التُقطت الصورة بتاريخ: ${fmtDate(sub.photoDate)}</div>`
             : `<div class="hint">لم تُلتقط صورة لهذا الاشتراك بعد. اضغط "التقاط صورة الاشتراك" أعلاه.</div>` }
+        </div>
+        <div class="card">
+          <h3>📜 سجل الاشتراكات <span class="hint" style="font-weight:500;">(مربوط باليوزر ${escapeHtml(sub.nameEn||'')} — ينمسح القديم بعد 30 يوم من انتهائه)</span></h3>
+          ${ (sub.subLog && sub.subLog.length) ? sub.subLog.map(x=>`
+            <div class="hist-item" style="${x.cur?'background:#e8f5ee; border-radius:8px;':''}">
+              <span>${x.cur?'✅ الاشتراك الحالي':(x.est?'⏮ الاشتراك السابق (تقديري)':'⏮ اشتراك سابق')}</span>
+              <span>${fmtDateTime(x.s, x.st)} → ${fmtDateTime(x.e, x.et)}</span>
+            </div>`).join('') : `<div class="hint">ما اكو سجل بعد.</div>` }
         </div>
         <div class="card">
           <h3>سجل الاشتراك والتجديدات</h3>
@@ -4060,6 +4095,7 @@ function afterCloudReady(){
   try{ fbCheckOnStart(); }catch(e){}
   try{ refCheckOnStart(); }catch(e){}
   try{ resumeBulk(); }catch(e){}
+  try{ if(syncAllSubLogs()) saveState(); }catch(e){}
   try{ loadPortalNames(); setInterval(loadPortalNames,120000); }catch(e){}
   // نشر خريطة صفحات المشتركين تلقائياً مرة لكل نسخة (حتى تطلع الإحالات بدون ما تعدل شي)
   try{
