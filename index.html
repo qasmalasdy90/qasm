@@ -671,7 +671,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.54 ✅</div></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.56 ✅</div></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -1847,13 +1847,13 @@ function renderMain(){
             </div>`).join('') : `<div class="hint">ما اكو سجل بعد.</div>` }
         </div>
         <div class="card">
-          <h3>سجل الاشتراك والتجديدات</h3>
+          <h3>📥 سجل الاستيراد من لوحة EarthLink</h3>
           ${ (sub.history && sub.history.length) ? sub.history.slice().reverse().map(h=>`
             <div class="hist-item">
               <span>${h.label}</span>
-              <span>${fmtDate(h.date)}${h.at?' '+new Date(h.at).toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}):''} — ${fmtDateTime(h.fromExpiry, h.fromTime)} → ${fmtDateTime(h.toExpiry, h.toTime)}</span>
+              <span>${fmtDate(h.date)}${h.at?' '+new Date(h.at).toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}):''} — ${(h.fromExpiry===h.toExpiry && (h.fromTime||'')===(h.toTime||'') && h.toExpiry) ? 'الانتهاء '+fmtDateTime(h.toExpiry, h.toTime)+' (بدون تغيير)' : fmtDateTime(h.fromExpiry, h.fromTime)+' → '+fmtDateTime(h.toExpiry, h.toTime)}</span>
             </div>
-          `).join('') : `<div class="hint">لا توجد تجديدات سابقة بعد.</div>` }
+          `).join('') : `<div class="hint">ما اكو استيراد مسجّل بعد.</div>` }
         </div>
       </div>
     </div>
@@ -3413,7 +3413,9 @@ function mergeEarthlinkRows(rows){
     const parsed = parseEarthlinkDate(r.expiry);
     const existing = state.subscribers.find(s => s.nameEn === r.username);
     if(existing){
+      let _impLogged = false;
       if(parsed && (existing.expiryDate !== parsed.date || existing.expiryTime !== parsed.time)){
+        _impLogged = true;
         // إذا تاريخ الانتهاء الجديد أبعد من القديم = المشترك جدد
         if(!existing.expiryDate || parsed.date > existing.expiryDate){
           const renewedOn = startFromImport(parsed, r.refillDays, today);
@@ -3429,6 +3431,10 @@ function mergeEarthlinkRows(rows){
         });
         existing.expiryDate = parsed.date;
         existing.expiryTime = parsed.time;
+      }
+      if(!_impLogged){   // استيراد بدون تغيير تاريخ: نسجّل سطر الاستيراد بتاريخه ووقته (يبقى آخر 3 بس)
+        existing.history = existing.history || [];
+        existing.history.push({ label:'مستورد من لوحة EarthLink', date: today, at: Date.now(), fromExpiry: existing.expiryDate||'', fromTime: existing.expiryTime||'', toExpiry: existing.expiryDate||'', toTime: existing.expiryTime||'' });
       }
       if(r.mobile && !existing.phone) existing.phone = r.mobile;
       // تاريخ آخر تجديد من لوحة EarthLink (Last Refill) هو الأدق دائماً
