@@ -671,7 +671,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.56 ✅</div></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.57 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -4526,6 +4526,34 @@ function resumeBulk(){ let m=''; try{ m=sessionStorage.getItem('bulkResume')||''
 window.addEventListener('pageshow', e=>{ if(e.persisted){ try{ resumeBulk(); }catch(_){} } });
 document.getElementById('btnBulkLink').addEventListener('click', ()=>openBulk('link'));
 document.getElementById('btnBulkDebt').addEventListener('click', ()=>openBulk('debt'));
+
+// ---------- تحديث تلقائي للصفحة إذا انرفعت نسخة جديدة على GitHub ----------
+(function(){
+  const curV = ()=>{ const e=document.getElementById('appVersion'); const m=e&&e.textContent.match(/([\d.]+)\s*✅/); return m?m[1]:''; };
+  const MY = curV();
+  const stamp = ()=>{ const e=document.getElementById('appUpd'); if(e){ const d=new Date(); e.textContent='آخر تحديث: '+d.toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}); } };
+  const busy = ()=>{ const a=document.activeElement; if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+    return !!document.querySelector('#bulkModal[style*="block"], #fbModal[style*="block"], #adModal[style*="block"]'); };
+  const doReload = async()=>{ try{ await saveState(); }catch(e){} try{ sessionStorage.setItem('justUpdated','1'); }catch(e){} location.reload(); };
+  async function check(manual){
+    try{
+      const r = await fetch(location.pathname+'?_v='+Date.now(), {cache:'no-store'});
+      if(!r.ok) throw new Error('http');
+      const t = await r.text(); const m = t.match(/id="appVersion"[^>]*>[^<]*?([\d.]+)\s*✅/);
+      stamp();
+      if(m && m[1] !== MY){
+        if(manual || !busy()){ showSavedToast('🔄 نسخة جديدة '+m[1]+'، جاري التحديث...',2500); setTimeout(doReload,700); }
+        else { const e=document.getElementById('appUpd'); if(e) e.textContent='⚠️ نسخة جديدة '+m[1]+' — اضغط تحديث'; }
+      } else if(manual){ showSavedToast('✅ أنت على آخر نسخة ('+MY+')',2000); }
+    }catch(e){ if(manual) showSavedToast('ما كدرت أتحقق، تأكد من الإنترنت',2500); }
+  }
+  stamp();
+  const b=document.getElementById('btnAppUpd'); if(b) b.onclick=()=>check(true);
+  setTimeout(()=>check(false), 8000);
+  setInterval(()=>{ if(document.visibilityState==='visible') check(false); }, 5*60*1000);
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') check(false); });
+  try{ if(sessionStorage.getItem('justUpdated')==='1'){ sessionStorage.removeItem('justUpdated'); setTimeout(()=>showSavedToast('✅ انحدّثت للنسخة '+MY,2500),1200); } }catch(e){}
+})();
 </script>
 </body>
 </html>
