@@ -3399,6 +3399,11 @@ document.getElementById('btnEarthlinkMergeGo').addEventListener('click', ()=>{
   document.getElementById('earthlinkPasteBox').focus();
 });
 
+// بداية الاشتراك تنحسب دائماً من تاريخ الانتهاء ناقص 30 يوم (مو من يوم اللصق)
+function startFromImport(parsed, refillDays, today){
+  if(parsed && parsed.date) return addDays(parsed.date, -30);   // الاشتراك 30 يوم بالتمام: البداية = الانتهاء ناقص 30
+  return refillDays!=null ? addDays(today, -refillDays) : today;
+}
 let earthlinkSessionAdded = 0, earthlinkSessionUpdated = 0;
 function mergeEarthlinkRows(rows){
   let added=0, updated=0;
@@ -3411,7 +3416,7 @@ function mergeEarthlinkRows(rows){
       if(parsed && (existing.expiryDate !== parsed.date || existing.expiryTime !== parsed.time)){
         // إذا تاريخ الانتهاء الجديد أبعد من القديم = المشترك جدد
         if(!existing.expiryDate || parsed.date > existing.expiryDate){
-          const renewedOn = (r.refillDays!=null) ? addDays(today, -r.refillDays) : today;
+          const renewedOn = startFromImport(parsed, r.refillDays, today);
           existing.renewedAt = renewedOn;
           existing.subscriptionDate = renewedOn;
           delete existing.reminderSentForExpiry;
@@ -3427,7 +3432,8 @@ function mergeEarthlinkRows(rows){
       }
       if(r.mobile && !existing.phone) existing.phone = r.mobile;
       // تاريخ آخر تجديد من لوحة EarthLink (Last Refill) هو الأدق دائماً
-      if(r.refillDays!=null) existing.renewedAt = addDays(today, -r.refillDays);
+      if(r.refillDays!=null) existing.renewedAt = startFromImport(parsed, r.refillDays, today);
+      if(parsed && existing.subscriptionDate){ const sf = startFromImport(parsed, r.refillDays, today); const dd=(new Date(existing.subscriptionDate+'T00:00:00')-new Date(sf+'T00:00:00'))/86400000; if(dd>=1 && dd<=3) existing.subscriptionDate = sf; }
       if(r.unpaid!=null){
         const lastSame = existing.elSynced && existing.elLast && existing.elLast.u===r.unpaid && existing.elLast.n===(r.userNotes||'');
         if(!lastSame){
@@ -3460,8 +3466,8 @@ function mergeEarthlinkRows(rows){
         name: r.displayName || r.username, nameEn: r.username, phone: r.mobile||'',
         lineType: 'EarthLink Wireless',
         subType: (r.accName && subTypes.includes(r.accName)) ? r.accName : 'Plus', routerCode: '',
-        renewedAt: (r.refillDays!=null) ? addDays(today, -r.refillDays) : today,
-        subscriptionDate: (r.refillDays!=null) ? addDays(today, -r.refillDays) : today, subscriptionTime: parsed? parsed.time : '',
+        renewedAt: startFromImport(parsed, r.refillDays, today),
+        subscriptionDate: startFromImport(parsed, r.refillDays, today), subscriptionTime: parsed? parsed.time : '',
         expiryDate: parsed? parsed.date : today, expiryTime: parsed? parsed.time : '',
         price: subTypePrices[(r.accName && subTypes.includes(r.accName)) ? r.accName : 'Plus'] || 0,
         paid: r.unpaid ? 0 : (subTypePrices[(r.accName && subTypes.includes(r.accName)) ? r.accName : 'Plus'] || 0),
