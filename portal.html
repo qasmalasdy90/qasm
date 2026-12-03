@@ -311,7 +311,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 45 ✅ — تعديل 2026-12-03 05:10</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 46 ✅ — تعديل 2026-12-03 05:40</div>
 </div>
 
 
@@ -558,7 +558,7 @@ function buildExtras(v){
     else msgs.push(GR('⏳ ينتهي اشتراكك بتاريخ '+_fmtD(v.e)+' — باقي '+days+' يوم'));
   }
   msgs.push(GR('💳 حوّل المبلغ على الماستر: '+CARD_NO));
-  if(v.ad) msgs.push(GR('📢 '+v.ad));
+  (Array.isArray(v.ads)&&v.ads.length ? v.ads : (v.ad?[v.ad]:[])).forEach(a=>msgs.push(GR('📢 '+a)));
   if(v.rcode) msgs.push(GR('', {f:()=>'🎁 اجلب مشترك جديد واربح خصم. رقم إحالتك: '+(_refCode||v.rcode)+'، أرسله لصاحبك بالواتساب'}));
   msgs.push(GR('💬 قاسم الأسدي للإنترنت — تواصل مع صاحب البرج عبر الواتساب إن احتجت أي شي', {u:'https://wa.me/9647705663837'}));
   msgs.push(GR('🌐 إنترنت مستقر وخدمة قوية، ودعم وقت العطل، وصيانة مجانية، ومكتب تتواصل وياه مباشرة'));

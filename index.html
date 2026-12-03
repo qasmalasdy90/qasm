@@ -1454,7 +1454,7 @@ function mergeSeedIntoSaved(seed, saved){
       if(changed){
         existing.history = existing.history || [];
         existing.history.push({
-          label:'تحديث من الملف المرفوع', date: today,
+          label:'تحديث من الملف المرفوع', date: today, at: Date.now(),
           fromExpiry: existing.expiryDate||'', fromTime: existing.expiryTime||'',
           toExpiry: seedSub.expiryDate||'', toTime: seedSub.expiryTime||''
         });
@@ -1624,7 +1624,7 @@ async function writeLiveBackup(){
 // ---------- سجل الاشتراكات (دورات الاشتراك) — مربوط بالمشترك (اليوزر الإنكليزي) مو بالاسم العربي ----------
 function ensureSubLog(sub){
   if(!sub || !sub.expiryDate) return false;
-  let ch=false; const today=todayISO(), cutoff=addDays(today,-30);
+  let ch=false; const today=todayISO(), cutoff=addDays(today,-90);
   sub.subLog = sub.subLog || [];
   const log=sub.subLog; let cur=log[0] && log[0].cur ? log[0] : null;
   const mk=()=>({s:sub.subscriptionDate||'', st:sub.subscriptionTime||'', e:sub.expiryDate, et:sub.expiryTime||'', cur:true});
@@ -1641,9 +1641,15 @@ function ensureSubLog(sub){
   } else if((cur.s||'')!==(sub.subscriptionDate||'') && sub.subscriptionDate){ cur.s=sub.subscriptionDate; cur.st=sub.subscriptionTime||''; ch=true; }
   // مسح تلقائي: أي سجل مرّ على انتهائه أكثر من 30 يوم
   const before=log.length;
-  sub.subLog = log.filter(x=> x.cur || !x.e || x.e>=cutoff);
-  if(sub.subLog.length!==before) ch=true;
-  if(sub.history){ const hb=sub.history.length; sub.history=sub.history.filter(h=> !h.toExpiry || h.toExpiry>=cutoff); if(sub.history.length!==hb) ch=true; }
+  let L = log.filter(x=> x.cur || !x.e || x.e>=cutoff);
+  if(L.filter(x=>!x.est).length>=2) L = L.filter(x=>!x.est);   // التقديري ينمسح لما يصير عندنا اشتراكين حقيقيين
+  L = L.slice(0,3);                                            // آخر 3 فقط
+  if(L.length!==before) ch=true;
+  sub.subLog = L;
+  if(sub.history){   // آخر 3 استيرادات من اللوحة/الملف فقط
+    const isImp=h=>/مستورد|تحديث من الملف/.test(h.label||''); const imps=sub.history.filter(isImp);
+    if(imps.length>3){ const keep=new Set(imps.slice(-3)); sub.history=sub.history.filter(h=>!isImp(h)||keep.has(h)); ch=true; }
+  }
   return ch;
 }
 function syncAllSubLogs(){ let ch=false; (state.subscribers||[]).forEach(s=>{ try{ if(ensureSubLog(s)) ch=true; }catch(e){} }); return ch; }
@@ -1832,7 +1838,7 @@ function renderMain(){
             : `<div class="hint">لم تُلتقط صورة لهذا الاشتراك بعد. اضغط "التقاط صورة الاشتراك" أعلاه.</div>` }
         </div>
         <div class="card">
-          <h3>📜 سجل الاشتراكات <span class="hint" style="font-weight:500;">(مربوط باليوزر ${escapeHtml(sub.nameEn||'')} — ينمسح القديم بعد 30 يوم من انتهائه)</span></h3>
+          <h3>📜 سجل الاشتراكات <span class="hint" style="font-weight:500;" dir="ltr">(${escapeHtml(sub.nameEn||'')})</span></h3>
           ${ (sub.subLog && sub.subLog.length) ? sub.subLog.map(x=>`
             <div class="hist-item" style="${x.cur?'background:#e8f5ee; border-radius:8px;':''}">
               <span>${x.cur?'✅ الاشتراك الحالي':(x.est?'⏮ الاشتراك السابق (تقديري)':'⏮ اشتراك سابق')}</span>
@@ -1844,7 +1850,7 @@ function renderMain(){
           ${ (sub.history && sub.history.length) ? sub.history.slice().reverse().map(h=>`
             <div class="hist-item">
               <span>${h.label}</span>
-              <span>${fmtDate(h.date)} — ${fmtDateTime(h.fromExpiry, h.fromTime)} → ${fmtDateTime(h.toExpiry, h.toTime)}</span>
+              <span>${fmtDate(h.date)}${h.at?' '+new Date(h.at).toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}):''} — ${fmtDateTime(h.fromExpiry, h.fromTime)} → ${fmtDateTime(h.toExpiry, h.toTime)}</span>
             </div>
           `).join('') : `<div class="hint">لا توجد تجديدات سابقة بعد.</div>` }
         </div>
@@ -3411,7 +3417,7 @@ function mergeEarthlinkRows(rows){
         }
         existing.history = existing.history || [];
         existing.history.push({
-          label:'مستورد من لوحة EarthLink', date: today,
+          label:'مستورد من لوحة EarthLink', date: today, at: Date.now(),
           fromExpiry: existing.expiryDate||'', fromTime: existing.expiryTime||'',
           toExpiry: parsed.date, toTime: parsed.time
         });
@@ -3442,7 +3448,7 @@ function mergeEarthlinkRows(rows){
       state.subscribers.push({
         id: uid(), receiptNo: state.nextReceiptNo++, addedAt: Date.now(),
         history: [{
-          label:'مستورد من لوحة EarthLink', date: today,
+          label:'مستورد من لوحة EarthLink', date: today, at: Date.now(),
           fromExpiry:'', fromTime:'',
           toExpiry: parsed? parsed.date : today, toTime: parsed? parsed.time : ''
         }],
@@ -3944,13 +3950,14 @@ async function loadPortalNames(){
 }
 function typedNameOf(sub){ const k=String(sub.nameEn||'').trim().toLowerCase(); const t=k && portalNames[k]; return (t && t!==sub.name) ? t : ''; }
 function buildPortalMap(){
+  try{ adsList(); }catch(e){}
   const map = {}, prefixCount = {};
   (state.subscribers||[]).forEach(s=>{
     const k = String(s.nameEn||'').trim().toLowerCase();
     if(!k) return;
     const e = { n: s.name||'', en: s.nameEn||'', t: s.subType||'', l: s.lineType||'', rc: s.routerCode||'', sd: s.subscriptionDate||'', st: s.subscriptionTime||'', e: s.expiryDate||'', x: s.expiryTime||'', p: s.price||0, pd: s.paid||0, nt: s.notes||'', no: s.receiptNo||'', d: remainingDebtOf(s)||0,
       h: (function(){ const seen={}; return (s.history||[]).filter(x=>x.toExpiry && x.fromExpiry && x.toExpiry > x.fromExpiry).map(x=>{ const dt=x.date||''; const st=/اشتراك جديد/.test(x.label||'') ? x.fromExpiry : (x.fromExpiry > dt ? x.fromExpiry : dt); return {d:dt, s:st, t:x.toExpiry}; }).filter(x=>x.t > x.s && !seen[x.s+'|'+x.t] && (seen[x.s+'|'+x.t]=1)).slice(-2).reverse(); })(),
-      ad: String(state.portalAd||''), rcode: refCodeOf(k), rn: (state.referrals||[]).filter(r=>r.ref===k && !r.given).length, ro: String(state.refOffer||REF_OFFER_DEFAULT) };
+      ad: String(state.portalAd||''), ads: (Array.isArray(state.portalAds)? state.portalAds.filter(x=>x.on).map(x=>x.t) : (state.portalAd?[String(state.portalAd)]:[])), rcode: refCodeOf(k), rn: (state.referrals||[]).filter(r=>r.ref===k && !r.given).length, ro: String(state.refOffer||REF_OFFER_DEFAULT) };
     map[k] = e;
     const p = k.split('@')[0];
     prefixCount[p] = (prefixCount[p]||0)+1;
@@ -4178,23 +4185,48 @@ function attachSideScroll(modal){
   window._subsBar={ show:o=>{ track.style.display=o?'block':'none'; upd(); } };
 })();
 
-// ---------- إعلان يطلع بصفحة كل مشترك ----------
+// ---------- إعلانات تطلع بصفحة كل مشترك (أكثر من إعلان) ----------
+function adsList(){
+  if(!Array.isArray(state.portalAds)){ state.portalAds = state.portalAd ? [{id:'a'+Date.now(), t:String(state.portalAd), on:true}] : []; }
+  return state.portalAds;
+}
 document.getElementById('btnPortalAd').addEventListener('click', ()=>{
   let m = document.getElementById('adModal');
   if(!m){
     m = document.createElement('div'); m.id='adModal';
-    m.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:10002; display:flex; align-items:center; justify-content:center; padding:16px;';
-    m.innerHTML = '<div style="background:#fff; border-radius:14px; padding:16px; width:100%; max-width:440px; font-family:Tajawal,sans-serif;"><div style="font-weight:800; font-size:16px; margin-bottom:6px;">📢 إعلان لكل المشتركين</div><div style="font-size:12.5px; color:#666; margin-bottom:8px;">اكتب الرسالة، وتطلع بأعلى صفحة كل مشترك. اتركها فاضية وإحفظ حتى تختفي.</div><textarea id="adText" rows="5" style="width:100%; box-sizing:border-box; padding:10px; border:1px solid #ccc; border-radius:10px; font-family:inherit; font-size:15px;"></textarea><div style="display:flex; gap:8px; margin-top:10px;"><button id="adSave" style="flex:2; padding:11px; border:none; border-radius:10px; background:#1e8a5f; color:#fff; font-family:inherit; font-weight:800;">💾 حفظ ونشر</button><button id="adClose" style="flex:1; padding:11px; border:none; border-radius:10px; background:#888; color:#fff; font-family:inherit; font-weight:700;">✖ إغلاق</button></div></div>';
+    m.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:10002; padding:16px; overflow-y:auto;';
     document.body.appendChild(m);
-    document.getElementById('adClose').onclick = ()=> m.style.display='none';
-    document.getElementById('adSave').onclick = async ()=>{
-      state.portalAd = document.getElementById('adText').value.trim();
-      await saveState(); m.style.display='none';
-      showSavedToast(state.portalAd ? '✅ انحفظ الإعلان وراح يطلع للمشتركين' : '✅ انشال الإعلان');
-    };
   }
-  document.getElementById('adText').value = state.portalAd || '';
-  m.style.display='flex';
+  const persist = async(msg)=>{ const act=adsList().filter(x=>x.on); state.portalAd = act.length ? act[0].t : ''; await saveState(); if(msg) showSavedToast(msg,1800); draw(); };
+  const draw = ()=>{
+    const list=adsList();
+    m.innerHTML = `<div style="background:#fff; border-radius:14px; padding:16px; width:100%; max-width:480px; margin:0 auto; font-family:Tajawal,sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b style="font-size:16px;">📢 إعلانات المشتركين</b><button type="button" class="tbtn" id="adClose">✖ إغلاق</button></div>
+      <div style="font-size:12.5px; color:#667; margin-bottom:8px; line-height:1.7;">كل إعلان شغّال يطلع بشريط الإعلانات بصفحة كل مشترك، ويتبدل مع الباقي كل 5 ثواني.</div>
+      <textarea id="adNew" rows="2" placeholder="اكتب إعلان جديد..." style="width:100%; box-sizing:border-box; padding:10px; border:1.5px solid #ccc; border-radius:10px; font-family:inherit; font-size:15px;"></textarea>
+      <button type="button" class="tbtn" id="adAdd" style="width:100%; margin:6px 0 12px; background:#1e8a50; color:#fff; font-weight:800;">➕ إضافة إعلان</button>
+      <div id="adRows">${list.length? list.map((x,i)=>`<div data-i="${i}" style="border:1.5px solid ${x.on?'#a9d6b9':'#ddd'}; background:${x.on?'#f3fbf6':'#f6f6f6'}; border-radius:10px; padding:9px; margin-bottom:8px;">
+        <div class="adTxt" style="white-space:pre-wrap; line-height:1.7; ${x.on?'':'color:#999;'}">${x.on?'':'⏸ (موقوف) '}${escapeHtml(x.t)}</div>
+        <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
+          <button type="button" class="tbtn adEdit">✏️ تعديل</button>
+          <button type="button" class="tbtn adTog">${x.on?'⏸ إيقاف':'▶️ تشغيل'}</button>
+          <button type="button" class="tbtn danger adDel">🗑 حذف</button>
+        </div></div>`).join('') : '<div class="hint">ما اكو إعلانات بعد.</div>'}</div></div>`;
+    m.querySelector('#adClose').onclick = ()=> m.style.display='none';
+    m.querySelector('#adAdd').onclick = async()=>{ const t=m.querySelector('#adNew').value.trim(); if(!t) return; adsList().unshift({id:'a'+Date.now(), t, on:true}); await persist('✅ انضاف الإعلان وراح يطلع للمشتركين'); };
+    m.querySelectorAll('#adRows [data-i]').forEach(row=>{
+      const i=Number(row.dataset.i);
+      row.querySelector('.adTog').onclick = async()=>{ adsList()[i].on=!adsList()[i].on; await persist(adsList()[i].on?'✅ انشغّل':'⏸ انوقف'); };
+      row.querySelector('.adDel').onclick = async()=>{ if(!confirm('حذف هذا الإعلان؟')) return; adsList().splice(i,1); await persist('✅ انحذف'); };
+      row.querySelector('.adEdit').onclick = ()=>{
+        row.querySelector('.adTxt').outerHTML = '<textarea class="adTa" rows="3" style="width:100%; box-sizing:border-box; padding:8px; border:1.5px solid #ccc; border-radius:8px; font-family:inherit; font-size:15px;">'+escapeHtml(adsList()[i].t)+'</textarea>';
+        const bt=row.querySelector('.adEdit'); bt.textContent='💾 حفظ';
+        bt.onclick = async()=>{ const t=row.querySelector('.adTa').value.trim(); if(!t){ alert('الإعلان فاضي'); return; } adsList()[i].t=t; await persist('✅ انحفظ التعديل وراح يتغير عند المشتركين'); };
+      };
+    });
+  };
+  draw();
+  m.style.display='block';
 });
 
 // ---------- تقييمات وبلاغات المشتركين (من صفحاتهم) ----------
