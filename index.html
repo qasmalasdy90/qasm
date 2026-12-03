@@ -671,14 +671,14 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.58 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.59 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
     <div style="display:flex; gap:6px;">
-      <button class="add-btn" id="btnExport" style="flex:1; background:var(--teal-dark); font-size:12.5px; padding:9px 6px;">⬇️ تصدير نسخة</button>
+      <button class="add-btn" id="btnExport" style="flex:1; background:var(--teal-dark); font-size:12.5px; padding:9px 6px;">⬇️ تصدير نسخة (HTML)</button>
       <button class="add-btn" id="btnImport" style="flex:1; background:var(--teal-dark); font-size:12.5px; padding:9px 6px;">⬆️ استيراد نسخة</button>
-      <input type="file" id="importFile" accept="application/json,.json" style="display:none;">
+      <input type="file" id="importFile" accept=".html,.htm,.json,text/html,application/json" style="display:none;">
     </div>
     <button class="add-btn" id="btnDeleteOld" style="background:#b3413e; font-size:12.5px; padding:9px 6px;">🗑️ حذف المشتركين القدامى (منتهي أكثر من شهر)</button>
     <button class="add-btn" id="btnProfits" style="background:#1e8a5f; font-size:13px; padding:10px 6px;">💰 الأرباح والديون</button>
@@ -1528,12 +1528,18 @@ async function syncFromRemote(){
     console.error('تعذر جلب التحديث التلقائي من subscribers.json', err);
   }
 }
-// Downloads the current data as a .json backup file. Used by the manual "تصدير نسخة" button.
+// نسخة احتياطية كملف HTML: تفتحه بالمتصفح تشوف المشتركين بجدول، ونفس الملف ترفعه بزر "استيراد نسخة" يرجّع كل البيانات
+function buildBackupHtml(){
+  const data = JSON.stringify(slimState(state)).replace(/</g,'\\u003c');
+  const rows = (state.subscribers||[]).map((s,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(s.name||'')}</td><td dir="ltr">${escapeHtml(s.nameEn||'')}</td><td dir="ltr">${escapeHtml(s.phone||'')}</td><td>${escapeHtml(s.subType||'')}</td><td>${escapeHtml(fmtDate(s.expiryDate)||'')}</td><td>${fmtMoney(remainingDebtOf(s))}</td></tr>`).join('');
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نسخة احتياطية — قاسم الاسدي للانترنت</title><style>body{font-family:Tahoma,Arial,sans-serif;margin:12px;background:#f6f6f6}h2{margin:6px 0}table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th,td{border:1px solid #ddd;padding:5px 6px;text-align:right}th{background:#e8f1ef}.n{color:#666;font-size:12px}</style></head><body><h2>💾 نسخة احتياطية — قاسم الاسدي للانترنت</h2><div class="n">التاريخ: ${fmtDateTime(todayISO(), new Date().toTimeString().slice(0,5))} — عدد المشتركين: ${(state.subscribers||[]).length}<br>لاسترجاع البيانات: افتح لوحة الإدارة واضغط ⬆️ استيراد نسخة واختر هذا الملف.</div><table><thead><tr><th>#</th><th>الاسم</th><th>اليوزر</th><th>الهاتف</th><th>النوع</th><th>الانتهاء</th><th>الدين</th></tr></thead><tbody>${rows}</tbody></table><script type="application/json" id="qasmBackupData">${data}<\/script></body></html>`;
+}
+// Downloads the current data as a backup file. Used by the manual "تصدير نسخة" button.
 function downloadBackupFile(filename){
-  const json = JSON.stringify(slimState(state), null, 2);
+  const json = buildBackupHtml();
   let downloadWorked = false;
   try{
-    const blob = new Blob([json], {type:'application/json'});
+    const blob = new Blob([json], {type:'text/html;charset=utf-8'});
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -1566,7 +1572,7 @@ function openBackupTextModal(json, filename, downloadWorked){
         <textarea id="bkText" readonly style="width:100%; height:160px; font-size:11px; direction:ltr; text-align:left; padding:8px; border-radius:8px; border:1px solid var(--line); box-sizing:border-box;">${escapeHtml(json)}</textarea>
         <div class="modal-actions">
           <button class="tbtn primary" id="bk_copy">📋 نسخ النص</button>
-          <a class="tbtn" id="bk_download" href="${'data:application/json;charset=utf-8,'+encodeURIComponent(json)}" download="${filename}" style="text-align:center; text-decoration:none;">⬇️ تنزيل مرة ثانية</a>
+          <a class="tbtn" id="bk_download" href="${'data:text/html;charset=utf-8,'+encodeURIComponent(json)}" download="${filename}" style="text-align:center; text-decoration:none;">⬇️ تنزيل مرة ثانية</a>
           <button class="tbtn" id="bk_close">إغلاق</button>
         </div>
       </div>
@@ -3177,7 +3183,7 @@ const _btnSaveAll = document.getElementById('btnSaveAll'); if(_btnSaveAll) _btnS
 // this HTML file to another phone arrives with an empty subscriber list. These two buttons
 // let the user carry the data itself as a separate .json file alongside the app file.
 document.getElementById('btnExport').addEventListener('click', ()=>{
-  downloadBackupFile(`نسخة-المشتركين-${todayISO()}.json`);
+  downloadBackupFile(`نسخة-المشتركين-${todayISO()}.html`);
   showSavedToast(`⬇️ صُدِّرت نسخة تحتوي ${state.subscribers.length} مشترك — أرسلها مع الملف للجهاز الثاني`);
 });
 
@@ -3190,12 +3196,16 @@ document.getElementById('importFile').addEventListener('change', async (e)=>{
   if(!file) return;
   try{
     const text = await file.text();
-    const imported = JSON.parse(text);
+    let imported;
+    if(/id="qasmBackupData"/.test(text)){
+      const m = text.match(/<script type="application\/json" id="qasmBackupData">([\s\S]*?)<\/script>/);
+      imported = JSON.parse(m[1]);
+    } else imported = JSON.parse(text);
     if(!imported || !Array.isArray(imported.subscribers)){
       alert('⚠️ هذا الملف لا يحتوي بيانات مشتركين صالحة.');
       return;
     }
-    const replace = confirm(`سيتم استيراد ${imported.subscribers.length} مشترك من الملف.\n\nاضغط "موافق" للاستبدال الكامل لكل البيانات الحالية بهذه النسخة،\nأو "إلغاء" لدمجها مع المشتركين الحاليين بدون حذف أي أحد.`);
+    const replace = confirm(`سيتم استيراد ${imported.subscribers.length} مشترك من الملف${imported.savedAt?' (نسخة '+fmtDate(localISO(new Date(Number(imported.savedAt))))+')':''}.\n\n⚠️ الاستبدال يرجّع المشتركين لحالة النسخة، وأي تجديد بعدها يضيع.\n\nاضغط "موافق" للاستبدال الكامل لكل البيانات الحالية بهذه النسخة،\nأو "إلغاء" لدمجها مع المشتركين الحاليين بدون حذف أي أحد.`);
     if(replace){
       state = imported;
     } else {
