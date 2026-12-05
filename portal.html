@@ -311,7 +311,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 52 ✅ — تعديل 2026-12-05</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 53 ✅ — تعديل 2026-12-05</div>
 </div>
 
 
@@ -733,13 +733,26 @@ function chatStartLive(){
   _chatTimer=setInterval(()=>{ const sh=document.getElementById('chatSheet'); if(sh && sh.style.display!=='none') chatLoad(true); else chatStopLive(); }, 1000);
 }
 function chatStopLive(){ if(_chatTimer){ clearInterval(_chatTimer); _chatTimer=null; } }
-let _issSig=null, _issTimer=null, _issHasRows=false, _issBusy=false;
+let _issSig=null, _issTimer=null, _issHasRows=false, _issBusy=false, _issRows=[];
+function _issIsClosed(){ try{ return sessionStorage.getItem('issClosed')==='1'; }catch(e){ return !!window._issClosedMem; } }
+function _issSetClosed(v){ window._issClosedMem=v; try{ sessionStorage.setItem('issClosed', v?'1':'0'); }catch(e){} }
 function _issRender(rows){
   const box=document.getElementById('fbMine'); if(!box) return;
-  _issHasRows = !!(rows&&rows.length);
+  if(rows) _issRows=rows;
+  _issHasRows = !!(_issRows&&_issRows.length);
   if(!_issHasRows){ box.innerHTML=''; return; }
-  box.innerHTML='<div style="background:#fff; border:1.5px solid #eeb0b0; border-radius:14px; padding:12px 14px; margin:0 0 12px;"><div style="font-weight:800; color:#a93226; margin-bottom:6px;">📋 بلاغاتي</div>'+rows.map((x,i)=>'<div style="border-top:'+(i?'1px solid #f0e4e4':'none')+'; padding:8px 0;"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><span style="font-size:12px; color:#889;">'+_esc(_fmtD(String(x.created_at).slice(0,10)))+'</span>'+_stBadge(x.status)+'</div><div style="font-size:14px; margin-top:4px; white-space:pre-wrap;">'+_esc(x.body)+'</div>'+(x.note?'<div style="font-size:13px; color:#0d6e7f; margin-top:4px;">💬 '+_esc(x.note)+'</div>':'')+_thrHtml(x)+'<div style="display:flex; gap:6px; margin-top:6px;"><textarea id="issTa'+x.id+'" rows="2" placeholder="اكتب ردك..." style="flex:1; min-width:0; box-sizing:border-box; padding:8px; border:1.5px solid #ddd; border-radius:10px; font-family:inherit;"></textarea><button type="button" data-issr="'+x.id+'" style="background:#a93226; color:#fff; border:none; border-radius:10px; padding:0 14px; font-weight:800; cursor:pointer;">إرسال</button></div></div>').join('')+'</div>';
+  const closed=_issIsClosed();
+  const head='<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><div style="font-weight:800; color:#a93226;">📋 بلاغاتي ('+_issRows.length+')</div><button type="button" id="issToggle" style="border:1.5px solid #eeb0b0; background:#fff; color:#a93226; border-radius:10px; padding:6px 12px; font-family:inherit; font-weight:800; cursor:pointer;">'+(closed?'▼ فتح':'▲ إغلاق')+'</button></div>';
+  if(closed){ box.innerHTML='<div style="background:#fff; border:1.5px solid #eeb0b0; border-radius:14px; padding:10px 14px; margin:0 0 12px;">'+head+'</div>'; }
+  else {
+    box.innerHTML='<div style="background:#fff; border:1.5px solid #eeb0b0; border-radius:14px; padding:12px 14px; margin:0 0 12px;">'+head+'<div style="margin-top:6px;">'+_issRows.map((x,i)=>'<div style="border-top:'+(i?'1px solid #f0e4e4':'none')+'; padding:8px 0;"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><span style="font-size:12px; color:#889;">'+_esc(_fmtD(String(x.created_at).slice(0,10)))+'</span>'+_stBadge(x.status)+'</div><div style="font-size:14px; margin-top:4px; white-space:pre-wrap;">'+_esc(x.body)+'</div>'+(x.note?'<div style="font-size:13px; color:#0d6e7f; margin-top:4px;">💬 '+_esc(x.note)+'</div>':'')+_thrHtml(x)+'<div style="display:flex; gap:6px; margin-top:6px;"><textarea id="issTa'+x.id+'" rows="2" placeholder="اكتب ردك..." style="flex:1; min-width:0; box-sizing:border-box; padding:8px; border:1.5px solid #ddd; border-radius:10px; font-family:inherit;"></textarea><button type="button" data-issr="'+x.id+'" style="background:#a93226; color:#fff; border:none; border-radius:10px; padding:0 14px; font-weight:800; cursor:pointer;">إرسال</button></div></div>').join('')+'</div></div>';
+  }
   box.onclick=async(e)=>{
+    if(e.target.closest('#issToggle')){
+      if(_issIsClosed()){ _issSetClosed(false); loadMyIssues(); }
+      else { _issSetClosed(true); _issRender(); }
+      return;
+    }
     const b=e.target.closest('[data-issr]'); if(!b) return;
     const id=b.dataset.issr, ta=document.getElementById('issTa'+id), t=((ta&&ta.value)||'').trim();
     if(!t){ if(ta) ta.focus(); return; }
@@ -759,7 +772,7 @@ async function loadMyIssues(){
   if(!_issTimer) _issTimer=setInterval(issPoll,1000);
 }
 async function issPoll(){
-  if(!_issHasRows || !_cur || _issBusy) return;
+  if(!_issHasRows || !_cur || _issBusy || _issIsClosed()) return;
   const ae=document.activeElement;
   if(ae && ae.tagName==='TEXTAREA' && ae.value.trim()) return;
   _issBusy=true;
