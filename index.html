@@ -675,7 +675,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.75 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.76 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -4432,6 +4432,21 @@ document.getElementById('btnPortalAd').addEventListener('click', ()=>{
 
 // ---------- تقييمات وبلاغات المشتركين (من صفحاتهم) ----------
 let _fbRows = [];
+const _fbOpenChats = new Set();
+function fbThreadHtml(r){
+  const ms = Array.isArray(r.thread) ? r.thread : [];
+  const open = _fbOpenChats.has(String(r.id));
+  const bub = m => {
+    const own = m.who === 'owner';
+    const at = String(m.at||'').slice(0,16).replace('T',' ');
+    return `<div style="display:flex; justify-content:${own?'flex-end':'flex-start'};"><div style="max-width:85%; padding:7px 10px; border-radius:12px; background:${own?'#e8f1fb':'#f3f3f3'}; white-space:pre-wrap; line-height:1.6;"><div style="font-size:11.5px; font-weight:800; color:${own?'#1662ad':'#667'};">${own?'🛠 أنت':'👤 المشترك'}</div>${escapeHtml(m.body||'')}<div style="font-size:10.5px; color:#889;">${escapeHtml(at)}</div></div></div>`;
+  };
+  return `<div id="fbchat-${r.id}" style="display:${open?'block':'none'}; margin-top:8px; border-top:1px dashed #ddd; padding-top:8px;">
+    <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;">${ms.map(bub).join('') || '<div class="hint" style="margin:0;">ما اكو رسائل بعد بهالمحادثة</div>'}</div>
+    <textarea id="fbta-${r.id}" rows="2" placeholder="اكتب ردك..." style="width:100%; box-sizing:border-box; padding:8px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"></textarea>
+    <button type="button" class="tbtn" data-fbsend="${r.id}" style="margin-top:6px;">📤 إرسال الرد</button>
+  </div>`;
+}
 async function fbFetch(){
   if(!sb || !cloudUser) return null;
   try{ const { data, error } = await sb.rpc('qasm_feedback_list', { p_pass: cloudUser.pass }); if(error) return null; _fbRows = data||[]; return _fbRows; }catch(e){ return null; }
@@ -4484,13 +4499,14 @@ async function openFeedback(kind){
       <div style="margin:4px 0; font-weight:700;">${head} <span style="color:#667; font-weight:600; font-size:12.5px;">— ${stTxt[r.status]||r.status}</span></div>
       ${r.body ? `<div style="white-space:pre-wrap; line-height:1.7; margin-bottom:4px;">${escapeHtml(r.body)}</div>` : ''}
       ${r.note ? `<div style="color:#0d6e7f; font-size:13px;">💬 ردك: ${escapeHtml(r.note)}</div>` : ''}
+      ${r.kind!=='rating' ? fbThreadHtml(r) : ''}
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
         ${sub && sub.phone ? `<a class="tbtn" style="text-decoration:none;" href="tel:${escapeHtml(sub.phone)}">📞 اتصال</a><a class="tbtn" style="text-decoration:none;" target="_blank" href="https://wa.me/${toWhatsAppNumber(sub.phone)}">💬 واتساب</a>` : '<span class="hint" style="margin:0;">ما عنده رقم</span>'}
         <button type="button" class="tbtn" data-fb="${r.id}" data-st="working">⏳ قيد المتابعة</button>
         <button type="button" class="tbtn" data-fb="${r.id}" data-st="done">✅ تم الحل</button>
         ${r.kind==='rating' ? (r.rating>=2 ? `<button type="button" class="tbtn" data-fbq="${r.id}" data-txt="شكراً لك على تقييمك الكريم 🌹">🌹 رد: شكراً</button>` : `<button type="button" class="tbtn" data-fbq="${r.id}" data-txt="نأسف لهذا 🙏 ممكن تكتب لنا شنو السبب حتى نصلحه؟ أو اتصل بصاحب البرج.">❓ رد: ما هو السبب؟</button>`) : ''}
         ${r.kind==='rating' ? `<button type="button" class="tbtn" data-fbpub="${r.id}" data-p="${r.public?0:1}" style="${r.public?'background:#e1f4e8;':''}">${r.public?'🙈 إخفاء من المشتركين':'👁 انشره للمشتركين'}</button>` : ''}
-        <button type="button" class="tbtn" data-fbnote="${r.id}">💬 اكتب رد له</button>
+        ${r.kind!=='rating' ? `<button type="button" class="tbtn" data-fbchat="${r.id}">💬 المحادثة (${(r.thread||[]).length})</button>` : `<button type="button" class="tbtn" data-fbnote="${r.id}">💬 اكتب رد له</button>`}
         <button type="button" class="tbtn danger" data-fbdel="${r.id}">🗑 حذف</button>
       </div></div>`;
   }).join('');
@@ -4511,6 +4527,20 @@ async function openFeedback(kind){
   list.querySelectorAll('[data-fb]').forEach(b=> b.onclick = async()=>{
     try{ await sb.rpc('qasm_feedback_set', { p_pass: cloudUser.pass, p_id: Number(b.dataset.fb), p_status: b.dataset.st, p_note: null }); }catch(e){}
     openFeedback(kind);
+  });
+  list.querySelectorAll('[data-fbchat]').forEach(b=> b.onclick = ()=>{
+    const id = b.dataset.fbchat, box = list.querySelector('#fbchat-'+id); if(!box) return;
+    const show = box.style.display === 'none';
+    box.style.display = show ? 'block' : 'none';
+    if(show) _fbOpenChats.add(id); else _fbOpenChats.delete(id);
+  });
+  list.querySelectorAll('[data-fbsend]').forEach(b=> b.onclick = async()=>{
+    const id = b.dataset.fbsend; const ta = list.querySelector('#fbta-'+id); const t = ((ta&&ta.value)||'').trim();
+    if(!t){ if(ta) ta.focus(); return; }
+    b.disabled = true;
+    try{ const { data, error } = await sb.rpc('qasm_thread_owner_add', { p_pass: cloudUser.pass, p_id: Number(id), p_body: t }); if(error) throw error; if(data===false) throw new Error('rejected'); }
+    catch(e){ alert('ما كدرت أرسل الرد. تأكد إنك شغّلت ملف supabase-thread.sql بـ Supabase.'); b.disabled = false; return; }
+    _fbOpenChats.add(id); openFeedback(kind);
   });
   list.querySelectorAll('[data-fbq]').forEach(b=> b.onclick = async()=>{
     try{ await sb.rpc('qasm_feedback_set', { p_pass: cloudUser.pass, p_id: Number(b.dataset.fbq), p_status: 'done', p_note: b.dataset.txt }); showSavedToast('✅ انرسل الرد وراح يطلع بصفحته',2500); }catch(e){}

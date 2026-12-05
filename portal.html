@@ -311,7 +311,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 47 ✅ — تعديل 2026-12-03 06:00</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 48 ✅ — تعديل 2026-12-05</div>
 </div>
 
 
@@ -690,12 +690,25 @@ document.addEventListener('click', async e=>{
 // ---------- تقييم الخدمة + بلاغات المشاكل ----------
 async function rpcP(fn,args){ const r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':KEY_,'Content-Type':'application/json'},body:JSON.stringify(args)}); if(!r.ok) throw new Error('http '+r.status); return r.json(); }
 function _stBadge(s){ return s==='done' ? '<span style="background:#e1f4e8; color:#1e7a45; border-radius:8px; padding:2px 8px; font-size:12px; font-weight:800;">✅ تم الحل</span>' : s==='working' ? '<span style="background:#fff3cd; color:#8a6500; border-radius:8px; padding:2px 8px; font-size:12px; font-weight:800;">⏳ قيد المتابعة</span>' : '<span style="background:#e8f1fb; color:#1662ad; border-radius:8px; padding:2px 8px; font-size:12px; font-weight:800;">📨 انرسلت</span>'; }
+function _thrHtml(x){
+  const ms=Array.isArray(x.thread)?x.thread:[];
+  return ms.map(m=>{ const own=m.who==='owner'; return '<div style="display:flex; justify-content:'+(own?'flex-start':'flex-end')+'; margin:4px 0;"><div style="max-width:85%; padding:7px 10px; border-radius:12px; background:'+(own?'#e8f1fb':'#f3f3f3')+'; white-space:pre-wrap; font-size:14px; line-height:1.6;"><div style="font-size:11.5px; font-weight:800; color:'+(own?'#1662ad':'#667')+';">'+(own?'🛠 صاحب البرج':'👤 أنت')+'</div>'+_esc(m.body)+'</div></div>'; }).join('');
+}
 async function loadMyIssues(){
   const box=document.getElementById('fbMine'); if(!box||!_cur) return;
   try{
     let rows=await rpcP('qasm_feedback_mine',{p_name:_cur.name,p_nameen:_cur.user}); rows=(rows||[]).filter(x=>x.status!=='done');
     if(!rows||!rows.length){ box.innerHTML=''; return; }
-    box.innerHTML='<div style="background:#fff; border:1.5px solid #eeb0b0; border-radius:14px; padding:12px 14px; margin:0 0 12px;"><div style="font-weight:800; color:#a93226; margin-bottom:6px;">📋 بلاغاتي</div>'+rows.map((x,i)=>'<div style="border-top:'+(i?'1px solid #f0e4e4':'none')+'; padding:8px 0;"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><span style="font-size:12px; color:#889;">'+_esc(_fmtD(String(x.created_at).slice(0,10)))+'</span>'+_stBadge(x.status)+'</div><div style="font-size:14px; margin-top:4px; white-space:pre-wrap;">'+_esc(x.body)+'</div>'+(x.note?'<div style="font-size:13px; color:#0d6e7f; margin-top:4px;">💬 '+_esc(x.note)+'</div>':'')+'</div>').join('')+'</div>';
+    box.innerHTML='<div style="background:#fff; border:1.5px solid #eeb0b0; border-radius:14px; padding:12px 14px; margin:0 0 12px;"><div style="font-weight:800; color:#a93226; margin-bottom:6px;">📋 بلاغاتي</div>'+rows.map((x,i)=>'<div style="border-top:'+(i?'1px solid #f0e4e4':'none')+'; padding:8px 0;"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><span style="font-size:12px; color:#889;">'+_esc(_fmtD(String(x.created_at).slice(0,10)))+'</span>'+_stBadge(x.status)+'</div><div style="font-size:14px; margin-top:4px; white-space:pre-wrap;">'+_esc(x.body)+'</div>'+(x.note?'<div style="font-size:13px; color:#0d6e7f; margin-top:4px;">💬 '+_esc(x.note)+'</div>':'')+_thrHtml(x)+'<div style="display:flex; gap:6px; margin-top:6px;"><textarea id="issTa'+x.id+'" rows="2" placeholder="اكتب ردك..." style="flex:1; min-width:0; box-sizing:border-box; padding:8px; border:1.5px solid #ddd; border-radius:10px; font-family:inherit;"></textarea><button type="button" data-issr="'+x.id+'" style="background:#a93226; color:#fff; border:none; border-radius:10px; padding:0 14px; font-weight:800; cursor:pointer;">إرسال</button></div></div>').join('')+'</div>';
+    box.onclick=async(e)=>{
+      const b=e.target.closest('[data-issr]'); if(!b) return;
+      const id=b.dataset.issr, ta=document.getElementById('issTa'+id), t=((ta&&ta.value)||'').trim();
+      if(!t){ if(ta) ta.focus(); return; }
+      b.disabled=true; b.textContent='...';
+      try{ const ok=await rpcP('qasm_thread_sub_add',{p_name:_cur.name,p_nameen:_cur.user,p_id:Number(id),p_body:t}); if(!ok) alert('أرسلت أكثر من اللازم، انتظر شوية.'); }
+      catch(err){ alert('ما كدرنا نرسل الرد هسه، جرّب بعدين.'); }
+      loadMyIssues();
+    };
   }catch(e){ box.innerHTML=''; }
 }
 
