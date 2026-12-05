@@ -671,13 +671,14 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.61 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.64 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
     <div style="display:flex; gap:6px;">
       <button class="add-btn" id="btnExport" style="flex:1; background:var(--teal-dark); font-size:12.5px; padding:9px 6px;">⬇️ تصدير نسخة (HTML)</button>
       <button class="add-btn" id="btnImport" style="flex:1; background:var(--teal-dark); font-size:12.5px; padding:9px 6px;">⬆️ استيراد نسخة</button>
+      <button class="add-btn" id="btnImportNames" style="flex:1; background:#2f6f8f; font-size:12.5px; padding:9px 6px;">📇 استيراد الأرقام والأسماء فقط</button>
       <input type="file" id="importFile" accept=".html,.htm,.json,text/html,application/json" style="display:none;">
     </div>
     <button class="add-btn" id="btnDeleteOld" style="background:#b3413e; font-size:12.5px; padding:9px 6px;">🗑️ حذف المشتركين القدامى (منتهي أكثر من شهر)</button>
@@ -741,6 +742,7 @@ async function cloudLogout(){
         <button type="button" id="btnSectorsCloseTop" style="width:100%; padding:9px; border:none; border-radius:8px; background:#888; color:#fff; font-family:Tajawal,sans-serif; font-weight:700; margin-bottom:10px; cursor:pointer;">✖ إغلاق</button>
         <h3 style="margin:0 0 6px; color:#5b3fa8;">📡 السكاتر والأبراج</h3>
         <div style="font-size:12.5px; line-height:1.9; color:#8a5a00; background:#fff8e8; border:1px solid #f0d9a8; border-radius:8px; padding:8px 10px; margin:0 0 10px;">⚠️ شغّل برنامج الـVPN مال الشركة أول، بعدين اضغط "فتح" على السكتر.</div>
+        <input id="secSearch" type="text" placeholder="🔎 ابحث باسم المشترك أو الـ IP أو السكتر..." style="width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid #ccc; border-radius:8px; font-family:Tajawal,sans-serif; margin-bottom:10px;">
         <div id="sectorsContent"></div>
         <div style="border-top:1px solid #eee; margin-top:12px; padding-top:10px;">
           <div style="font-weight:700; color:#5b3fa8; margin-bottom:6px;">➕ إضافة سكتر</div>
@@ -3190,6 +3192,11 @@ document.getElementById('btnExport').addEventListener('click', ()=>{
 document.getElementById('btnImport').addEventListener('click', ()=>{
   document.getElementById('importFile').click();
 });
+let importNamesOnly = false;
+document.getElementById('btnImportNames').addEventListener('click', ()=>{
+  importNamesOnly = true;
+  document.getElementById('importFile').click();
+});
 document.getElementById('importFile').addEventListener('change', async (e)=>{
   const file = e.target.files[0];
   e.target.value = ''; // allow re-selecting the same file later
@@ -3201,6 +3208,24 @@ document.getElementById('importFile').addEventListener('change', async (e)=>{
       const m = text.match(/<script type="application\/json" id="qasmBackupData">([\s\S]*?)<\/script>/);
       imported = JSON.parse(m[1]);
     } else imported = JSON.parse(text);
+    if(importNamesOnly){
+      importNamesOnly = false;
+      if(!imported || !Array.isArray(imported.subscribers)){ alert('⚠️ هذا الملف ما فيه مشتركين.'); return; }
+      let nUpd=0, nPh=0, nNm=0, nMiss=0;
+      for(const src of imported.subscribers){
+        const key = String(src.nameEn||'').trim();
+        const dst = (state.subscribers||[]).find(x => String(x.nameEn||'').trim() === key);
+        if(!dst){ nMiss++; continue; }
+        const ph = String(src.phone||'').trim();
+        const nm = String(src.name||'').trim();
+        if(ph && ph !== String(dst.phone||'')){ dst.phone = ph; nPh++; nUpd++; }
+        if(nm && nm !== String(dst.name||'')){ dst.name = nm; nNm++; nUpd++; }
+      }
+      await saveState();
+      render();
+      alert(`✅ تم استيراد الأرقام والأسماء فقط\n\nأرقام انحدثت: ${nPh}\nأسماء انحدثت: ${nNm}\nمشتركين ما لقيناهم بالبرنامج: ${nMiss}\n\nالديون والتسديدات والاشتراكات ما انلمست.`);
+      return;
+    }
     if(!imported || !Array.isArray(imported.subscribers)){
       alert('⚠️ هذا الملف لا يحتوي بيانات مشتركين صالحة.');
       return;
@@ -3633,24 +3658,46 @@ function renderSectors(){
   const towers = ensureTowers();
   const box = document.getElementById('sectorsContent');
   document.getElementById('sec_towers_list').innerHTML = towers.map(t=>`<option value="${escapeHtml(t.name)}">`).join('');
-  if(!towers.length){ box.innerHTML = '<div style="color:#888; text-align:center; padding:10px;">ماكو أبراج بعد — ضيف سكتر من تحت</div>'; return; }
+  if(!towers.length){ box.innerHTML = '<div style="color:#888; text-align:center; padding:10px;">ماكو أبراج بعد — ضيف سكتر من تحت</div>'; applySecSearch(); return; }
+  const subsCount = {};
+  (state.subscribers||[]).forEach(s=>{ const k=String(s.sector||'').trim(); if(k) subsCount[k]=(subsCount[k]||0)+1; });
+  const esc = escapeHtml;
+  const btnSt = 'background:#fff; border:1px solid #bbb; padding:6px 9px; border-radius:8px; cursor:pointer;';
   box.innerHTML = towers.map(t=>`
     <details data-tw="1" style="border:1px solid #ddd3f3; border-radius:10px; margin-bottom:10px; overflow:hidden;">
       <summary style="background:#f1ecfb; padding:8px 12px; font-weight:800; color:#5b3fa8; display:flex; justify-content:space-between; align-items:center; cursor:pointer; list-style:none;">
-        <span>▾ 🗼 ${escapeHtml(t.name)} <span style="font-weight:400; font-size:12px; color:#777;">(${t.sectors.length} سكتر)</span></span>
-        <button type="button" class="sec-del-tower" data-t="${t.id}" style="background:none; border:none; color:#b3413e; font-size:12px; cursor:pointer;">🗑️ حذف البرج</button>
+        <span>▾ 🗼 ${esc(t.name)} <span style="font-weight:400; font-size:12px; color:#777;">(${t.sectors.length} سكتر)</span></span>
+        <span style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="sec-ren-tower" data-t="${t.id}" style="background:none; border:none; color:#5b3fa8; font-size:12px; cursor:pointer;">✏️ تعديل</button>
+          <button type="button" class="sec-del-tower" data-t="${t.id}" style="background:none; border:none; color:#b3413e; font-size:12px; cursor:pointer;">🗑️ حذف البرج</button>
+        </span>
       </summary>
-      ${t.sectors.map(sc=>`
-        <div style="display:flex; align-items:center; gap:6px; padding:8px 12px; border-top:1px solid #eee;">
-          <div style="flex:1; min-width:0;">
-            <div style="font-weight:700; direction:ltr; text-align:right;">${escapeHtml(sc.name)}</div>
-            <div style="font-size:12.5px; color:#555; direction:ltr; text-align:right;">${escapeHtml(sc.ip)}</div>
+      ${t.sectors.map(sc=>{
+        const on = sc.status !== 'off';
+        const cnt = subsCount[String(sc.name||'').trim()] || 0;
+        return `<div data-q="${esc((sc.name+' '+sc.ip).toLowerCase())}" style="padding:8px 12px; border-top:1px solid #eee;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:700; direction:ltr; text-align:right;">${on?'🟢':'🔴'} ${esc(sc.name)} <span style="font-size:11.5px; color:${on?'#1e8a5f':'#b3413e'};">${on?'شغال':'معطّل'}</span></div>
+              <div style="font-size:12.5px; color:#555; direction:ltr; text-align:right;">${esc(sc.ip)} · 👥 ${cnt} مشترك</div>
+              ${sc.note?`<div style="font-size:12px; color:#8a5a00;">📝 ${esc(sc.note)}</div>`:''}
+            </div>
+            <a href="${esc(sectorUrl(sc.ip))}" target="_blank" rel="noopener" style="background:#5b3fa8; color:#fff; text-decoration:none; padding:8px 12px; border-radius:8px; font-weight:700; font-size:13px;">🌐 فتح</a>
+            <button type="button" class="sec-copy" data-ip="${esc(sc.ip)}" style="background:#eee; border:none; padding:8px 10px; border-radius:8px; cursor:pointer;">📋</button>
+            <button type="button" class="sec-status" data-t="${t.id}" data-s="${sc.id}" title="شغال / معطّل" style="${btnSt}">${on?'🔴':'🟢'}</button>
+            <button type="button" class="sec-note" data-t="${t.id}" data-s="${sc.id}" title="ملاحظة" style="${btnSt}">📝</button>
+            <button type="button" class="sec-del" data-t="${t.id}" data-s="${sc.id}" style="background:#fdecea; color:#b3413e; border:none; padding:8px 10px; border-radius:8px; cursor:pointer;">🗑️</button>
           </div>
-          <a href="${escapeHtml(sectorUrl(sc.ip))}" target="_blank" rel="noopener" style="background:#5b3fa8; color:#fff; text-decoration:none; padding:8px 14px; border-radius:8px; font-weight:700; font-size:13px;">🌐 فتح</a>
-          <button type="button" class="sec-copy" data-ip="${escapeHtml(sc.ip)}" style="background:#eee; border:none; padding:8px 10px; border-radius:8px; cursor:pointer;">📋</button>
-          <button type="button" class="sec-del" data-t="${t.id}" data-s="${sc.id}" style="background:#fdecea; color:#b3413e; border:none; padding:8px 10px; border-radius:8px; cursor:pointer;">🗑️</button>
-        </div>`).join('') || '<div style="padding:8px 12px; color:#888; font-size:12.5px;">ماكو سكاتر</div>'}
+        </div>`;}).join('') || '<div style="padding:8px 12px; color:#888; font-size:12.5px;">ماكو سكاتر</div>'}
     </details>`).join('');
+  const locHtml = s => {
+    const l = String(s.loc||'').trim(); if(!l) return '';
+    return /^https?:\/\//i.test(l)
+      ? `<div style="font-size:12px;"><a href="${esc(l)}" target="_blank" rel="noopener" style="color:#1d5fa8;">📍 الموقع (الخريطة)</a></div>`
+      : `<div style="font-size:12px; color:#1d5fa8;">📍 ${esc(l)}</div>`;
+  };
+  const noteHtml = s => s.note ? `<div style="font-size:12px; color:#8a5a00;">📝 ${esc(s.note)}</div>` : '';
+  const secHtml = s => s.sector ? ` · ${esc(s.sector)}` : '';
   // آيبيات المشتركين: الرقم اللي بالاسم الإنگليزي (s71@vzggx2) = آخر رقم بالآيبي
   // الفايبر والأرقام المكررة الصغيرة (1-4 = باسورد ضوئي) ما ياخذون آيبي
   towers.forEach((t, ti)=>{
@@ -3663,44 +3710,100 @@ function renderSectors(){
       let ap = m[2].toLowerCase(); if(/g+3$/.test(ap)) ap='vzgg3';
       if(ap !== tag) return;
       if(['s136@vzggx2','admin@vzggx2'].includes(String(s.nameEn||'').toLowerCase())) return;
-      if(isFiber(s)){ fib.push(s.name); return; }
+      if(isFiber(s)){ fib.push({ id:s.id, name:s.name, sector:s.sector, loc:s.loc, note:s.note }); return; }
       const key = String(s.nameEn||'').toLowerCase();
       if(IP_SKIP.includes(key)) return;
       const n = IP_FIX[key] || Number(m[1]); if(n < 5 || n > 254) return;
-      list.push({ n, name:s.name, ip: base+'.'+n });
+      list.push({ n, id:s.id, name:s.name, ip: s.ipOverride || (base+'.'+n), sector:s.sector, loc:s.loc, note:s.note });
     });
     list.sort((a,b)=>a.n-b.n);
     const html = `<details style="border:1px solid #cfe6dc; border-radius:10px; margin:-4px 0 10px; overflow:hidden;">
-      <summary style="background:#eaf7f0; padding:8px 12px; font-weight:800; color:#1e7a45; cursor:pointer;">📶 آيبيات المشتركين — ${escapeHtml(t.name)} (${list.length})</summary>
-      ${list.map(x=>`<div style="display:flex; align-items:center; gap:6px; padding:6px 12px; border-top:1px solid #eee;">
-        <div style="flex:1; min-width:0;"><div style="font-weight:700;">${escapeHtml(x.name)}</div>
-        <div style="font-size:12.5px; color:#555; direction:ltr; text-align:right;">${x.ip}</div></div>
-        <a href="http://${x.ip}" target="_blank" rel="noopener" style="background:#1e8a5f; color:#fff; text-decoration:none; padding:7px 12px; border-radius:8px; font-weight:700; font-size:12.5px;">🌐 فتح</a>
+      <summary style="background:#eaf7f0; padding:8px 12px; font-weight:800; color:#1e7a45; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:6px;"><span>📶 ${esc(t.wlTitle || ('آيبيات المشتركين سكاتر – '+t.name))} (${list.length})</span><button type="button" class="list-ren" data-t="${t.id}" data-k="wlTitle" style="background:none; border:none; color:#1e7a45; font-size:12px; cursor:pointer;">✏️ تعديل</button></summary>
+      ${list.map(x=>`<div data-q="${esc((x.name+' '+x.ip).toLowerCase())}" style="display:flex; align-items:flex-start; gap:6px; padding:6px 12px; border-top:1px solid #eee;">
+        <div style="flex:1; min-width:0;"><div style="font-weight:700;">${esc(x.name)}</div>
+        <div style="font-size:12.5px; color:#555; direction:ltr; text-align:right;">${x.ip}${secHtml(x)}</div>${locHtml(x)}${noteHtml(x)}</div>
+        <a href="http://${x.ip}" target="_blank" rel="noopener" style="background:#1e8a5f; color:#fff; text-decoration:none; padding:7px 10px; border-radius:8px; font-weight:700; font-size:12.5px;">🌐 فتح</a>
         <button type="button" class="sec-copy" data-ip="${x.ip}" style="background:#eee; border:none; padding:7px 10px; border-radius:8px; cursor:pointer;">📋</button>
+        <button type="button" class="sub-edit" data-sid="${x.id}" data-ip="${esc(x.ip)}" style="${btnSt}">✏️</button>
+        <button type="button" class="sub-move" data-sid="${x.id}" data-to="fiber" title="نقل للضوئي" style="background:#fff8e8; border:1px solid #f0d9a8; padding:6px 9px; border-radius:8px; cursor:pointer;">🔆</button>
       </div>`).join('') || '<div style="padding:8px 12px; color:#888;">ماكو مشتركين</div>'}
     </details>
     <details style="border:1px solid #f0d9a8; border-radius:10px; margin:-4px 0 10px; overflow:hidden;">
-      <summary style="background:#fff8e8; padding:8px 12px; font-weight:800; color:#8a5a00; cursor:pointer;">🔆 مشتركين ضوئي — ${escapeHtml(t.name)} (${fib.length})</summary>
-      ${fib.sort((a,b)=>a.localeCompare(b,'ar')).map(n=>`<div style="padding:6px 12px; border-top:1px solid #eee; font-weight:700;">${escapeHtml(n)} <span style="font-size:11.5px; color:#8a5a00;">— ضوئي</span></div>`).join('') || '<div style="padding:8px 12px; color:#888;">ماكو</div>'}
+      <summary style="background:#fff8e8; padding:8px 12px; font-weight:800; color:#8a5a00; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:6px;"><span>🔆 ${esc(t.fbTitle || ('مشتركين ضوئي — '+t.name))} (${fib.length})</span><button type="button" class="list-ren" data-t="${t.id}" data-k="fbTitle" style="background:none; border:none; color:#8a5a00; font-size:12px; cursor:pointer;">✏️ تعديل</button></summary>
+      ${fib.sort((a,b)=>a.name.localeCompare(b.name,'ar')).map(n=>`<div data-q="${esc(n.name.toLowerCase())}" style="display:flex; align-items:flex-start; gap:6px; padding:6px 12px; border-top:1px solid #eee;">
+        <div style="flex:1; min-width:0; font-weight:700;">${esc(n.name)} <span style="font-size:11.5px; color:#8a5a00;">— ضوئي</span>${secHtml(n)}${locHtml(n)}${noteHtml(n)}</div>
+        <button type="button" class="sub-edit" data-sid="${n.id}" style="${btnSt}">✏️</button>
+        <button type="button" class="sub-move" data-sid="${n.id}" data-to="wireless" title="نقل للوايرلس" style="background:#eaf7f0; border:1px solid #cfe6dc; padding:6px 9px; border-radius:8px; cursor:pointer;">📶</button>
+      </div>`).join('') || '<div style="padding:8px 12px; color:#888;">ماكو</div>'}
     </details>`;
     const blocks = box.children; if(blocks[ti*2] || blocks[ti]) (box.querySelectorAll(':scope > [data-tw]')[ti]).insertAdjacentHTML('afterend', html);
   });
   box.querySelectorAll('.sec-copy').forEach(b=>b.addEventListener('click', async ()=>{
     try{ await navigator.clipboard.writeText(b.dataset.ip); showSavedToast('✅ انتسخ الآيبي'); }catch(e){ prompt('انسخ الآيبي:', b.dataset.ip); }
   }));
+  const findSc = (b)=>{ const t = state.towers.find(x=>x.id===b.dataset.t); if(!t) return [null,null]; return [t, t.sectors.find(x=>x.id===b.dataset.s)]; };
   box.querySelectorAll('.sec-del').forEach(b=>b.addEventListener('click', ()=>{
-    const t = state.towers.find(x=>x.id===b.dataset.t); if(!t) return;
-    const sc = t.sectors.find(x=>x.id===b.dataset.s); if(!sc) return;
+    const [t, sc] = findSc(b); if(!sc) return;
     if(!confirm('تحذف السكتر ' + sc.name + '؟')) return;
     t.sectors = t.sectors.filter(x=>x.id!==sc.id); saveState(); renderSectors();
+  }));
+  box.querySelectorAll('.sec-status').forEach(b=>b.addEventListener('click', ()=>{
+    const [, sc] = findSc(b); if(!sc) return;
+    sc.status = sc.status === 'off' ? 'on' : 'off'; saveState(); renderSectors();
+  }));
+  box.querySelectorAll('.sec-note').forEach(b=>b.addEventListener('click', ()=>{
+    const [, sc] = findSc(b); if(!sc) return;
+    const v = prompt('ملاحظة على السكتر ' + sc.name + ' (اتركها فارغة للمسح):', sc.note || ''); if(v===null) return;
+    sc.note = v.trim() || undefined; saveState(); renderSectors(); showSavedToast('✅ انحفظت الملاحظة');
+  }));
+  box.querySelectorAll('.list-ren').forEach(b=>b.addEventListener('click', (ev)=>{ ev.preventDefault(); ev.stopPropagation();
+    const t = state.towers.find(x=>x.id===b.dataset.t); if(!t) return;
+    const cur = b.dataset.k==='wlTitle' ? (t.wlTitle || ('آيبيات المشتركين سكاتر – '+t.name)) : (t.fbTitle || ('مشتركين ضوئي — '+t.name));
+    const v = prompt('اسم القائمة الجديد (اتركه فارغ يرجع للاسم الأصلي):', cur); if(v===null) return;
+    t[b.dataset.k] = v.trim() || undefined; saveState(); renderSectors(); showSavedToast('✅ انحفظ اسم القائمة');
+  }));
+  box.querySelectorAll('.sec-ren-tower').forEach(b=>b.addEventListener('click', (ev)=>{ ev.preventDefault(); ev.stopPropagation();
+    const t = state.towers.find(x=>x.id===b.dataset.t); if(!t) return;
+    const nn = prompt('اسم البرج الجديد:', t.name); if(nn===null || !nn.trim()) return;
+    t.name = nn.trim(); saveState(); renderSectors(); showSavedToast('✅ انعدّل اسم البرج');
   }));
   box.querySelectorAll('.sec-del-tower').forEach(b=>b.addEventListener('click', (ev)=>{ ev.preventDefault(); ev.stopPropagation();
     const t = state.towers.find(x=>x.id===b.dataset.t); if(!t) return;
     if(!confirm('تحذف ' + t.name + ' وكل السكاتر اللي بي؟')) return;
     state.towers = state.towers.filter(x=>x.id!==t.id); saveState(); renderSectors();
   }));
+  box.querySelectorAll('.sub-edit').forEach(b=>b.addEventListener('click', ()=>{
+    const s = (state.subscribers||[]).find(x=>String(x.id)===b.dataset.sid); if(!s) return;
+    const nn = prompt('اسم المشترك:', s.name||''); if(nn===null) return;
+    if(nn.trim()) s.name = nn.trim();
+    if(b.dataset.ip){
+      const ip = prompt('الآيبي (اتركه فارغ لو تريد يرجع للتلقائي):', s.ipOverride || b.dataset.ip);
+      if(ip !== null) s.ipOverride = ip.trim() || undefined;
+    }
+    const sc = prompt('السكتر (اسم السكتر، اتركه فارغ لو ما تعرفه):', s.sector || '');
+    if(sc !== null) s.sector = sc.trim() || undefined;
+    const lc = prompt('الموقع (وصف أو رابط خريطة، اتركه فارغ للمسح):', s.loc || '');
+    if(lc !== null) s.loc = lc.trim() || undefined;
+    const nt = prompt('ملاحظة (اتركها فارغة للمسح):', s.note || '');
+    if(nt !== null) s.note = nt.trim() || undefined;
+    saveState(); renderSectors(); showSavedToast('✅ انحفظ التعديل');
+  }));
+  box.querySelectorAll('.sub-move').forEach(b=>b.addEventListener('click', ()=>{
+    const s = (state.subscribers||[]).find(x=>String(x.id)===b.dataset.sid); if(!s) return;
+    s.lineType = b.dataset.to === 'fiber' ? 'EarthLink Fiber' : 'EarthLink Wireless';
+    saveState(); renderSectors(); showSavedToast(b.dataset.to === 'fiber' ? '🔆 اننقل للضوئي' : '📶 اننقل للوايرلس');
+  }));
+  applySecSearch();
+}
+function applySecSearch(){
+  const inp = document.getElementById('secSearch'); const q = inp ? inp.value.trim().toLowerCase() : '';
+  document.querySelectorAll('#sectorsContent [data-q]').forEach(el=>{
+    el.style.display = (!q || (el.dataset.q||'').includes(q)) ? '' : 'none';
+  });
+  document.querySelectorAll('#sectorsContent details[data-tw], #sectorsContent details').forEach(d=>{ if(q) d.open = true; });
 }
 document.getElementById('btnProfitsCloseTop').addEventListener('click', ()=> document.getElementById('profitsModal').style.display = 'none');
+document.getElementById('secSearch').addEventListener('input', applySecSearch);
 document.getElementById('btnSectorsCloseTop').addEventListener('click', ()=> document.getElementById('sectorsModal').style.display = 'none');
 document.getElementById('btnSectors').addEventListener('click', ()=>{
   renderSectors();
