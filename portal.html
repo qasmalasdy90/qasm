@@ -311,7 +311,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 51 ✅ — تعديل 2026-12-05</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 52 ✅ — تعديل 2026-12-05</div>
 </div>
 
 
@@ -733,22 +733,42 @@ function chatStartLive(){
   _chatTimer=setInterval(()=>{ const sh=document.getElementById('chatSheet'); if(sh && sh.style.display!=='none') chatLoad(true); else chatStopLive(); }, 1000);
 }
 function chatStopLive(){ if(_chatTimer){ clearInterval(_chatTimer); _chatTimer=null; } }
+let _issSig=null, _issTimer=null, _issHasRows=false, _issBusy=false;
+function _issRender(rows){
+  const box=document.getElementById('fbMine'); if(!box) return;
+  _issHasRows = !!(rows&&rows.length);
+  if(!_issHasRows){ box.innerHTML=''; return; }
+  box.innerHTML='<div style="background:#fff; border:1.5px solid #eeb0b0; border-radius:14px; padding:12px 14px; margin:0 0 12px;"><div style="font-weight:800; color:#a93226; margin-bottom:6px;">📋 بلاغاتي</div>'+rows.map((x,i)=>'<div style="border-top:'+(i?'1px solid #f0e4e4':'none')+'; padding:8px 0;"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><span style="font-size:12px; color:#889;">'+_esc(_fmtD(String(x.created_at).slice(0,10)))+'</span>'+_stBadge(x.status)+'</div><div style="font-size:14px; margin-top:4px; white-space:pre-wrap;">'+_esc(x.body)+'</div>'+(x.note?'<div style="font-size:13px; color:#0d6e7f; margin-top:4px;">💬 '+_esc(x.note)+'</div>':'')+_thrHtml(x)+'<div style="display:flex; gap:6px; margin-top:6px;"><textarea id="issTa'+x.id+'" rows="2" placeholder="اكتب ردك..." style="flex:1; min-width:0; box-sizing:border-box; padding:8px; border:1.5px solid #ddd; border-radius:10px; font-family:inherit;"></textarea><button type="button" data-issr="'+x.id+'" style="background:#a93226; color:#fff; border:none; border-radius:10px; padding:0 14px; font-weight:800; cursor:pointer;">إرسال</button></div></div>').join('')+'</div>';
+  box.onclick=async(e)=>{
+    const b=e.target.closest('[data-issr]'); if(!b) return;
+    const id=b.dataset.issr, ta=document.getElementById('issTa'+id), t=((ta&&ta.value)||'').trim();
+    if(!t){ if(ta) ta.focus(); return; }
+    b.disabled=true; b.textContent='...';
+    try{ const ok=await rpcP('qasm_thread_sub_add',{p_name:_cur.name,p_nameen:_cur.user,p_id:Number(id),p_body:t}); if(!ok) alert('أرسلت أكثر من اللازم، انتظر شوية.'); }
+    catch(err){ alert('ما كدرنا نرسل الرد هسه، جرّب بعدين.'); }
+    _issSig=null; loadMyIssues();
+  };
+}
 async function loadMyIssues(){
   const box=document.getElementById('fbMine'); if(!box||!_cur) return;
   try{
-    let rows=await rpcP('qasm_feedback_mine',{p_name:_cur.name,p_nameen:_cur.user}); rows=(rows||[]).filter(x=>x.status!=='done');
-    if(!rows||!rows.length){ box.innerHTML=''; return; }
-    box.innerHTML='<div style="background:#fff; border:1.5px solid #eeb0b0; border-radius:14px; padding:12px 14px; margin:0 0 12px;"><div style="font-weight:800; color:#a93226; margin-bottom:6px;">📋 بلاغاتي</div>'+rows.map((x,i)=>'<div style="border-top:'+(i?'1px solid #f0e4e4':'none')+'; padding:8px 0;"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><span style="font-size:12px; color:#889;">'+_esc(_fmtD(String(x.created_at).slice(0,10)))+'</span>'+_stBadge(x.status)+'</div><div style="font-size:14px; margin-top:4px; white-space:pre-wrap;">'+_esc(x.body)+'</div>'+(x.note?'<div style="font-size:13px; color:#0d6e7f; margin-top:4px;">💬 '+_esc(x.note)+'</div>':'')+_thrHtml(x)+'<div style="display:flex; gap:6px; margin-top:6px;"><textarea id="issTa'+x.id+'" rows="2" placeholder="اكتب ردك..." style="flex:1; min-width:0; box-sizing:border-box; padding:8px; border:1.5px solid #ddd; border-radius:10px; font-family:inherit;"></textarea><button type="button" data-issr="'+x.id+'" style="background:#a93226; color:#fff; border:none; border-radius:10px; padding:0 14px; font-weight:800; cursor:pointer;">إرسال</button></div></div>').join('')+'</div>';
-    box.onclick=async(e)=>{
-      const b=e.target.closest('[data-issr]'); if(!b) return;
-      const id=b.dataset.issr, ta=document.getElementById('issTa'+id), t=((ta&&ta.value)||'').trim();
-      if(!t){ if(ta) ta.focus(); return; }
-      b.disabled=true; b.textContent='...';
-      try{ const ok=await rpcP('qasm_thread_sub_add',{p_name:_cur.name,p_nameen:_cur.user,p_id:Number(id),p_body:t}); if(!ok) alert('أرسلت أكثر من اللازم، انتظر شوية.'); }
-      catch(err){ alert('ما كدرنا نرسل الرد هسه، جرّب بعدين.'); }
-      loadMyIssues();
-    };
-  }catch(e){ box.innerHTML=''; }
+    const rows=((await rpcP('qasm_feedback_mine',{p_name:_cur.name,p_nameen:_cur.user}))||[]).filter(x=>x.status!=='done');
+    _issSig=JSON.stringify(rows.map(x=>[x.id,x.status,(x.thread||[]).length,x.note||'']));
+    _issRender(rows);
+  }catch(e){ box.innerHTML=''; _issHasRows=false; }
+  if(!_issTimer) _issTimer=setInterval(issPoll,1000);
+}
+async function issPoll(){
+  if(!_issHasRows || !_cur || _issBusy) return;
+  const ae=document.activeElement;
+  if(ae && ae.tagName==='TEXTAREA' && ae.value.trim()) return;
+  _issBusy=true;
+  try{
+    const rows=((await rpcP('qasm_feedback_mine',{p_name:_cur.name,p_nameen:_cur.user}))||[]).filter(x=>x.status!=='done');
+    const sig=JSON.stringify(rows.map(x=>[x.id,x.status,(x.thread||[]).length,x.note||'']));
+    if(sig!==_issSig){ _issSig=sig; _issRender(rows); }
+  }catch(e){}
+  _issBusy=false;
 }
 
 let _refCode=null;

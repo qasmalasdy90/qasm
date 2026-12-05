@@ -675,7 +675,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.81 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.82 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -4469,6 +4469,7 @@ async function fbCheckOnStart(){
 function fbFindSub(r){ return (state.subscribers||[]).find(s=> String(s.nameEn||'').trim().toLowerCase() === r.sub_key); }
 async function openFeedback(kind){
   kind = kind==='rating' ? 'rating' : 'issue';
+  window._fbKind = kind;
   let m = document.getElementById('fbModal');
   if(!m){
     m = document.createElement('div'); m.id='fbModal';
@@ -4683,6 +4684,22 @@ document.getElementById('btnChats').addEventListener('click', ()=>openChats());
 // عداد الرسائل الجديدة يتحدث كل دقيقة حتى لو النافذة مسكّرة
 setInterval(()=>{ if(cloudUser) chatFetchList().then(()=> chatUpdateBadge()); }, 60000);
 document.getElementById('btnFeedback').addEventListener('click', ()=>openFeedback('issue'));
+// بلاغات المشتركين تتحدث لحالها كل ثانية وهي مفتوحة (بدون ما تمسح اللي تكتبه)
+setInterval(async()=>{
+  const m = document.getElementById('fbModal');
+  if(!m || m.style.display === 'none' || !cloudUser) return;
+  const ae = document.activeElement;
+  if(ae && ae.tagName === 'TEXTAREA' && ae.value.trim()) return;
+  if(window._fbBusy) return; window._fbBusy = true;
+  try{
+    const rows = await fbFetch();
+    if(rows){
+      const sig = JSON.stringify(rows.map(r=>[r.id, r.status, (r.thread||[]).length, r.note||'']));
+      if(sig !== window._fbSig){ window._fbSig = sig; openFeedback(window._fbKind || 'issue'); }
+    }
+  }catch(e){}
+  window._fbBusy = false;
+}, 1000);
 document.getElementById('btnRatings').addEventListener('click', ()=>openFeedback('rating'));
 
 // ---------- الإحالات: كل ضغطة من المشترك تاخذ رقم جديد (من السحابة) ----------
