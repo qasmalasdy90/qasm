@@ -594,6 +594,10 @@
     }
     *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   }
+#sectorsModal.sec-focus .sec-hide{ display:none !important; }
+.sec-chev{ display:inline-flex; align-items:center; justify-content:center; min-width:74px; padding:7px 10px; margin-inline-start:6px; background:#fff; color:#222; border:2px solid #777; border-radius:12px; font-size:15px; font-weight:800; line-height:1; flex-shrink:0; }
+.sec-chev::before{ content:'▼ فتح'; }
+details[open] > summary .sec-chev::before{ content:'▲ غلق'; }
 </style>
 </head>
 <body>
@@ -671,7 +675,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.67 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.75 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -739,11 +743,11 @@ async function cloudLogout(){
     <div id="sectorsModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:9999; padding:16px; overflow-y:auto;">
       <div style="background:#fff; border-radius:12px; padding:16px; max-width:560px; margin:20px auto;">
         <button type="button" id="btnSectorsCloseTop" style="width:100%; padding:9px; border:none; border-radius:8px; background:#888; color:#fff; font-family:Tajawal,sans-serif; font-weight:700; margin-bottom:10px; cursor:pointer;">✖ إغلاق</button>
-        <h3 style="margin:0 0 6px; color:#5b3fa8;">📡 السكاتر والأبراج</h3>
-        <div style="font-size:12.5px; line-height:1.9; color:#8a5a00; background:#fff8e8; border:1px solid #f0d9a8; border-radius:8px; padding:8px 10px; margin:0 0 10px;">⚠️ شغّل برنامج الـVPN مال الشركة أول، بعدين اضغط "فتح" على السكتر.</div>
-        <input id="secSearch" type="text" placeholder="🔎 ابحث باسم المشترك أو الـ IP أو السكتر..." style="width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid #ccc; border-radius:8px; font-family:Tajawal,sans-serif; margin-bottom:10px;">
+        <h3 class="sec-hide" style="margin:0 0 6px; color:#5b3fa8;">📡 السكاتر والأبراج</h3>
+        <div class="sec-hide" style="font-size:12.5px; line-height:1.9; color:#8a5a00; background:#fff8e8; border:1px solid #f0d9a8; border-radius:8px; padding:8px 10px; margin:0 0 10px;">⚠️ شغّل برنامج الـVPN مال الشركة أول، بعدين اضغط "فتح" على السكتر.</div>
+        <input id="secSearch" class="sec-hide" type="text" placeholder="🔎 ابحث باسم المشترك أو الـ IP أو السكتر..." style="width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid #ccc; border-radius:8px; font-family:Tajawal,sans-serif; margin-bottom:10px;">
         <div id="sectorsContent"></div>
-        <div style="border-top:1px solid #eee; margin-top:12px; padding-top:10px;">
+        <div class="sec-hide" style="border-top:1px solid #eee; margin-top:12px; padding-top:10px;">
           <div style="font-weight:700; color:#5b3fa8; margin-bottom:6px;">➕ إضافة سكتر</div>
           <input id="sec_tower" list="sec_towers_list" placeholder="اسم البرج (مثلاً: البرج الأول)" style="width:100%; padding:9px; border:1px solid #ccc; border-radius:8px; margin-bottom:6px; font-family:Tajawal,sans-serif; box-sizing:border-box;">
           <datalist id="sec_towers_list"></datalist>
@@ -751,7 +755,7 @@ async function cloudLogout(){
           <input id="sec_ip" placeholder="الآيبي (مثلاً: 10.29.199.5)" inputmode="decimal" style="width:100%; padding:9px; border:1px solid #ccc; border-radius:8px; margin-bottom:6px; direction:ltr; text-align:left; box-sizing:border-box;">
           <button class="add-btn" id="btnSectorAdd" style="width:100%; background:#5b3fa8; padding:10px;">💾 حفظ السكتر</button>
         </div>
-        <button class="add-btn" id="btnSectorsClose" style="width:100%; background:#888; padding:10px; margin-top:12px;">إغلاق</button>
+        <button class="add-btn sec-hide" id="btnSectorsClose" style="width:100%; background:#888; padding:10px; margin-top:12px;">إغلاق</button>
       </div>
     </div>
 
@@ -3653,8 +3657,14 @@ function sectorUrl(ip){
   ip = String(ip||'').trim();
   return /^https?:\/\//i.test(ip) ? ip : 'http://' + ip;
 }
+function secKeyOf(sm){ return (sm.textContent||'').replace(/\s+/g,' ').replace(/\(\d+\)/g,'').trim().slice(0,80); }
 function renderSectors(){
   const towers = ensureTowers();
+  // نحفظ مكان الصفحة قبل إعادة الرسم، حتى ما ترجع لفوق بعد أي تعديل
+  const _secModal = document.getElementById('sectorsModal');
+  const _scrollY = _secModal ? _secModal.scrollTop : 0;
+  const _winY = window.scrollY;
+  // نحفظ الخانات المفتوحة قبل إعادة الرسم حتى ما تسكر بعد أي تعديل
   const box = document.getElementById('sectorsContent');
   document.getElementById('sec_towers_list').innerHTML = towers.map(t=>`<option value="${escapeHtml(t.name)}">`).join('');
   if(!towers.length){ box.innerHTML = '<div style="color:#888; text-align:center; padding:10px;">ماكو أبراج بعد — ضيف سكتر من تحت</div>'; applySecSearch(); return; }
@@ -3662,6 +3672,11 @@ function renderSectors(){
   (state.subscribers||[]).forEach(s=>{ const k=String(s.sector||'').trim(); if(k) subsCount[k]=(subsCount[k]||0)+1; });
   const esc = escapeHtml;
   const btnSt = 'background:#fff; border:1px solid #bbb; padding:6px 9px; border-radius:8px; cursor:pointer;';
+  const allSecNames = [...new Set(towers.flatMap(t=>t.sectors.map(sc=>String(sc.name||'').trim())).filter(Boolean))];
+  const secSelect = (sid, cur) => {
+    const opts = allSecNames.slice(); if(cur && !opts.includes(cur)) opts.push(cur);
+    return `<select class="sub-sector" data-sid="${sid}" title="السكتر" style="max-width:120px; font-size:12px; padding:5px; border-radius:8px; border:1px solid #ccc; background:#fff;"><option value="">— بدون سكتر —</option>${opts.map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
+  };
   box.innerHTML = towers.map(t=>`
     <details data-tw="1" style="border:1px solid #ddd3f3; border-radius:10px; margin-bottom:10px; overflow:hidden;">
       <summary style="background:#f1ecfb; padding:8px 12px; font-weight:800; color:#5b3fa8; display:flex; justify-content:space-between; align-items:center; cursor:pointer; list-style:none;">
@@ -3670,7 +3685,7 @@ function renderSectors(){
           <button type="button" class="sec-ren-tower" data-t="${t.id}" style="background:none; border:none; color:#5b3fa8; font-size:12px; cursor:pointer;">✏️ تعديل</button>
           <button type="button" class="sec-del-tower" data-t="${t.id}" style="background:none; border:none; color:#b3413e; font-size:12px; cursor:pointer;">🗑️ حذف البرج</button>
         </span>
-      </summary>
+      <span class="sec-chev"></span></summary>
       ${t.sectors.map(sc=>{
         const on = sc.status !== 'off';
         const cnt = subsCount[String(sc.name||'').trim()] || 0;
@@ -3678,13 +3693,14 @@ function renderSectors(){
           <div style="display:flex; align-items:center; gap:6px;">
             <div style="flex:1; min-width:0;">
               <div style="font-weight:700; direction:ltr; text-align:right;">${on?'🟢':'🔴'} ${esc(sc.name)} <span style="font-size:11.5px; color:${on?'#1e8a5f':'#b3413e'};">${on?'شغال':'معطّل'}</span></div>
-              <div style="font-size:12.5px; color:#555; direction:ltr; text-align:right;">${esc(sc.ip)} · 👥 ${cnt} مشترك</div>
+              <div style="font-size:12.5px; color:#555; direction:ltr; text-align:right;">${esc(sc.ip)} · 👥 ${cnt}${sc.cap?' / '+sc.cap:''} مشترك</div>
               ${sc.note?`<div style="font-size:12px; color:#8a5a00;">📝 ${esc(sc.note)}</div>`:''}
             </div>
             <a href="${esc(sectorUrl(sc.ip))}" target="_blank" rel="noopener" style="background:#5b3fa8; color:#fff; text-decoration:none; padding:8px 12px; border-radius:8px; font-weight:700; font-size:13px;">🌐 فتح</a>
             <button type="button" class="sec-copy" data-ip="${esc(sc.ip)}" style="background:#eee; border:none; padding:8px 10px; border-radius:8px; cursor:pointer;">📋</button>
             <button type="button" class="sec-status" data-t="${t.id}" data-s="${sc.id}" title="شغال / معطّل" style="${btnSt}">${on?'🔴':'🟢'}</button>
             <button type="button" class="sec-note" data-t="${t.id}" data-s="${sc.id}" title="ملاحظة" style="${btnSt}">📝</button>
+            <button type="button" class="sec-cap" data-t="${t.id}" data-s="${sc.id}" title="عدد المشتركين اللي يگدر يحملهم السكتر" style="${btnSt}">👥</button>
             <button type="button" class="sec-del" data-t="${t.id}" data-s="${sc.id}" style="background:#fdecea; color:#b3413e; border:none; padding:8px 10px; border-radius:8px; cursor:pointer;">🗑️</button>
           </div>
         </div>`;}).join('') || '<div style="padding:8px 12px; color:#888; font-size:12.5px;">ماكو سكاتر</div>'}
@@ -3717,10 +3733,12 @@ function renderSectors(){
     });
     list.sort((a,b)=>a.n-b.n);
     const html = `<details style="border:1px solid #cfe6dc; border-radius:10px; margin:-4px 0 10px; overflow:hidden;">
-      <summary style="background:#eaf7f0; padding:8px 12px; font-weight:800; color:#1e7a45; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:6px;"><span>📶 ${esc(t.wlTitle || ('آيبيات المشتركين سكاتر – '+t.name))} (${list.length})</span><button type="button" class="list-ren" data-t="${t.id}" data-k="wlTitle" style="background:none; border:none; color:#1e7a45; font-size:12px; cursor:pointer;">✏️ تعديل</button></summary>
+      <summary style="background:#eaf7f0; padding:8px 12px; font-weight:800; color:#1e7a45; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:6px;"><span>📶 ${esc(t.wlTitle || ('آيبيات المشتركين سكاتر – '+t.name))} (${list.length})</span><button type="button" class="list-ren" data-t="${t.id}" data-k="wlTitle" style="background:none; border:none; color:#1e7a45; font-size:12px; cursor:pointer;">✏️ تعديل</button><span class="sec-chev"></span></summary>
+      <input type="text" class="sec-lsearch" placeholder="🔎 ابحث داخل هذه القائمة..." style="width:calc(100% - 24px); margin:8px 12px; box-sizing:border-box; padding:8px 10px; border:1px solid #ccc; border-radius:8px; font-family:Tajawal,sans-serif;">
       ${list.map(x=>`<div data-q="${esc((x.name+' '+x.ip).toLowerCase())}" style="display:flex; align-items:flex-start; gap:6px; padding:6px 12px; border-top:1px solid #eee;">
         <div style="flex:1; min-width:0;"><div style="font-weight:700;">${esc(x.name)}</div>
         <div style="font-size:12.5px; color:#555; direction:ltr; text-align:right;">${x.ip}${secHtml(x)}</div>${locHtml(x)}${noteHtml(x)}</div>
+        ${secSelect(x.id, String(x.sector||'').trim())}
         <a href="http://${x.ip}" target="_blank" rel="noopener" style="background:#1e8a5f; color:#fff; text-decoration:none; padding:7px 10px; border-radius:8px; font-weight:700; font-size:12.5px;">🌐 فتح</a>
         <button type="button" class="sec-copy" data-ip="${x.ip}" style="background:#eee; border:none; padding:7px 10px; border-radius:8px; cursor:pointer;">📋</button>
         <button type="button" class="sub-edit" data-sid="${x.id}" data-ip="${esc(x.ip)}" style="${btnSt}">✏️</button>
@@ -3728,9 +3746,11 @@ function renderSectors(){
       </div>`).join('') || '<div style="padding:8px 12px; color:#888;">ماكو مشتركين</div>'}
     </details>
     <details style="border:1px solid #f0d9a8; border-radius:10px; margin:-4px 0 10px; overflow:hidden;">
-      <summary style="background:#fff8e8; padding:8px 12px; font-weight:800; color:#8a5a00; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:6px;"><span>🔆 ${esc(t.fbTitle || ('مشتركين ضوئي — '+t.name))} (${fib.length})</span><button type="button" class="list-ren" data-t="${t.id}" data-k="fbTitle" style="background:none; border:none; color:#8a5a00; font-size:12px; cursor:pointer;">✏️ تعديل</button></summary>
+      <summary style="background:#fff8e8; padding:8px 12px; font-weight:800; color:#8a5a00; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:6px;"><span>🔆 ${esc(t.fbTitle || ('مشتركين ضوئي — '+t.name))} (${fib.length})</span><button type="button" class="list-ren" data-t="${t.id}" data-k="fbTitle" style="background:none; border:none; color:#8a5a00; font-size:12px; cursor:pointer;">✏️ تعديل</button><span class="sec-chev"></span></summary>
+      <input type="text" class="sec-lsearch" placeholder="🔎 ابحث داخل هذه القائمة..." style="width:calc(100% - 24px); margin:8px 12px; box-sizing:border-box; padding:8px 10px; border:1px solid #ccc; border-radius:8px; font-family:Tajawal,sans-serif;">
       ${fib.sort((a,b)=>a.name.localeCompare(b.name,'ar')).map(n=>`<div data-q="${esc(n.name.toLowerCase())}" style="display:flex; align-items:flex-start; gap:6px; padding:6px 12px; border-top:1px solid #eee;">
         <div style="flex:1; min-width:0; font-weight:700;">${esc(n.name)} <span style="font-size:11.5px; color:#8a5a00;">— ضوئي</span>${secHtml(n)}${locHtml(n)}${noteHtml(n)}</div>
+        ${secSelect(n.id, String(n.sector||'').trim())}
         <button type="button" class="sub-edit" data-sid="${n.id}" style="${btnSt}">✏️</button>
         <button type="button" class="sub-move" data-sid="${n.id}" data-to="wireless" title="نقل للوايرلس" style="background:#eaf7f0; border:1px solid #cfe6dc; padding:6px 9px; border-radius:8px; cursor:pointer;">📶</button>
       </div>`).join('') || '<div style="padding:8px 12px; color:#888;">ماكو</div>'}
@@ -3749,6 +3769,11 @@ function renderSectors(){
   box.querySelectorAll('.sec-status').forEach(b=>b.addEventListener('click', ()=>{
     const [, sc] = findSc(b); if(!sc) return;
     sc.status = sc.status === 'off' ? 'on' : 'off'; saveState(); renderSectors();
+  }));
+  box.querySelectorAll('.sec-cap').forEach(b=>b.addEventListener('click', ()=>{
+    const [, sc] = findSc(b); if(!sc) return;
+    const v = prompt('أكثر عدد مشتركين يگدر يحملهم السكتر ' + sc.name + ' (اتركها فارغة للمسح):', sc.cap || ''); if(v===null) return;
+    const n = parseInt(v,10); sc.cap = (v.trim() && n>0) ? n : undefined; saveState(); renderSectors(); showSavedToast('✅ انحفظت السعة');
   }));
   box.querySelectorAll('.sec-note').forEach(b=>b.addEventListener('click', ()=>{
     const [, sc] = findSc(b); if(!sc) return;
@@ -3787,12 +3812,28 @@ function renderSectors(){
     if(nt !== null) s.note = nt.trim() || undefined;
     saveState(); renderSectors(); showSavedToast('✅ انحفظ التعديل');
   }));
+  box.querySelectorAll('.sub-sector').forEach(sel=>sel.addEventListener('change', ()=>{
+    const s = (state.subscribers||[]).find(x=>String(x.id)===sel.dataset.sid); if(!s) return;
+    s.sector = sel.value.trim() || undefined; saveState(); renderSectors(); showSavedToast('✅ انحفظ السكتر');
+  }));
   box.querySelectorAll('.sub-move').forEach(b=>b.addEventListener('click', ()=>{
     const s = (state.subscribers||[]).find(x=>String(x.id)===b.dataset.sid); if(!s) return;
     s.lineType = b.dataset.to === 'fiber' ? 'EarthLink Fiber' : 'EarthLink Wireless';
     saveState(); renderSectors(); showSavedToast(b.dataset.to === 'fiber' ? '🔆 اننقل للضوئي' : '📶 اننقل للوايرلس');
   }));
+  // خانة وحدة مفتوحة بس: آخر خانة فتحتها، وتبقى مفتوحة بعد أي تعديل
+  box.querySelectorAll('details').forEach(d=>{ const sm=d.querySelector(':scope > summary'); d.open = !!(sm && window._secActive && secKeyOf(sm)===window._secActive); });
   applySecSearch();
+  applySecFocus();
+  if(_secModal) _secModal.scrollTop = _scrollY;
+  window.scrollTo(0, _winY);
+}
+function applySecFocus(){
+  const modal = document.getElementById('sectorsModal'); const box = document.getElementById('sectorsContent');
+  if(!modal || !box) return;
+  const openEl = box.querySelector(':scope > details[open]');
+  modal.classList.toggle('sec-focus', !!openEl);
+  box.querySelectorAll(':scope > details').forEach(d=> d.classList.toggle('sec-hide', !!openEl && d!==openEl));
 }
 function applySecSearch(){
   const inp = document.getElementById('secSearch'); const q = inp ? inp.value.trim().toLowerCase() : '';
@@ -3803,6 +3844,21 @@ function applySecSearch(){
 }
 document.getElementById('btnProfitsCloseTop').addEventListener('click', ()=> document.getElementById('profitsModal').style.display = 'none');
 document.getElementById('secSearch').addEventListener('input', applySecSearch);
+document.getElementById('sectorsContent').addEventListener('input', (ev)=>{
+  const i = ev.target; if(!i.classList || !i.classList.contains('sec-lsearch')) return;
+  const q = i.value.trim().toLowerCase(); const d = i.closest('details'); if(!d) return;
+  d.querySelectorAll(':scope > [data-q]').forEach(el=>{ el.style.display = (!q || (el.dataset.q||'').includes(q)) ? '' : 'none'; });
+});
+// لما تفتح خانة، تنسكر كل الثانيات، وتبقى هي مفتوحة
+document.getElementById('sectorsContent').addEventListener('toggle', (ev)=>{
+  const d = ev.target; if(!(d instanceof HTMLDetailsElement)) return;
+  if(d.open){
+    const sm = d.querySelector(':scope > summary'); if(!sm) return;
+    window._secActive = secKeyOf(sm);
+    document.querySelectorAll('#sectorsContent details').forEach(o=>{ if(o!==d && o.open) o.open = false; });
+  }
+  applySecFocus();
+}, true);
 document.getElementById('btnSectorsCloseTop').addEventListener('click', ()=> document.getElementById('sectorsModal').style.display = 'none');
 document.getElementById('btnSectors').addEventListener('click', ()=>{
   renderSectors();
