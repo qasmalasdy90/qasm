@@ -675,7 +675,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.76 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.77 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -694,6 +694,7 @@ async function cloudLogout(){
       <button class="add-btn" id="btnRatings" style="flex:1; background:#1e8a50; font-size:13px; padding:10px 6px;">⭐ التقييمات <span id="fbBadgeR" style="display:none; background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px; margin-right:4px;"></span></button>
       <button class="add-btn" id="btnFeedback" style="flex:1; background:#1662ad; font-size:13px; padding:10px 6px;">🛠 بلاغات المشتركين <span id="fbBadge" style="display:none; background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px; margin-right:4px;"></span></button>
     </div>
+    <button class="add-btn" id="btnChats" style="background:#7d3c98; font-size:13px; padding:10px 6px; margin-bottom:10px;">💬 محادثات المشتركين <span id="chatBadge" style="display:none; background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px; margin-right:4px;"></span></button>
     <button class="add-btn" id="btnRefs" style="background:#b8860b; font-size:13px; padding:10px 6px;">🎁 الإحالات والخصومات <span id="refBadge" style="display:none; background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px; margin-right:4px;"></span></button>
     <button class="add-btn" id="btnPortalAd" style="background:#c0392b; font-size:13px; padding:10px 6px;">📢 إعلان لكل المشتركين (يطلع بصفحاتهم)</button>
     <button class="add-btn" id="btnSectors" style="background:#5b3fa8; font-size:13px; padding:10px 6px;">📡 السكاتر والأبراج</button>
@@ -4459,9 +4460,10 @@ function fbUpdateBadge(){
   return ni+nr;
 }
 async function fbCheckOnStart(){
-  const rows = await fbFetch(); if(!rows) return;
-  const n = fbUpdateBadge();
-  if(n) showSavedToast('📬 عندك '+n+' بلاغ/تقييم جديد من المشتركين', 5000);
+  const rows = await fbFetch();
+  if(rows){ const n = fbUpdateBadge(); if(n) showSavedToast('📬 عندك '+n+' بلاغ/تقييم جديد من المشتركين', 5000); }
+  const c = await chatFetchList();
+  if(c){ const cn = chatUpdateBadge(); if(cn) showSavedToast('💬 عندك '+cn+' رسالة جديدة من المشتركين', 5000); }
 }
 function fbFindSub(r){ return (state.subscribers||[]).find(s=> String(s.nameEn||'').trim().toLowerCase() === r.sub_key); }
 async function openFeedback(kind){
@@ -4563,6 +4565,73 @@ async function openFeedback(kind){
     openFeedback(kind);
   });
 }
+let _chatRows = [];
+async function chatFetchList(){
+  if(!sb || !cloudUser) return null;
+  try{ const { data, error } = await sb.rpc('qasm_chat_owner_list', { p_pass: cloudUser.pass }); if(error) return null; _chatRows = data||[]; return _chatRows; }catch(e){ return null; }
+}
+function chatUpdateBadge(){
+  const n = _chatRows.reduce((a,r)=> a + (Number(r.unread)||0), 0);
+  const b = document.getElementById('chatBadge'); if(b){ b.style.display = n ? 'inline-block' : 'none'; b.textContent = n; }
+  return n;
+}
+function chatBubble(m){
+  const own = m.who === 'owner';
+  const at = String(m.at||'').slice(0,16).replace('T',' ');
+  return `<div style="display:flex; justify-content:${own?'flex-end':'flex-start'};"><div style="max-width:85%; padding:7px 10px; border-radius:12px; background:${own?'#e8f1fb':'#fff'}; border:1px solid ${own?'#9cc0ea':'#ddd'}; white-space:pre-wrap; line-height:1.6;"><div style="font-size:11.5px; font-weight:800; color:${own?'#1662ad':'#667'};">${own?'🛠 أنت':'👤 المشترك'}</div>${escapeHtml(m.body||'')}<div style="font-size:10.5px; color:#889;">${escapeHtml(at)}</div></div></div>`;
+}
+async function openChats(){
+  let m = document.getElementById('chatsModal');
+  if(!m){
+    m = document.createElement('div'); m.id = 'chatsModal';
+    m.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:9999; padding:14px; overflow-y:auto;';
+    m.innerHTML = '<div style="background:var(--paper,#fff); border-radius:14px; padding:14px; max-width:560px; margin:0 auto;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b id="chatsTitle" style="font-size:16px;">💬 محادثات المشتركين</b><button id="chatsClose" class="tbtn">✖ إغلاق</button></div><div id="chatsBody"></div></div>';
+    document.body.appendChild(m);
+    m.querySelector('#chatsClose').onclick = ()=> m.style.display = 'none';
+  }
+  m.style.display = 'block';
+  await chatShowList();
+}
+async function chatShowList(){
+  document.getElementById('chatsTitle').textContent = '💬 محادثات المشتركين';
+  const body = document.getElementById('chatsBody');
+  body.innerHTML = '<div class="hint">⏳ جاري التحميل...</div>';
+  const rows = await chatFetchList();
+  if(!rows){ body.innerHTML = '<div class="hint">ما كدرت أحمّل. تأكد إنك شغّلت ملف supabase-chat.sql بـ Supabase.</div>'; return; }
+  chatUpdateBadge();
+  if(!rows.length){ body.innerHTML = '<div class="hint">ما اكو محادثات لحد الآن. تبدي المحادثة لما المشترك يرسل رسالة من صفحته.</div>'; return; }
+  body.innerHTML = rows.map(r=> `<div data-ck="${escapeHtml(r.sub_key)}" style="border:1.5px solid ${r.unread?'#9cc0ea':'#ddd'}; border-radius:10px; padding:10px; margin-bottom:8px; background:#fff; cursor:pointer;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><b>${escapeHtml(r.name||'')} <span dir="ltr" style="color:#889; font-weight:500; font-size:12px;">${escapeHtml(r.name_en||'')}</span></b>${r.unread?`<span style="background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px;">${r.unread}</span>`:''}</div>
+    <div style="font-size:13px; color:#556; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.last_who==='owner'?'أنت: ':''}${escapeHtml(r.last_body||'')}</div>
+  </div>`).join('');
+  body.querySelectorAll('[data-ck]').forEach(el=> el.onclick = ()=> chatShowConv(el.dataset.ck));
+}
+async function chatShowConv(key){
+  const row = _chatRows.find(r=> r.sub_key===key) || {name:'', name_en:key};
+  document.getElementById('chatsTitle').textContent = '💬 ' + (row.name || key);
+  const body = document.getElementById('chatsBody');
+  body.innerHTML = '<button type="button" class="tbtn" id="chatBack" style="margin-bottom:8px;">⬅️ رجوع للمحادثات</button>'
+    + '<div id="chatConv" style="display:flex; flex-direction:column; gap:6px; max-height:55vh; overflow-y:auto; padding:6px; background:#f7f9fb; border-radius:10px;">⏳ جاري التحميل...</div>'
+    + '<textarea id="chatOwnerText" rows="2" placeholder="اكتب رسالتك للمشترك..." style="width:100%; box-sizing:border-box; margin-top:8px; padding:8px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"></textarea>'
+    + '<button type="button" class="tbtn" id="chatOwnerSend" style="margin-top:6px;">📤 إرسال</button>';
+  body.querySelector('#chatBack').onclick = ()=> chatShowList();
+  const conv = body.querySelector('#chatConv');
+  const load = async()=>{
+    const { data, error } = await sb.rpc('qasm_chat_owner_get', { p_pass: cloudUser.pass, p_key: key });
+    if(error){ conv.textContent = 'ما كدرت أحمّل المحادثة.'; return; }
+    conv.innerHTML = (data||[]).map(chatBubble).join('') || '<div class="hint" style="margin:0;">ما اكو رسائل بعد</div>';
+    conv.scrollTop = conv.scrollHeight;
+  };
+  await load();
+  chatFetchList().then(()=> chatUpdateBadge());
+  body.querySelector('#chatOwnerSend').onclick = async()=>{
+    const ta = body.querySelector('#chatOwnerText'); const t = (ta.value||'').trim(); if(!t){ ta.focus(); return; }
+    const { data, error } = await sb.rpc('qasm_chat_owner_send', { p_pass: cloudUser.pass, p_key: key, p_name: row.name||'', p_nameen: row.name_en||key, p_body: t });
+    if(error || data===false){ alert('ما كدرت أرسل. تأكد إنك شغّلت ملف supabase-chat.sql بـ Supabase.'); return; }
+    ta.value = ''; await load();
+  };
+}
+document.getElementById('btnChats').addEventListener('click', ()=>openChats());
 document.getElementById('btnFeedback').addEventListener('click', ()=>openFeedback('issue'));
 document.getElementById('btnRatings').addEventListener('click', ()=>openFeedback('rating'));
 
