@@ -675,7 +675,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.77 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.81 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -4446,6 +4446,7 @@ function fbThreadHtml(r){
     <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;">${ms.map(bub).join('') || '<div class="hint" style="margin:0;">ما اكو رسائل بعد بهالمحادثة</div>'}</div>
     <textarea id="fbta-${r.id}" rows="2" placeholder="اكتب ردك..." style="width:100%; box-sizing:border-box; padding:8px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"></textarea>
     <button type="button" class="tbtn" data-fbsend="${r.id}" style="margin-top:6px;">📤 إرسال الرد</button>
+    <button type="button" class="tbtn danger" data-fbtclr="${r.id}" style="margin-top:6px; margin-right:6px;">🧹 مسح الردود</button>
   </div>`;
 }
 async function fbFetch(){
@@ -4489,7 +4490,7 @@ async function openFeedback(kind){
   if(!shown.length){ list.innerHTML = '<div class="hint">'+(kind==='rating'?'ما اكو تقييمات لحد الآن.':'ما اكو بلاغات لحد الآن.')+'</div>'; return; }
   const faces = {3:'جيد جداً',2:'جيد',1:'رديء'};
   const stTxt = {new:'📨 جديد', working:'⏳ قيد المتابعة', done:'✅ تم الحل'};
-  const clearBar = '<div style="display:flex; justify-content:flex-end; margin-bottom:8px;"><button type="button" class="tbtn danger" id="fbClearAll">🗑 '+(kind==="rating"?'مسح كل التقييمات':'مسح البلاغات المحلولة')+'</button></div>';
+  const clearBar = '<div style="display:flex; justify-content:flex-end; margin-bottom:8px;"><button type="button" class="tbtn danger" id="fbClearAll">🗑 '+(kind==="rating"?'مسح كل التقييمات':'مسح البلاغات المحلولة')+'</button>'+(kind==='rating'?'':'<button type="button" class="tbtn danger" id="fbTClrAll" style="margin-right:6px;">🧹 مسح كل الردود</button>')+'</div>';
   list.innerHTML = clearBar + shown.map((r,i)=>{
     const pre = kind!=='rating' ? '' : ((i===0 || !!r.public!==!!shown[i-1].public) ? (r.public ? '<div id="fbPubSec" style="margin:12px 0 8px; padding:6px 10px; background:#e1f4e8; color:#1e7a45; border-radius:8px; font-weight:800;">👁 منشورة للمشتركين ('+nPub+')</div>' : '<div id="fbUnpubSec" style="margin:4px 0 8px; padding:6px 10px; background:#fff3cd; color:#8a6500; border-radius:8px; font-weight:800;">🆕 غير منشورة ('+nUnpub+')</div>') : '');
     const sub = fbFindSub(r);
@@ -4521,6 +4522,12 @@ async function openFeedback(kind){
       m.addEventListener('scroll',setLbl); m.appendChild(nb); setLbl();
     }
   }
+  const tca=list.querySelector('#fbTClrAll'); if(tca) tca.onclick = async()=>{
+    if(!confirm('تمسح كل ردود كل البلاغات نهائياً؟ البلاغات نفسها تبقى.')) return;
+    const { error } = await sb.rpc('qasm_thread_clear_all', { p_pass: cloudUser.pass });
+    if(error){ alert('ما كدرت أمسح. تأكد إنك شغّلت ملف supabase-thread-clear.sql بـ Supabase.'); return; }
+    openFeedback(kind);
+  };
   const ca=list.querySelector('#fbClearAll'); if(ca) ca.onclick = async()=>{
     if(!confirm(kind==='rating' ? 'مسح كل التقييمات نهائياً؟' : 'مسح كل البلاغات المحلولة نهائياً؟')) return;
     try{ const { error } = await sb.rpc('qasm_feedback_clear', { p_pass: cloudUser.pass, p_kind: kind }); if(error) throw error; showSavedToast('✅ انمسحت',2000); }catch(e){ alert('ما كدرت أمسح. تأكد إنك شغّلت ملف supabase-cleanup.sql بـ Supabase.'); return; }
@@ -4529,6 +4536,13 @@ async function openFeedback(kind){
   list.querySelectorAll('[data-fb]').forEach(b=> b.onclick = async()=>{
     try{ await sb.rpc('qasm_feedback_set', { p_pass: cloudUser.pass, p_id: Number(b.dataset.fb), p_status: b.dataset.st, p_note: null }); }catch(e){}
     openFeedback(kind);
+  });
+  list.querySelectorAll('[data-fbtclr]').forEach(b=> b.onclick = async()=>{
+    const id = b.dataset.fbtclr;
+    if(!confirm('تمسح ردود هذا البلاغ نهائياً؟ البلاغ نفسه يبقى.')) return;
+    const { error } = await sb.rpc('qasm_thread_clear', { p_pass: cloudUser.pass, p_id: Number(id) });
+    if(error){ alert('ما كدرت أمسح. تأكد إنك شغّلت ملف supabase-thread-clear.sql بـ Supabase.'); return; }
+    _fbOpenChats.add(id); openFeedback(kind);
   });
   list.querySelectorAll('[data-fbchat]').forEach(b=> b.onclick = ()=>{
     const id = b.dataset.fbchat, box = list.querySelector('#fbchat-'+id); if(!box) return;
@@ -4566,6 +4580,7 @@ async function openFeedback(kind){
   });
 }
 let _chatRows = [];
+let _chatLoad = null; // تحميل المحادثة المفتوحة (للتحديث التلقائي)
 async function chatFetchList(){
   if(!sb || !cloudUser) return null;
   try{ const { data, error } = await sb.rpc('qasm_chat_owner_list', { p_pass: cloudUser.pass }); if(error) return null; _chatRows = data||[]; return _chatRows; }catch(e){ return null; }
@@ -4590,7 +4605,23 @@ async function openChats(){
     m.querySelector('#chatsClose').onclick = ()=> m.style.display = 'none';
   }
   m.style.display = 'block';
+  _chatLoad = null;
   await chatShowList();
+  if(!window._chatPoll){
+    // يحدّث المحادثة كل ثانية لما النافذة مفتوحة، وقائمة المحادثات كل 5 ثواني
+    let tick = 0;
+    window._chatPoll = setInterval(async()=>{
+      tick++;
+      const mm = document.getElementById('chatsModal');
+      if(!mm || mm.style.display === 'none' || !cloudUser) return;
+      if(window._chatBusy) return; window._chatBusy = true;
+      try{
+        if(_chatLoad){ await _chatLoad(); if(tick % 5 === 0){ await chatFetchList(); chatUpdateBadge(); } }
+        else if(tick % 5 === 0){ await chatShowList(); }
+      }catch(e){}
+      window._chatBusy = false;
+    }, 1000);
+  }
 }
 async function chatShowList(){
   document.getElementById('chatsTitle').textContent = '💬 محادثات المشتركين';
@@ -4599,12 +4630,19 @@ async function chatShowList(){
   const rows = await chatFetchList();
   if(!rows){ body.innerHTML = '<div class="hint">ما كدرت أحمّل. تأكد إنك شغّلت ملف supabase-chat.sql بـ Supabase.</div>'; return; }
   chatUpdateBadge();
+  const clrAll = '<div style="display:flex; justify-content:flex-end; margin-bottom:8px;"><button type="button" class="tbtn danger" id="chatClearAll">🗑 مسح كل المحادثات</button></div>';
+  const bindClrAll = ()=>{ const b=body.querySelector('#chatClearAll'); if(b) b.onclick = async()=>{
+    if(!confirm('تمسح كل رسائل كل المشتركين نهائياً؟')) return;
+    const { error } = await sb.rpc('qasm_chat_owner_clear_all', { p_pass: cloudUser.pass });
+    if(error){ alert('ما كدرت أمسح. تأكد إنك شغّلت ملف supabase-chat-clear.sql.'); return; }
+    chatShowList(); }; };
   if(!rows.length){ body.innerHTML = '<div class="hint">ما اكو محادثات لحد الآن. تبدي المحادثة لما المشترك يرسل رسالة من صفحته.</div>'; return; }
-  body.innerHTML = rows.map(r=> `<div data-ck="${escapeHtml(r.sub_key)}" style="border:1.5px solid ${r.unread?'#9cc0ea':'#ddd'}; border-radius:10px; padding:10px; margin-bottom:8px; background:#fff; cursor:pointer;">
+  body.innerHTML = clrAll + rows.map(r=> `<div data-ck="${escapeHtml(r.sub_key)}" style="border:1.5px solid ${r.unread?'#9cc0ea':'#ddd'}; border-radius:10px; padding:10px; margin-bottom:8px; background:#fff; cursor:pointer;">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><b>${escapeHtml(r.name||'')} <span dir="ltr" style="color:#889; font-weight:500; font-size:12px;">${escapeHtml(r.name_en||'')}</span></b>${r.unread?`<span style="background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px;">${r.unread}</span>`:''}</div>
     <div style="font-size:13px; color:#556; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.last_who==='owner'?'أنت: ':''}${escapeHtml(r.last_body||'')}</div>
   </div>`).join('');
   body.querySelectorAll('[data-ck]').forEach(el=> el.onclick = ()=> chatShowConv(el.dataset.ck));
+  bindClrAll();
 }
 async function chatShowConv(key){
   const row = _chatRows.find(r=> r.sub_key===key) || {name:'', name_en:key};
@@ -4614,14 +4652,24 @@ async function chatShowConv(key){
     + '<div id="chatConv" style="display:flex; flex-direction:column; gap:6px; max-height:55vh; overflow-y:auto; padding:6px; background:#f7f9fb; border-radius:10px;">⏳ جاري التحميل...</div>'
     + '<textarea id="chatOwnerText" rows="2" placeholder="اكتب رسالتك للمشترك..." style="width:100%; box-sizing:border-box; margin-top:8px; padding:8px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"></textarea>'
     + '<button type="button" class="tbtn" id="chatOwnerSend" style="margin-top:6px;">📤 إرسال</button>';
-  body.querySelector('#chatBack').onclick = ()=> chatShowList();
+  body.querySelector('#chatBack').onclick = ()=>{ _chatLoad = null; chatShowList(); };
+  body.querySelector('#chatBack').insertAdjacentHTML('afterend', ' <button type="button" class="tbtn danger" id="chatClearOne" style="margin-bottom:8px;">🗑 مسح هذي المحادثة</button>');
+  body.querySelector('#chatClearOne').onclick = async()=>{
+    if(!confirm('تمسح كل رسائل هذي المحادثة نهائياً؟')) return;
+    const { error } = await sb.rpc('qasm_chat_owner_clear', { p_pass: cloudUser.pass, p_key: key });
+    if(error){ alert('ما كدرت أمسح. تأكد إنك شغّلت ملف supabase-chat-clear.sql.'); return; }
+    _chatLoad = null; chatShowList();
+  };
   const conv = body.querySelector('#chatConv');
   const load = async()=>{
     const { data, error } = await sb.rpc('qasm_chat_owner_get', { p_pass: cloudUser.pass, p_key: key });
     if(error){ conv.textContent = 'ما كدرت أحمّل المحادثة.'; return; }
+    const nearBottom = conv.scrollHeight - conv.scrollTop - conv.clientHeight < 80;
+    const first = !conv.dataset.ready; conv.dataset.ready = '1';
     conv.innerHTML = (data||[]).map(chatBubble).join('') || '<div class="hint" style="margin:0;">ما اكو رسائل بعد</div>';
-    conv.scrollTop = conv.scrollHeight;
+    if(first || nearBottom) conv.scrollTop = conv.scrollHeight;
   };
+  _chatLoad = load;
   await load();
   chatFetchList().then(()=> chatUpdateBadge());
   body.querySelector('#chatOwnerSend').onclick = async()=>{
@@ -4632,6 +4680,8 @@ async function chatShowConv(key){
   };
 }
 document.getElementById('btnChats').addEventListener('click', ()=>openChats());
+// عداد الرسائل الجديدة يتحدث كل دقيقة حتى لو النافذة مسكّرة
+setInterval(()=>{ if(cloudUser) chatFetchList().then(()=> chatUpdateBadge()); }, 60000);
 document.getElementById('btnFeedback').addEventListener('click', ()=>openFeedback('issue'));
 document.getElementById('btnRatings').addEventListener('click', ()=>openFeedback('rating'));
 
