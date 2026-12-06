@@ -675,7 +675,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.91 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.93 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -3671,7 +3671,8 @@ function renderSectors(){
   document.getElementById('sec_towers_list').innerHTML = towers.map(t=>`<option value="${escapeHtml(t.name)}">`).join('');
   if(!towers.length){ box.innerHTML = '<div style="color:#888; text-align:center; padding:10px;">ماكو أبراج بعد — ضيف سكتر من تحت</div>'; applySecSearch(); return; }
   const subsCount = {};
-  (state.subscribers||[]).forEach(s=>{ const k=String(s.sector||'').trim(); if(k) subsCount[k]=(subsCount[k]||0)+1; });
+  const subsNames = {};
+  (state.subscribers||[]).forEach(s=>{ const k=String(s.sector||'').trim(); if(k){ subsCount[k]=(subsCount[k]||0)+1; (subsNames[k]=subsNames[k]||[]).push(s.name||s.nameEn||''); } });
   const esc = escapeHtml;
   const btnSt = 'background:#fff; border:1px solid #bbb; padding:6px 9px; border-radius:8px; cursor:pointer;';
   const allSecNames = [...new Set(towers.flatMap(t=>t.sectors.map(sc=>String(sc.name||'').trim())).filter(Boolean))];
@@ -3694,8 +3695,9 @@ function renderSectors(){
         return `<div data-q="${esc((sc.name+' '+sc.ip).toLowerCase())}" style="padding:8px 12px; border-top:1px solid #eee;">
           <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
             <div style="flex:1 1 200px; min-width:0;">
-              <div style="font-weight:700; direction:ltr; text-align:right;">${on?'🟢':'🔴'} سكتر ${esc(sc.name)} <span style="font-size:11.5px; color:${on?'#1e8a5f':'#b3413e'};">${on?'شغال':'معطّل'}</span></div>
+              <div style="font-weight:700; direction:ltr; text-align:right;">${on?'🟢':'🔴'} ${/^(سكتر|h)/i.test(String(sc.name||'').trim()) ? esc(sc.name) : 'سكتر '+esc(sc.name)} <span style="font-size:11.5px; color:${on?'#1e8a5f':'#b3413e'};">${on?'شغال':'معطّل'}</span></div>
               <div style="font-size:12.5px; color:#555; direction:ltr; text-align:right;">${esc(sc.ip)} · 👥 ${cnt}${sc.cap?' / '+sc.cap:''} مشترك</div>
+        ${(subsNames[String(sc.name||'').trim()]||[]).length ? `<div style="font-size:12px; color:#556; margin-top:2px;">👤 ${(subsNames[String(sc.name||'').trim()]||[]).map(x=>esc(x)).join('، ')}</div>` : ''}
               ${sc.note?`<div style="font-size:12px; color:#8a5a00;">📝 ${esc(sc.note)}</div>`:''}
             </div>
             <a href="${esc(sectorUrl(sc.ip))}" target="_blank" rel="noopener" style="background:#5b3fa8; color:#fff; text-decoration:none; padding:8px 12px; border-radius:8px; font-weight:700; font-size:13px;">🌐 فتح</a>
@@ -3703,6 +3705,7 @@ function renderSectors(){
             <button type="button" class="sec-status" data-t="${t.id}" data-s="${sc.id}" title="شغال / معطّل" style="${btnSt}">${on?'🔴':'🟢'}</button>
             <button type="button" class="sec-note" data-t="${t.id}" data-s="${sc.id}" title="ملاحظة" style="${btnSt}">📝</button>
             <button type="button" class="sec-cap" data-t="${t.id}" data-s="${sc.id}" title="عدد المشتركين اللي يگدر يحملهم السكتر" style="${btnSt}">👥</button>
+            <button type="button" class="sec-ren" data-t="${t.id}" data-s="${sc.id}" title="تغيير اسم السكتر" style="${btnSt}">✏️ اسم</button>
             <button type="button" class="sec-del" data-t="${t.id}" data-s="${sc.id}" style="background:#fdecea; color:#b3413e; border:none; padding:8px 10px; border-radius:8px; cursor:pointer;">🗑️</button>
           </div>
         </div>`;}).join('') || '<div style="padding:8px 12px; color:#888; font-size:12.5px;">ماكو سكاتر</div>'}
@@ -3771,6 +3774,12 @@ function renderSectors(){
   box.querySelectorAll('.sec-status').forEach(b=>b.addEventListener('click', ()=>{
     const [, sc] = findSc(b); if(!sc) return;
     sc.status = sc.status === 'off' ? 'on' : 'off'; saveState(); renderSectors();
+  }));
+  box.querySelectorAll('.sec-ren').forEach(b=>b.addEventListener('click', ()=>{
+    const [, sc] = findSc(b); if(!sc) return;
+    const v = prompt('اسم السكتر الجديد (مثلاً: H13):', sc.name || ''); if(v===null) return;
+    if(!v.trim()) return;
+    sc.name = v.trim(); saveState(); renderSectors(); showSavedToast('✅ انحفظ الاسم');
   }));
   box.querySelectorAll('.sec-cap').forEach(b=>b.addEventListener('click', ()=>{
     const [, sc] = findSc(b); if(!sc) return;
