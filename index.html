@@ -675,7 +675,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.98 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.00 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -3680,8 +3680,11 @@ function renderSectors(){
   const esc = escapeHtml;
   const btnSt = 'background:#fff; border:1px solid #bbb; padding:6px 9px; border-radius:8px; cursor:pointer;';
   const allSecNames = [...new Set(towers.flatMap(t=>t.sectors.map(sc=>String(sc.name||'').trim())).filter(Boolean))];
-  const secSelect = (sid, cur) => {
-    const opts = allSecNames.slice(); if(cur && !opts.includes(cur)) opts.push(cur);
+  const secSelect = (sid, cur, secs) => {
+    const hnOf = nm => { const m=String(nm||'').trim().match(/(?:^|سكتر\s*)h\s*(\d+)$/i); return m ? Number(m[1]) : 1000; };
+    const base = (secs && secs.length) ? [...new Set(secs.map(sc=>String(sc.name||'').trim()).filter(Boolean))] : allSecNames.slice();
+    base.sort((a,b)=> hnOf(a)-hnOf(b) || a.localeCompare(b,'ar'));
+    const opts = base.slice(); if(cur && !opts.includes(cur)) opts.push(cur);
     return `<select class="sub-sector" data-sid="${sid}" title="السكتر" style="max-width:120px; font-size:12px; padding:5px; border-radius:8px; border:1px solid #ccc; background:#fff;"><option value="">— بدون سكتر —</option>${opts.map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
   };
   box.innerHTML = towers.map(t=>`
@@ -3693,7 +3696,7 @@ function renderSectors(){
           <button type="button" class="sec-del-tower" data-t="${t.id}" style="background:none; border:none; color:#b3413e; font-size:12px; cursor:pointer;">🗑️ حذف البرج</button>
         </span>
       <span class="sec-chev"></span></summary>
-      ${[...t.sectors].sort((a,b)=>{ const hn=sc=>{ const m=String(sc.name||'').match(/^h\s*(\d+)$/i); return m ? Number(m[1]) : 1000 + (Number(String(sc.ip||'').split('.').pop())||0); }; return hn(a)-hn(b); }).map(sc=>{
+      ${[...t.sectors].sort((a,b)=>{ const hn=sc=>{ const m=String(sc.name||'').trim().match(/(?:^|سكتر\s*)h\s*(\d+)$/i); return m ? Number(m[1]) : 1000 + (Number(String(sc.ip||'').split('.').pop())||0); }; return hn(a)-hn(b); }).map(sc=>{
         const on = sc.status !== 'off';
         const cnt = subsCount[String(sc.name||'').trim()] || 0;
         return `<div data-q="${esc((sc.name+' '+sc.ip).toLowerCase())}" style="padding:8px 12px; border-top:1px solid #eee;">
@@ -3747,7 +3750,7 @@ function renderSectors(){
       ${list.map(x=>`<div data-q="${esc((x.name+' '+x.ip).toLowerCase())}" style="display:flex; align-items:flex-start; gap:6px; padding:6px 12px; border-top:1px solid #eee;">
         <div style="flex:1; min-width:0;"><div style="font-weight:700;">${esc(x.name)}</div>
         <div style="font-size:12.5px; color:#555; direction:ltr; text-align:right;">${x.ip}${secHtml(x)}</div>${locHtml(x)}${noteHtml(x)}</div>
-        ${secSelect(x.id, String(x.sector||'').trim())}
+        ${secSelect(x.id, String(x.sector||'').trim(), t.sectors)}
         <a href="http://${x.ip}" target="_blank" rel="noopener" style="background:#1e8a5f; color:#fff; text-decoration:none; padding:7px 10px; border-radius:8px; font-weight:700; font-size:12.5px;">🌐 فتح</a>
         <button type="button" class="sec-copy" data-ip="${x.ip}" style="background:#eee; border:none; padding:7px 10px; border-radius:8px; cursor:pointer;">📋</button>
         <button type="button" class="sub-edit" data-sid="${x.id}" data-ip="${esc(x.ip)}" style="${btnSt}">✏️</button>
@@ -3759,7 +3762,7 @@ function renderSectors(){
       <input type="text" class="sec-lsearch" placeholder="🔎 ابحث داخل هذه القائمة..." style="width:calc(100% - 24px); margin:8px 12px; box-sizing:border-box; padding:8px 10px; border:1px solid #ccc; border-radius:8px; font-family:Tajawal,sans-serif;">
       ${fib.sort((a,b)=>a.name.localeCompare(b.name,'ar')).map(n=>`<div data-q="${esc(n.name.toLowerCase())}" style="display:flex; align-items:flex-start; gap:6px; padding:6px 12px; border-top:1px solid #eee;">
         <div style="flex:1; min-width:0; font-weight:700;">${esc(n.name)} <span style="font-size:11.5px; color:#8a5a00;">— ضوئي</span>${secHtml(n)}${locHtml(n)}${noteHtml(n)}</div>
-        ${secSelect(n.id, String(n.sector||'').trim())}
+        ${secSelect(n.id, String(n.sector||'').trim(), t.sectors)}
         <button type="button" class="sub-edit" data-sid="${n.id}" style="${btnSt}">✏️</button>
         <button type="button" class="sub-move" data-sid="${n.id}" data-to="wireless" title="نقل للوايرلس" style="background:#eaf7f0; border:1px solid #cfe6dc; padding:6px 9px; border-radius:8px; cursor:pointer;">📶</button>
       </div>`).join('') || '<div style="padding:8px 12px; color:#888;">ماكو</div>'}
