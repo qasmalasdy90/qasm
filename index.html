@@ -675,7 +675,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.93 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.96 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -756,6 +756,7 @@ async function cloudLogout(){
           <input id="sec_ip" placeholder="الآيبي (مثلاً: 10.29.199.5)" inputmode="decimal" style="width:100%; padding:9px; border:1px solid #ccc; border-radius:8px; margin-bottom:6px; direction:ltr; text-align:left; box-sizing:border-box;">
           <button class="add-btn" id="btnSectorAdd" style="width:100%; background:#5b3fa8; padding:10px;">💾 حفظ السكتر</button>
           <button class="add-btn" id="btnSectorBulk" style="width:100%; background:#7a5c1e; padding:10px; margin-top:6px;">⚡ إضافة كل سكاتر الجدول (H1 – H17) للبرج</button>
+          <button class="add-btn" id="btnSectorRename" style="width:100%; background:#2e7d5b; padding:10px; margin-top:6px;">🔤 تسمية السكاتر الموجودة حسب الآيبي (H1 – H17)</button>
         </div>
         <button class="add-btn sec-hide" id="btnSectorsClose" style="width:100%; background:#888; padding:10px; margin-top:12px;">إغلاق</button>
       </div>
@@ -3878,6 +3879,20 @@ document.getElementById('btnSectors').addEventListener('click', ()=>{
 document.getElementById('btnSectorsClose').addEventListener('click', ()=>{
   document.getElementById('sectorsModal').style.display = 'none';
 });
+document.getElementById('btnSectorRename').addEventListener('click', ()=>{
+  const tName = document.getElementById('sec_tower').value.trim();
+  const towers = ensureTowers();
+  const t = towers.find(x=>x.name.trim()===tName);
+  if(!t){ alert('اكتب اسم البرج بالخانة (نفس الاسم الموجود عندك)'); return; }
+  let renamed = 0;
+  t.sectors.forEach(sc=>{
+    const last = String(sc.ip||'').trim().split('.').pop();
+    const k = Object.keys(SEC_END).find(kk => String(SEC_END[kk]) === last);
+    if(k !== undefined && sc.name !== 'H'+k){ sc.name = 'H'+k; renamed++; }
+  });
+  saveState(); renderSectors();
+  showSavedToast(renamed ? ('✅ تسمّت '+renamed+' سكتر') : 'كل السكاتر مسمّاة من قبل أو آيبيها ما بالجدول');
+});
 document.getElementById('btnSectorBulk').addEventListener('click', ()=>{
   const tName = document.getElementById('sec_tower').value.trim() || 'البرج الأول';
   const towers = ensureTowers();
@@ -4722,6 +4737,7 @@ async function chatShowConv(key){
   };
 }
 document.getElementById('btnChats').addEventListener('click', ()=>openChats());
+
 // عداد الرسائل الجديدة يتحدث كل دقيقة حتى لو النافذة مسكّرة
 setInterval(()=>{ if(cloudUser) chatFetchList().then(()=> chatUpdateBadge()); }, 60000);
 document.getElementById('btnFeedback').addEventListener('click', ()=>openFeedback('issue'));
@@ -4822,7 +4838,7 @@ function bulkAll(mode){   // كل المطلوبين (نشطين / مدينين)
 }
 function bulkQueue(mode){ const h=bulkHold(mode); return bulkAll(mode).filter(s=> bulkPhoneOk(s) && !h[s.id]); }   // جاهزين
 function bulkPending(mode){ const h=bulkHold(mode); return bulkAll(mode).filter(s=> !bulkPhoneOk(s) || h[s.id]); }  // معلّقين
-function openBulk(mode){
+async function openBulk(mode){
   let host=document.getElementById('bulkModal');
   if(!host){ host=document.createElement('div'); host.id='bulkModal'; host.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:10004; padding:14px; overflow-y:auto;'; document.body.appendChild(host); }
   host.style.display='block';
@@ -4833,6 +4849,23 @@ function openBulk(mode){
     try{ sessionStorage.setItem('bulkResume', mode); }catch(e){}
     render();
     location.href = url;
+  };
+  let visitMap = {};
+  const visTable = ()=>{
+    const active = (state.subscribers||[]).filter(x=> x.expiryDate && hoursLeft(x) > 0);
+    const rows = active.map(x=>{ const key=String(x.nameEn||'').trim().toLowerCase(); return {s:x, v:visitMap[key]}; })
+      .sort((a,b)=> (a.v?1:0)-(b.v?1:0) || String(a.s.name||'').localeCompare(String(b.s.name||''),'ar'));
+    const opened = rows.filter(r=>r.v).length;
+    return `<div style="font-size:13px; color:#333; margin-bottom:6px;">👁 فتحوا الرابط: <b style="color:#1e7a45;">${opened}</b> &nbsp;•&nbsp; ما فتحوا: <b style="color:#c33f3f;">${rows.length-opened}</b></div>
+      <div style="overflow-x:auto; border:1px solid #ddd; border-radius:10px; margin-bottom:10px;"><table style="width:100%; border-collapse:collapse; font-size:13px;">
+        <tr style="background:#f3f6fa;"><th style="padding:6px; text-align:right;">المشترك</th><th style="padding:6px;">فتح؟</th><th style="padding:6px;">آخر زيارة</th><th style="padding:6px;">الزيارات</th><th style="padding:6px;"></th></tr>
+        ${rows.map(r=>{ const ok=bulkPhoneOk(r.s); return `<tr style="border-top:1px solid #eee;">
+          <td style="padding:6px; text-align:right;">${escapeHtml(r.s.name||'')}</td>
+          <td style="padding:6px; text-align:center; color:${r.v?'#1e7a45':'#c33f3f'}; font-weight:700;">${r.v?'✅ فتح':'❌ ما فتح'}</td>
+          <td style="padding:6px; text-align:center; direction:ltr;">${r.v?escapeHtml(String(r.v.last_at||'').slice(0,16).replace('T',' ')):'—'}</td>
+          <td style="padding:6px; text-align:center;">${r.v?(Number(r.v.total)||0):0}</td>
+          <td style="padding:6px; text-align:center;">${!r.v ? (ok ? `<button type="button" class="tbtn bv-wa" data-id="${r.s.id}" style="background:#1e8a50; color:#fff; padding:4px 8px;">📤 واتساب</button>` : '<span style="color:#b8860b;">ما عنده رقم</span>') : ''}</td></tr>`; }).join('')}
+      </table></div>`;
   };
   const render=()=>{
     const q=bulkQueue(mode), pend=bulkPending(mode); const sub=q[0];
@@ -4869,8 +4902,9 @@ function openBulk(mode){
           </div></div>`; }).join('')+`</div>`;
     }
     const reset = (!sub && !pend.length) ? `<button type="button" class="tbtn" id="bulkReset" style="width:100%;">🔄 ابدأ من جديد للكل</button>` : '';
-    host.innerHTML=`<div style="background:#fff; border-radius:14px; padding:14px; max-width:520px; margin:0 auto; font-family:Tajawal,sans-serif;">${head}${main}${pendHtml}${reset}</div>`;
+    host.innerHTML=`<div style="background:#fff; border-radius:14px; padding:14px; max-width:520px; margin:0 auto; font-family:Tajawal,sans-serif;">${head}${mode==='link'?visTable():''}${main}${pendHtml}${reset}</div>`;
     host.querySelector('#bulkClose').onclick=()=>{ host.style.display='none'; try{ sessionStorage.removeItem('bulkResume'); }catch(e){} };
+    host.querySelectorAll('.bv-wa').forEach(b=> b.onclick=()=>{ const x=(state.subscribers||[]).find(y=>String(y.id)===b.dataset.id); if(x) goWa(x); });
     const rs=host.querySelector('#bulkReset'); if(rs) rs.onclick=async()=>{ if(!confirm('تريد تدز للكل من جديد؟')) return; state.bulkSent[mode]={}; state.bulkHold[mode]={}; await saveState(); render(); };
     const sb=host.querySelector('#bulkSend'); if(sb) sb.onclick=()=>goWa(sub);
     const hb=host.querySelector('#bulkHoldBtn'); if(hb) hb.onclick=async()=>{ bulkHold(mode)[sub.id]=1; await saveState(); render(); };
@@ -4894,6 +4928,9 @@ function openBulk(mode){
     });
   };
   render();
+  if(mode==='link' && typeof cloudUser!=='undefined' && cloudUser && typeof sb!=='undefined'){
+    try{ const { data } = await sb.rpc('qasm_visits_owner_list', { p_pass: cloudUser.pass }); visitMap={}; (data||[]).forEach(r=> visitMap[r.sub_key]=r); render(); }catch(e){ render(); }
+  }
 }
 const sessionSkip = new Set();
 function resumeBulk(){ let m=''; try{ m=sessionStorage.getItem('bulkResume')||''; }catch(e){} if(m==='link'||m==='debt') openBulk(m); }
