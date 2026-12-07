@@ -675,7 +675,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.96 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.97 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -4854,10 +4854,10 @@ async function openBulk(mode){
   const visTable = ()=>{
     const active = (state.subscribers||[]).filter(x=> x.expiryDate && hoursLeft(x) > 0);
     const rows = active.map(x=>{ const key=String(x.nameEn||'').trim().toLowerCase(); return {s:x, v:visitMap[key]}; })
-      .sort((a,b)=> (a.v?1:0)-(b.v?1:0) || String(a.s.name||'').localeCompare(String(b.s.name||''),'ar'));
+      .sort((a,b)=> (b.v?1:0)-(a.v?1:0) || String(a.s.name||'').localeCompare(String(b.s.name||''),'ar'));
     const opened = rows.filter(r=>r.v).length;
     return `<div style="font-size:13px; color:#333; margin-bottom:6px;">👁 فتحوا الرابط: <b style="color:#1e7a45;">${opened}</b> &nbsp;•&nbsp; ما فتحوا: <b style="color:#c33f3f;">${rows.length-opened}</b></div>
-      <div style="overflow-x:auto; border:1px solid #ddd; border-radius:10px; margin-bottom:10px;"><table style="width:100%; border-collapse:collapse; font-size:13px;">
+      <div style="overflow:auto; max-height:360px; border:1px solid #ddd; border-radius:10px; margin-bottom:10px;"><table style="width:100%; border-collapse:collapse; font-size:13px;">
         <tr style="background:#f3f6fa;"><th style="padding:6px; text-align:right;">المشترك</th><th style="padding:6px;">فتح؟</th><th style="padding:6px;">آخر زيارة</th><th style="padding:6px;">الزيارات</th><th style="padding:6px;"></th></tr>
         ${rows.map(r=>{ const ok=bulkPhoneOk(r.s); return `<tr style="border-top:1px solid #eee;">
           <td style="padding:6px; text-align:right;">${escapeHtml(r.s.name||'')}</td>
