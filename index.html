@@ -675,13 +675,13 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.97 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 2.98 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
     <div style="display:flex; gap:6px;">
       <button class="add-btn" id="btnImport" style="flex:1; background:var(--teal-dark); font-size:12.5px; padding:9px 6px;">⬆️ استيراد نسخة</button>
-      <button class="add-btn" id="btnExport" style="flex:1; background:var(--teal-dark); font-size:12.5px; padding:9px 6px;">⬇️ تصدير نسخة (HTML)</button>
+      <button class="add-btn" id="btnExport" style="flex:1; background:var(--teal-dark); font-size:12.5px; padding:9px 6px;">⬇️ تصدير ملف index.html</button>
       <input type="file" id="importFile" accept=".html,.htm,.json,text/html,application/json" style="display:none;">
     </div>
     <button class="add-btn" id="btnDeleteOld" style="background:#b3413e; font-size:12.5px; padding:9px 6px;">🗑️ حذف المشتركين القدامى (منتهي أكثر من شهر)</button>
@@ -3190,9 +3190,12 @@ const _btnSaveAll = document.getElementById('btnSaveAll'); if(_btnSaveAll) _btnS
 // ---------- export / import: localStorage is tied to this device+browser only, so sending
 // this HTML file to another phone arrives with an empty subscriber list. These two buttons
 // let the user carry the data itself as a separate .json file alongside the app file.
-document.getElementById('btnExport').addEventListener('click', ()=>{
-  downloadBackupFile(`نسخة-المشتركين-${todayISO()}.html`);
-  showSavedToast(`⬇️ صُدِّرت نسخة تحتوي ${state.subscribers.length} مشترك — أرسلها مع الملف للجهاز الثاني`);
+document.getElementById('btnExport').addEventListener('click', async ()=>{
+  let src = '';
+  try{ const r = await fetch(location.href, {cache:'no-store'}); src = await r.text(); }catch(e){ src = ''; }
+  if(!src || src.indexOf('<html')<0) src = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  downloadBlob(new Blob([src], {type:'text/html;charset=utf-8'}), 'index.html');
+  showSavedToast('⬇️ صُدِّر ملف البرنامج index.html — ارفعه على GitHub');
 });
 
 document.getElementById('btnImport').addEventListener('click', ()=>{
