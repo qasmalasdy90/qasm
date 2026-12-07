@@ -211,10 +211,15 @@
   }
   .toolbar-main{
     display:flex;
-    gap:10px;
-    flex-wrap:wrap;
-    flex:1;
-    min-width:0;
+    flex-direction:column;
+    gap:8px;
+    width:150px;
+    flex-shrink:0;
+  }
+  .toolbar-main .tbtn{ width:100%; text-align:center; padding:9px 8px; font-size:12.5px; line-height:1.4; white-space:normal; }
+  @media (max-width: 640px){
+    .toolbar-main{width:132px;}
+    .toolbar-main .tbtn{ font-size:12px; padding:9px 6px; }
   }
   .toolbar-side{
     display:flex;
@@ -222,12 +227,12 @@
     gap:8px;
     width:150px;
     flex-shrink:0;
-    margin-top:44px;
+    margin-top:0;
   }
   .toolbar-side .tbtn{ width:100%; }
   @media (max-width: 640px){
-    .toolbar-side{width:120px;}
-    .toolbar-side .tbtn{padding:9px 8px; font-size:12px;}
+    .toolbar-side{width:132px;}
+    .toolbar-side .tbtn{padding:9px 6px; font-size:12px; white-space:normal; line-height:1.4;}
   }
   .tbtn{
     border:1px solid var(--line);
@@ -300,10 +305,10 @@
       #f0ede0;
     border:1px solid var(--line);
     border-radius:18px;
-    padding:20px;
+    padding:52px 20px 20px;
   }
   @media (max-width: 640px){
-    .view-panel{padding:10px; border-radius:12px;}
+    .view-panel{padding:50px 10px 10px; border-radius:12px;}
   }
 
   /* ===== Receipt ===== */
@@ -675,7 +680,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.01 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.10 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -1818,17 +1823,17 @@ function renderMain(){
     <div class="toolbar">
       <div class="toolbar-main">
         <button class="tbtn primary" id="btnRenew">↻ تجديد الاشتراك</button>
-        <button class="tbtn" id="btnPhoto">📷 التقاط صورة الاشتراك</button>
         <button class="tbtn" id="btnEdit">تعديل بيانات المشترك</button>
-        <button class="tbtn" id="btnShare">📤 مشاركة كصورة (واتساب)</button>
-        <button class="tbtn" id="btnWhatsappReminder">⏰ تذكير انتهاء كصورة (واتساب)</button>
-        <button class="tbtn" id="btnWhatsappRenewed">✅ تأكيد التجديد كصورة (واتساب)</button>
+        <button class="tbtn" id="btnDebtReminder">🔴 دين لم يسدد</button>
+        <button class="tbtn" id="btnShare">📤 وصل كصورة</button>
+        <button class="tbtn" id="btnWhatsappReminder">⏰ تذكير انتهاء كصورة</button>
+        <button class="tbtn" id="btnWhatsappRenewed">✅ تأكيد التجديد كصورة</button>
       </div>
       <div class="toolbar-side">
         <button class="tbtn gold" id="btnPrint">🖨 طباعة الوصل</button>
-        <button class="tbtn" id="btnDebtReminder">🔴 دين لم يسدد</button>
         <button class="tbtn" id="btnPortalLink">🔗 دز رابط اشتراكه</button>
         <button class="tbtn" id="btnPortalOpen">👁 افتح صفحته</button>
+        <button class="tbtn" id="btnPortalCopy">🔗 نسخ رابط</button>
         <button class="tbtn" id="btnClaimReset">🔓 فك ربط جهازه</button>
         <button class="tbtn danger" id="btnDelete">حذف المشترك</button>
       </div>
@@ -1850,7 +1855,7 @@ function renderMain(){
                <div class="photo-date">${escapeHtml(sub.name)}</div>
                <div class="hint" style="margin:2px 0 0;">من ${fmtDateTime(sub.subscriptionDate, sub.expiryTime||sub.subscriptionTime)} الى ${fmtDateTime(sub.expiryDate, sub.expiryTime)}</div>
                <div class="hint" style="margin:2px 0 0;">التُقطت الصورة بتاريخ: ${fmtDate(sub.photoDate)}</div>`
-            : `<div class="hint">لم تُلتقط صورة لهذا الاشتراك بعد. اضغط "التقاط صورة الاشتراك" أعلاه.</div>` }
+            : `<div class="hint">لم تُلتقط صورة لهذا الاشتراك بعد.</div>` }
         </div>
         <div class="card">
           <h3>📜 سجل الاشتراكات <span class="hint" style="font-weight:500;" dir="ltr">(${escapeHtml(sub.nameEn||'')})</span></h3>
@@ -1883,7 +1888,7 @@ function renderMain(){
   };
   document.getElementById('btnRenew').onclick = ()=> openRenewModal(sub);
   document.getElementById('btnCloseView').onclick = ()=>{ activeId = null; mode = 'view'; render(); };
-  document.getElementById('btnPhoto').onclick = ()=> openPhotoModal(sub);
+  const _bp = document.getElementById('btnPhoto'); if(_bp) _bp.onclick = ()=> openPhotoModal(sub);
   document.getElementById('btnEdit').onclick = ()=>{ mode='edit'; render(); };
   document.getElementById('btnPrint').onclick = ()=> printReceipt();
   document.getElementById('btnShare').onclick = ()=> shareReceiptImage(sub);
@@ -1899,6 +1904,14 @@ function renderMain(){
     if(no) no.onclick=async()=>{ if(!confirm('ترفض الاسم ويبقى اسمه القديم؟')) return; try{ await sb.rpc('qasm_name_clear',{p_pass:cloudUser.pass,p_key:k}); }catch(e){} delete portalNames[k]; render(); };
   }
   document.getElementById('btnPortalOpen').onclick = ()=> window.open(portalLinkFor(sub)+'&o=1', '_blank');
+  document.getElementById('btnPortalCopy').onclick = async ()=>{
+    const link = portalLinkFor(sub);
+    let ok = false;
+    try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(link); ok = true; } }catch(e){ ok = false; }
+    if(!ok){ const ta=document.createElement('textarea'); ta.value=link; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try{ ok = document.execCommand('copy'); }catch(e){ ok=false; } ta.remove(); }
+    if(ok) showSavedToast('🔗 اننسخ رابط '+(sub.name||'المشترك'),2000);
+    else prompt('انسخ الرابط يدوياً:', link);
+  };
   document.getElementById('btnClaimReset').onclick = async ()=>{
     if(!sb || !cloudUser){ alert('السحابة غير متصلة'); return; }
     if(!confirm('فك ربط جهاز '+(sub.name||'المشترك')+'؟ استخدمها إذا غيّر تلفونه، وبعدها دز له الرابط من جديد.')) return;
