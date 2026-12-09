@@ -680,7 +680,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.28 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.31 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -4060,19 +4060,36 @@ function buildMonthlyTrendHtml(){
   `;
 }
 
+function expRecent(s){ return statusOf(s).cls==='bad' && Math.ceil(-hoursLeft(s)/24) <= 10; }
 function pkgRows(){
-  const m={}; (state.subscribers||[]).forEach(s=>{ const k=s.subType||'غير محدد'; if(k==='Business Pro') return; (m[k]=m[k]||{a:0,t:0}).t++; if(statusOf(s).cls!=='bad') m[k].a++; });
+  const m={}; (state.subscribers||[]).forEach(s=>{ const k=s.subType||'غير محدد'; if(k==='Business Pro') return; (m[k]=m[k]||{a:0,t:0,r:0}).t++; if(statusOf(s).cls!=='bad') m[k].a++; else if(expRecent(s)) m[k].r++; });
   const order=['Economy','Plus','Standard','Turbo'];
   let ca=0, ce=0, cd=0;
   const body = Object.keys(m).sort((x,y)=>{ const i=order.indexOf(x), j=order.indexOf(y); return (i<0?99:i)-(j<0?99:j); }).map(k=>{
-    const exp=m[k].t-m[k].a, w=subTypeWholesale[k];
-    ca+=m[k].a; ce+=exp; if(w!==undefined) cd+=exp*w;
-    const due = w!==undefined ? fmtMoney(exp*w) : '—';
+    const exp=m[k].r, w=subTypeWholesale[k];
+    ca+=m[k].a; ce+=exp; if(w!==undefined) cd+=m[k].r*w;
+    const due = w!==undefined ? fmtMoney(m[k].r*w) : '—';
     return `<tr><td style="padding:5px 4px; border-bottom:1px solid #eee;">${escapeHtml(k)}</td><td style="padding:5px 4px; border-bottom:1px solid #eee; text-align:center; color:#1e8a5f; font-weight:bold;">${m[k].a}</td><td style="padding:5px 4px; border-bottom:1px solid #eee; text-align:center; color:#b3413e;">${exp}</td><td style="padding:5px 4px; border-bottom:1px solid #eee; text-align:center; font-weight:bold;">${due}</td></tr>`;
   }).join('');
   return body + `<tr style="background:#f2f2f2; font-weight:bold;"><td style="padding:6px 4px; border-top:2px solid #ccc;">المجموع</td><td style="padding:6px 4px; border-top:2px solid #ccc; text-align:center; color:#1e8a5f;">${ca}</td><td style="padding:6px 4px; border-top:2px solid #ccc; text-align:center; color:#b3413e;">${ce}</td><td style="padding:6px 4px; border-top:2px solid #ccc; text-align:center; color:#b35a00;">${fmtMoney(cd)}</td></tr>`;
 }
-function expiredDueTotal(){ let t=0; (state.subscribers||[]).forEach(s=>{ if(s.subType==='Business Pro') return; if(statusOf(s).cls==='bad' && subTypeWholesale[s.subType]!==undefined) t+=subTypeWholesale[s.subType]; }); return t; }
+function expiredDueTotal(){ let t=0; (state.subscribers||[]).forEach(s=>{ if(s.subType==='Business Pro') return; if(expRecent(s) && subTypeWholesale[s.subType]!==undefined) t+=subTypeWholesale[s.subType]; }); return t; }
+function expDaysHtml(){
+  const cnt={}; let tot=0;
+  (state.subscribers||[]).forEach(s=>{
+    if(s.subType==='Business Pro') return;
+    if(statusOf(s).cls!=='bad') return;
+    const d=Math.max(1, Math.ceil(-hoursLeft(s)/24));
+    const k = d>10 ? '>10' : String(d);
+    cnt[k]=(cnt[k]||0)+1; tot++;
+  });
+  let rows='';
+  for(let d=1; d<=10; d++){ const c=cnt[String(d)]||0; rows+=`<tr><td style="padding:5px 4px; border-bottom:1px solid #eee; text-align:center;">${d} ${d===1?'يوم':'أيام'}</td><td style="padding:5px 4px; border-bottom:1px solid #eee; text-align:center; font-weight:bold; color:${c?'#b3413e':'#999'};">${c}</td></tr>`; }
+  rows+=`<tr><td style="padding:5px 4px; border-bottom:1px solid #eee; text-align:center;">أكثر من 10 أيام</td><td style="padding:5px 4px; border-bottom:1px solid #eee; text-align:center; font-weight:bold; color:${cnt['>10']?'#b3413e':'#999'};">${cnt['>10']||0}</td></tr>`;
+  rows+=`<tr style="background:#f2f2f2; font-weight:bold;"><td style="padding:6px 4px; border-top:2px solid #ccc; text-align:center;">المجموع</td><td style="padding:6px 4px; border-top:2px solid #ccc; text-align:center;">${tot}</td></tr>`;
+  return `<h4 style="margin:14px 0 6px; color:#333;">⏳ المنتهين حسب عدد الأيام من الانتهاء</h4>
+    <table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr style="background:#f2f2f2;"><th style="padding:5px 4px;">الأيام منذ الانتهاء</th><th style="padding:5px 4px;">عدد المنتهين</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
 function buildCountsHtml(){
   const all = state.subscribers || [];
   const isAct = s => statusOf(s).cls !== 'bad';
@@ -4085,7 +4102,7 @@ function buildCountsHtml(){
   const head = (title)=>`<h4 style="margin:14px 0 6px; color:#333;">${title}</h4>
     <table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr style="background:#f2f2f2;"><th style="padding:5px 4px; text-align:right;">النوع</th><th style="padding:5px 4px;">فعّال</th><th style="padding:5px 4px;">منتهي</th><th style="padding:5px 4px;">المجموع</th></tr></thead><tbody>`;
   const pkgHead = `<h4 style="margin:14px 0 6px; color:#333;">📦 عدد المشتركين حسب الباقة</h4>
-    <table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr style="background:#f2f2f2;"><th style="padding:5px 4px; text-align:right;">النوع</th><th style="padding:5px 4px;">فعّال</th><th style="padding:5px 4px;">منتهي</th><th style="padding:5px 4px;">مطلوب (منتهي × جملة)</th></tr></thead><tbody>`;
+    <table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr style="background:#f2f2f2;"><th style="padding:5px 4px; text-align:right;">النوع</th><th style="padding:5px 4px;">فعّال</th><th style="padding:5px 4px;">منتهي (لحد 10 أيام)</th><th style="padding:5px 4px;">مطلوب (× جملة)</th></tr></thead><tbody>`;
   return pkgHead + pkgRows() + '</tbody></table>' +
          head('📡 عدد المشتركين حسب نوع الخط') + tally(s=>s.lineType, ['EarthLink Wireless','EarthLink Fiber']) + '</tbody></table>';
 }
@@ -4182,7 +4199,7 @@ function renderProfitsReport(){
       📋 ديون المشتركين - المجموع: <b style="color:#b3413e;">${fmtMoney(debtTotal)}</b> د.ع
     </div>
     <div style="margin-top:6px; padding:10px; background:#fff8e1; border-radius:8px; font-size:12.5px; color:#333;">
-      📋 مجموع الاشتراكات المنتهية: <b style="color:#b35a00;">${fmtMoney(expiredDueTotal())}</b> د.ع
+      📋 مجموع الاشتراكات المنتهية (لحد 10 أيام): <b style="color:#b35a00;">${fmtMoney(expiredDueTotal())}</b> د.ع
     </div>
 
     <h4 style="margin:16px 0 6px; color:#333;">🔴 ديون (باقي عليه مبلغ متبقي)</h4>
