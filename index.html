@@ -680,7 +680,7 @@ async function cloudLogout(){
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.31 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.32 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -4060,9 +4060,10 @@ function buildMonthlyTrendHtml(){
   `;
 }
 
-function expRecent(s){ return statusOf(s).cls==='bad' && Math.ceil(-hoursLeft(s)/24) <= 10; }
+function expGroup(s){ if(statusOf(s).cls==='bad') return Math.ceil(-hoursLeft(s)/24) <= 10 ? 'x' : 'old'; if(hoursLeft(s) < 24) return 'x'; return 'act'; }
+function expRecent(s){ return expGroup(s)==='x'; }
 function pkgRows(){
-  const m={}; (state.subscribers||[]).forEach(s=>{ const k=s.subType||'غير محدد'; if(k==='Business Pro') return; (m[k]=m[k]||{a:0,t:0,r:0}).t++; if(statusOf(s).cls!=='bad') m[k].a++; else if(expRecent(s)) m[k].r++; });
+  const m={}; (state.subscribers||[]).forEach(s=>{ const k=s.subType||'غير محدد'; if(k==='Business Pro') return; (m[k]=m[k]||{a:0,t:0,r:0}).t++; const g=expGroup(s); if(g==='act') m[k].a++; else if(g==='x') m[k].r++; });
   const order=['Economy','Plus','Standard','Turbo'];
   let ca=0, ce=0, cd=0;
   const body = Object.keys(m).sort((x,y)=>{ const i=order.indexOf(x), j=order.indexOf(y); return (i<0?99:i)-(j<0?99:j); }).map(k=>{
