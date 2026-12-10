@@ -678,9 +678,11 @@ async function cloudLogout(){
         </div>
       </div>
       <div class="owner">07705663837</div>
+      <div style="display:flex; align-items:center; margin:4px 0 2px;"><div style="position:relative; width:150px;"><input id="towerBal" type="text" inputmode="numeric" placeholder="" style="width:100%; box-sizing:border-box; height:26px; padding:2px 50px 2px 26px; border:1px solid #9bc; border-radius:6px; background:#fff; font-size:12.5px; font-weight:700; color:#094f5c; text-align:center; direction:ltr;"><span style="position:absolute; right:7px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:#094f5c; pointer-events:none;">رصيدك:</span><span style="position:absolute; left:8px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:#094f5c; pointer-events:none;">د.ع</span></div></div>
+      <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.32 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.43 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -3477,6 +3479,11 @@ function mergeEarthlinkRows(rows){
       if(parsed && (existing.expiryDate !== parsed.date || existing.expiryTime !== parsed.time)){
         _impLogged = true;
         // إذا تاريخ الانتهاء الجديد أبعد من القديم = المشترك جدد
+        // الرصيد ينقص بسعر الجملة لهذي الباقة (الأسعار بالآلاف: 18.5 = 18,500 د.ع)
+        if(existing.expiryDate && parsed.date > existing.expiryDate){
+          state.towerBalance = (Number(state.towerBalance)||0) - Math.round((subTypeWholesale[existing.subType]||0)*1000);
+          if(window.refreshTowerBal) window.refreshTowerBal();
+        }
         if(!existing.expiryDate || parsed.date > existing.expiryDate){
           const renewedOn = startFromImport(parsed, r.refillDays, today);
           existing.renewedAt = renewedOn;
@@ -5093,6 +5100,23 @@ function odClick(ev){
   if(act==='delP'){ if(!confirm('نحذف الزبون وكل حركاته؟')) return; _odLog('حذف زبون: '+p.name+' ('+(p.entries||[]).length+' حركة)'); state.outDebts=L.filter(x=>x.id!==p.id); _odSel=null; saveState(); odRender(); return; }
 }
 document.getElementById('btnOutDebts').addEventListener('click', openOutDebts);
+
+// رصيد البرج (يكتبه صاحب البرنامج بخانة فوق كلمة EarthLink) ومقارنته بالمطلوب للمنتهين
+setTimeout(function(){
+  const inp=document.getElementById('towerBal'); const info=document.getElementById('towerBalInfo');
+  if(!inp || !info) return;
+  const refresh=()=>{
+    const need=Math.round(expiredDueTotal()*1000);
+    const box='<span style="display:inline-block; box-sizing:border-box; width:150px; height:26px; line-height:22px; text-align:center; white-space:nowrap; background:#fff; border:1px solid #9bc; border-radius:6px; padding:0 6px; font-size:12.5px; font-weight:700; color:#094f5c;">المطلوب: '+fmtMoney(need)+' د.ع</span>';
+    const short = !!state.towerBalance && Number(state.towerBalance) < need;
+    info.innerHTML = box + (short ? ' <b style="color:#c33f3f;">ناقص '+fmtMoney(need-Number(state.towerBalance))+' د.ع</b>' : '');
+  };
+  const fmtIn=n=>n ? Number(n).toLocaleString('en-US') : '';
+  inp.value = fmtIn(state.towerBalance);
+  inp.addEventListener('input', ()=>{ const n=Number(inp.value.replace(/[^\d]/g,''))||0; inp.value=fmtIn(n); state.towerBalance=n; saveState(); refresh(); });
+  refresh();
+  window.refreshTowerBal = ()=>{ inp.value = fmtIn(state.towerBalance); refresh(); };
+}, 0);
 
 
 // ---------- إرسال جماعي بالواتساب (واحد واحد، بضغطة لكل مشترك) ----------
