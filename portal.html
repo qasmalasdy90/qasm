@@ -311,7 +311,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 65 ✅ — تعديل 2026-12-14</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 66 ✅ — تعديل 2026-12-14</div>
 </div>
 
 
@@ -762,7 +762,7 @@ function routerBlockHtml(v){
   } else {
     h += '<div style="font-size:12.5px; color:#333; margin-bottom:6px;">اختر الآيبي اللي يطابق راوترك:</div>';
     if(wr.length){
-      h += '<div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; align-items:center;"><select class="rSel" style="font-family:inherit; font-size:14px; padding:7px; border-radius:10px; border:1.5px solid #9cc0ea; direction:ltr;"><option value="">— اختر —</option>'+wr.map(x=>'<option value="'+escapeHtml(x.ip)+'">'+escapeHtml(x.ip)+'</option>').join('')+'</select></div><div style="margin-top:8px;"><input class="rName" type="text" maxlength="30" placeholder="اسم الراوتر، مكتوب بظهره (مثل TP-Link أو Tenda)" style="width:100%; box-sizing:border-box; padding:8px; border-radius:10px; border:1.5px solid #9cc0ea; font-size:14px; font-family:inherit; text-align:center;"></div><div style="margin-top:8px;">'+_rBtn('','✅ احفظه كرئيسي','rbtn-pick',_rSmall)+'</div>';
+      h += '<div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; align-items:center;"><select class="rSel" style="font-family:inherit; font-size:14px; padding:7px; border-radius:10px; border:1.5px solid #9cc0ea; direction:ltr;"><option value="">— اختر —</option>'+wr.filter((x,i,a)=>a.findIndex(y=>y.ip===x.ip)===i).map(x=>'<option value="'+escapeHtml(x.ip)+'">'+escapeHtml(x.ip)+'</option>').join('')+'</select></div><div style="margin-top:8px;"><input class="rName" type="text" maxlength="30" placeholder="اسم الراوتر، مكتوب بظهره (مثل TP-Link أو Tenda)" style="width:100%; box-sizing:border-box; padding:8px; border-radius:10px; border:1.5px solid #9cc0ea; font-size:14px; font-family:inherit; text-align:center;"></div><div style="margin-top:8px;">'+_rBtn('','✅ احفظه كرئيسي','rbtn-pick',_rSmall)+'</div>';
     } else {
       h += '<div style="font-size:12.5px; color:#8a5a00;">ما انضافت آيبيات بعد، تواصل مع قاسم.</div>';
     }
@@ -774,7 +774,7 @@ function routerBlockHtml(v){
     h += st.extra.map((x,i)=>'<div style="margin:0 0 6px;">'+_rBtn(x,'🌐 '+(nm[x]||_rOrd(i)),'rbtn-open',_rSmall)+' '+_rBtn(x,'🔑 كلمة السر','rbtn-rpw',_rSmall)+' '+_rBtn(x,'✏️ الاسم','rbtn-rname',_rSmall)+' '+_rBtn(x,'🗑','rbtn-del',_rSmall)+'</div>').join('');
   }
   h += '<div class="rpPanel"></div>';
-  h += '<div style="margin-top:8px;">'+_rBtn('','➕ أضف راوتر','rbtn-add',_rSmall);
+  h += '<div style="margin-top:8px;">'+_rBtn('','➕ أضف راوتر','rbtn-add',_rSmall)+'</div><div class="addPanel"></div><div>';
   if(st.main && !_rIsFiber(v.l)) h += ' '+_rBtn('','🔄 تغيير الرئيسي','rbtn-reset',_rSmall);
   h += '</div>';
   const wa = 'https://wa.me/'+OWNER_WA+'?text='+encodeURIComponent('السلام عليكم، أريد التواصل بخصوص الراوتر.\nالاسم: '+(v.n||'')+'\nاليوزر: '+en);
@@ -784,7 +784,7 @@ function routerBlockHtml(v){
   return h;
 }
 document.addEventListener('click', e=>{
-  const b = e.target.closest && e.target.closest('.rbtn-open,.rbtn-pick,.rbtn-add,.rbtn-reset,.rbtn-del,.rbtn-wifi,.rbtn-wedit,.rbtn-wsave,.rbtn-guide,.rbtn-fpw,.rbtn-rpw,.rbtn-rpedit,.rbtn-rpsave,.rbtn-rname');
+  const b = e.target.closest && e.target.closest('.rbtn-open,.rbtn-pick,.rbtn-add,.rbtn-addpick,.rbtn-reset,.rbtn-del,.rbtn-wifi,.rbtn-wedit,.rbtn-wsave,.rbtn-guide,.rbtn-fpw,.rbtn-rpw,.rbtn-rpedit,.rbtn-rpsave,.rbtn-rname');
   if(!b) return;
   const box = b.closest('[data-en]'); if(!box) return;
   const en = box.dataset.en, lt = box.dataset.lt, ip = b.dataset.ip || '';
@@ -814,6 +814,21 @@ document.addEventListener('click', e=>{
     s2.names[ip] = x; _rSet(en, s2); again(); return;
   }
   if(b.classList.contains('rbtn-open')){ window.open('http://'+ip,'_blank','noopener'); return; }
+  if(b.classList.contains('rbtn-add')){
+    const st0 = _rGet(en); const used = [st0.main].concat(st0.extra||[]);
+    const opts = _wrGet(box).filter((x,i,a)=>!used.includes(x.ip) && a.findIndex(y=>y.ip===x.ip)===i);
+    const p = box.querySelector('.addPanel');
+    if(!opts.length){ p.innerHTML = '<div style="margin-top:8px; font-size:12.5px; color:#8a5a00;">ما عندك آيبيات متاحة، تواصل مع قاسم.</div>'; return; }
+    p.innerHTML = '<div style="margin-top:10px; background:#fff; border:1px solid #9cc0ea; border-radius:12px; padding:10px; text-align:center;"><div style="font-size:12.5px; margin-bottom:6px;">اختر آيبي الراوتر الإضافي:</div><select class="rSel2" style="font-family:inherit; font-size:14px; padding:7px; border-radius:10px; border:1.5px solid #9cc0ea; direction:ltr;"><option value="">— اختر —</option>'+opts.map(x=>'<option value="'+escapeHtml(x.ip)+'">'+escapeHtml(x.ip)+'</option>').join('')+'</select><div style="margin-top:6px;"><input class="rName2" type="text" maxlength="30" placeholder="اسم الراوتر، مكتوب بظهره" style="width:100%; box-sizing:border-box; padding:8px; border-radius:10px; border:1.5px solid #9cc0ea; font-size:14px; font-family:inherit; text-align:center;"></div><div style="margin-top:6px;">'+_rBtn('','✅ أضف','rbtn-addpick',_rSmall)+'</div></div>';
+    return;
+  }
+  if(b.classList.contains('rbtn-addpick')){
+    const val = box.querySelector('.rSel2').value;
+    if(!val){ alert('اختر الآيبي'); return; }
+    const nmv = (box.querySelector('.rName2').value||'').trim().slice(0,30);
+    const s2 = _rGet(en); s2.extra = [...new Set([...(s2.extra||[]), val])]; if(nmv) s2.names[val] = nmv;
+    _rSet(en, s2); again(); return;
+  }
   const st = _rGet(en);
   if(b.classList.contains('rbtn-pick')){
     const sel = box.querySelector('.rSel'); const val = sel ? sel.value : '';
@@ -822,12 +837,6 @@ document.addEventListener('click', e=>{
     st.main = val; if(nmv) st.names[val] = nmv; _rSet(en, st); again(); return;
   }
   if(b.classList.contains('rbtn-reset')){ st.main = ''; _rSet(en, st); }
-  else if(b.classList.contains('rbtn-add')){
-    const x = (prompt('اكتب آيبي الراوتر الإضافي') || '').trim();
-    if(!x) return;
-    if(!/^\d{1,3}(\.\d{1,3}){3}$/.test(x)){ alert('الآيبي مو صحيح'); return; }
-    st.extra = [...new Set([...(st.extra||[]), x])]; _rSet(en, st);
-  }
   else if(b.classList.contains('rbtn-del')){ st.extra = (st.extra||[]).filter(i=>i!==ip); _rSet(en, st); }
   again();
 });
