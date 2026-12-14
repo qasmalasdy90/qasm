@@ -682,7 +682,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.44 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.47 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -705,6 +705,7 @@ async function cloudLogout(){
     <button class="add-btn" id="btnChats" style="flex:1; background:#7d3c98; font-size:13px; padding:10px 6px;">💬 محادثات المشتركين <span id="chatBadge" style="display:none; background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px; margin-right:4px;"></span></button>
     <button class="add-btn" id="btnRefs" style="flex:1; background:#7d3c98; font-size:13px; padding:10px 6px;">🎁 الإحالات والخصومات <span id="refBadge" style="display:none; background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px; margin-right:4px;"></span></button>
     </div>
+    <button class="add-btn" id="btnRouters" style="background:#1662ad; font-size:13px; padding:10px 6px; margin-bottom:10px;">📡 الراوترات</button>
     <button class="add-btn" id="btnOutDebts" style="background:#b8860b; font-size:13px; padding:10px 6px; margin-bottom:10px;">🧾 ديون الزبائن (خارجية)</button>
     <button class="add-btn" id="btnPortalAd" style="background:#c0392b; font-size:13px; padding:10px 6px;">📢 إعلان لكل المشتركين (يطلع بصفحاتهم)</button>
     <button class="add-btn" id="btnSectors" style="background:#5b3fa8; font-size:13px; padding:10px 6px;">📡 السكاتر والأبراج</button>
@@ -4279,6 +4280,8 @@ function buildPortalMap(){
     const e = { n: s.name||'', en: s.nameEn||'', t: s.subType||'', l: s.lineType||'', rc: s.routerCode||'', sd: s.subscriptionDate||'', st: s.subscriptionTime||'', e: s.expiryDate||'', x: s.expiryTime||'', p: s.price||0, pd: s.paid||0, nt: s.notes||'', no: s.receiptNo||'', d: remainingDebtOf(s)||0,
       h: (function(){ const seen={}; return (s.history||[]).filter(x=>x.toExpiry && x.fromExpiry && x.toExpiry > x.fromExpiry).map(x=>{ const dt=x.date||''; const st=/اشتراك جديد/.test(x.label||'') ? x.fromExpiry : (x.fromExpiry > dt ? x.fromExpiry : dt); return {d:dt, s:st, t:x.toExpiry}; }).filter(x=>x.t > x.s && !seen[x.s+'|'+x.t] && (seen[x.s+'|'+x.t]=1)).slice(-2).reverse(); })(),
       ad: String(state.portalAd||''), ads: (state.portalAds||[]).filter(x=>x.on && !x.k).map(x=>x.t), al: (state.portalAds||[]).filter(x=>x.on).map(x=>({t: x.k? x.t : '📢 '+x.t, u: x.u||''})), rcode: refCodeOf(k), rn: (state.referrals||[]).filter(r=>r.ref===k && !r.given).length, ro: String(state.refOffer||REF_OFFER_DEFAULT) };
+    if(/fiber/i.test(e.l) && state.fiberLogin && state.fiberLogin.u){ e.fu = state.fiberLogin.u; e.fp = state.fiberLogin.p||''; }
+    e.wr = (state.wirelessRouters||[]).filter(x=>x.ip).map(x=>({ ip:x.ip, mode:x.mode==='up'?'up':'p', u:x.u||'', p:x.p||'' }));
     map[k] = e;
     const p = k.split('@')[0];
     prefixCount[p] = (prefixCount[p]||0)+1;
@@ -5100,6 +5103,69 @@ function odClick(ev){
   if(act==='delP'){ if(!confirm('نحذف الزبون وكل حركاته؟')) return; _odLog('حذف زبون: '+p.name+' ('+(p.entries||[]).length+' حركة)'); state.outDebts=L.filter(x=>x.id!==p.id); _odSel=null; saveState(); odRender(); return; }
 }
 document.getElementById('btnOutDebts').addEventListener('click', openOutDebts);
+function _rtRowHtml(x){
+  const up = x.mode==='up';
+  return `<div class="rtRow" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:6px; background:#fff; border:1px solid #ddd; border-radius:8px; padding:6px;">
+    <input class="rtIp" value="${escapeHtml(x.ip||'')}" placeholder="الآيبي 192.168.1.1" style="flex:1; min-width:130px; padding:7px; border:1px solid #ccc; border-radius:8px; direction:ltr; font-family:inherit;">
+    <select class="rtMode" style="padding:7px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"><option value="p" ${up?'':'selected'}>خانة وحدة (باسورد)</option><option value="up" ${up?'selected':''}>خانتين (أدمن وباسورد)</option></select>
+    <input class="rtU" value="${escapeHtml(x.u||'')}" placeholder="الأدمن" style="flex:1; min-width:100px; padding:7px; border:1px solid #ccc; border-radius:8px; direction:ltr; font-family:inherit; display:${up?'block':'none'};">
+    <input class="rtP" value="${escapeHtml(x.p||'')}" placeholder="الباسوورد" style="flex:1; min-width:100px; padding:7px; border:1px solid #ccc; border-radius:8px; direction:ltr; font-family:inherit;">
+    <button class="rtDel" style="border:none; background:#f3d6d6; border-radius:8px; padding:6px 10px; cursor:pointer;">🗑</button>
+  </div>`;
+}
+function _rtCollect(m){
+  return [...m.querySelectorAll('.rtRow')].map(r=>({ ip: r.querySelector('.rtIp').value.trim(), mode: r.querySelector('.rtMode').value, u: r.querySelector('.rtU').value.trim(), p: r.querySelector('.rtP').value.trim() })).filter(x=>x.ip || x.p || x.u);
+}
+function openRouters(){
+  let m=document.getElementById('rtModal');
+  if(!m){
+    m=document.createElement('div'); m.id='rtModal';
+    m.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:10004; padding:14px; overflow-y:auto;';
+    document.body.appendChild(m);
+    m.addEventListener('click', e=>{
+      const del = e.target.closest && e.target.closest('.rtDel');
+      if(del){ del.closest('.rtRow').remove(); return; }
+      if(e.target.id==='rtAdd'){ const box=m.querySelector('#rtRows'); box.insertAdjacentHTML('beforeend', _rtRowHtml({mode:'p'})); return; }
+    });
+    m.addEventListener('change', e=>{
+      if(e.target.classList && e.target.classList.contains('rtMode')){
+        const row = e.target.closest('.rtRow'); row.querySelector('.rtU').style.display = e.target.value==='up' ? 'block' : 'none';
+      }
+    });
+  }
+  const fl = state.fiberLogin||{};
+  const wl = (state.wirelessRouters||[]);
+  const rows = wl.length ? wl : [{mode:'p'},{mode:'p'},{mode:'p'}];
+  m.innerHTML = `<div style="background:#fffdf6; border-radius:14px; padding:14px; max-width:560px; margin:20px auto; font-family:Tajawal,sans-serif;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;"><b style="font-size:16px; color:#1662ad;">📡 الراوترات</b><button id="rtClose" style="border:none; background:#eee; border-radius:8px; padding:6px 10px; cursor:pointer;">✖</button></div>
+    <div style="background:#f3f8ff; border:1.5px solid #9cc0ea; border-radius:12px; padding:10px; margin-bottom:10px;">
+      <div style="font-weight:800; color:#1662ad; margin-bottom:6px;">🌐 الراوتر الضوئي (يظهر لكل مشترك ضوئي)</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <input id="frUser" value="${escapeHtml(fl.u||'')}" placeholder="اليوزر" style="flex:1; min-width:120px; padding:8px; border:1px solid #ccc; border-radius:8px; direction:ltr; font-family:inherit;">
+        <input id="frPass" value="${escapeHtml(fl.p||'')}" placeholder="الباسوورد" style="flex:1; min-width:120px; padding:8px; border:1px solid #ccc; border-radius:8px; direction:ltr; font-family:inherit;">
+      </div>
+    </div>
+    <div style="background:#f3f8ff; border:1.5px solid #9cc0ea; border-radius:12px; padding:10px; margin-bottom:10px;">
+      <div style="font-weight:800; color:#1662ad; margin-bottom:6px;">📶 الراوترات العادية (المشترك يختار آيبيه من القائمة)</div>
+      <div id="rtRows">${rows.map(_rtRowHtml).join('')}</div>
+      <button id="rtAdd" style="width:100%; background:#fff; color:#1662ad; border:1.5px dashed #1662ad; border-radius:8px; padding:8px; font-weight:700; cursor:pointer; font-family:inherit;">➕ آيبي جديد</button>
+    </div>
+    <button id="frSave" style="width:100%; background:#1662ad; color:#fff; border:none; border-radius:8px; padding:10px; font-weight:700; cursor:pointer; font-family:inherit;">💾 حفظ وتحديث صفحات المشتركين</button>
+  </div>`;
+  m.style.display='block';
+  m.querySelector('#rtClose').onclick=()=>{ m.style.display='none'; };
+  m.querySelector('#frSave').onclick=async()=>{
+    const arr = _rtCollect(m);
+    const bad = arr.find(x=>!/^\d{1,3}(\.\d{1,3}){3}$/.test(x.ip));
+    if(bad){ alert('فيه آيبي مو صحيح: '+(bad.ip||'فاضي')); return; }
+    state.fiberLogin = { u: m.querySelector('#frUser').value.trim(), p: m.querySelector('#frPass').value.trim() };
+    state.wirelessRouters = arr.map(x=>({ ip:x.ip, mode:x.mode==='up'?'up':'p', u: x.mode==='up'?x.u:'', p:x.p }));
+    await saveState();
+    showSavedToast('✅ انحفظ، تحدّثت صفحات المشتركين',2500);
+    m.style.display='none';
+  };
+}
+document.getElementById('btnRouters').addEventListener('click', openRouters);
 
 // رصيد البرج (يكتبه صاحب البرنامج بخانة فوق كلمة EarthLink) ومقارنته بالمطلوب للمنتهين
 setTimeout(function(){
