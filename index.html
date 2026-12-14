@@ -682,7 +682,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.48 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.49 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -4281,7 +4281,7 @@ function buildPortalMap(){
       h: (function(){ const seen={}; return (s.history||[]).filter(x=>x.toExpiry && x.fromExpiry && x.toExpiry > x.fromExpiry).map(x=>{ const dt=x.date||''; const st=/اشتراك جديد/.test(x.label||'') ? x.fromExpiry : (x.fromExpiry > dt ? x.fromExpiry : dt); return {d:dt, s:st, t:x.toExpiry}; }).filter(x=>x.t > x.s && !seen[x.s+'|'+x.t] && (seen[x.s+'|'+x.t]=1)).slice(-2).reverse(); })(),
       ad: String(state.portalAd||''), ads: (state.portalAds||[]).filter(x=>x.on && !x.k).map(x=>x.t), al: (state.portalAds||[]).filter(x=>x.on).map(x=>({t: x.k? x.t : '📢 '+x.t, u: x.u||''})), rcode: refCodeOf(k), rn: (state.referrals||[]).filter(r=>r.ref===k && !r.given).length, ro: String(state.refOffer||REF_OFFER_DEFAULT) };
     if(/fiber/i.test(e.l) && state.fiberLogin && state.fiberLogin.u){ e.fu = state.fiberLogin.u; e.fp = state.fiberLogin.p||''; }
-    e.wr = (state.wirelessRouters||[]).filter(x=>x.ip).map(x=>({ ip:x.ip, mode:x.mode==='up'?'up':'p', u:x.u||'', p:x.p||'' }));
+    e.wr = (state.wirelessRouters||[]).filter(x=>x.ip).map(x=>({ ip:x.ip, mode:x.mode==='up'?'up':'p', u:x.u||'', p:x.p||'', n:x.n||'' }));
     map[k] = e;
     const p = k.split('@')[0];
     prefixCount[p] = (prefixCount[p]||0)+1;
@@ -5110,11 +5110,12 @@ function _rtRowHtml(x){
     <select class="rtMode" style="padding:7px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"><option value="p" ${up?'':'selected'}>خانة وحدة (باسورد)</option><option value="up" ${up?'selected':''}>خانتين (أدمن وباسورد)</option></select>
     <input class="rtU" value="${escapeHtml(x.u||'')}" placeholder="الأدمن" style="flex:1; min-width:100px; padding:7px; border:1px solid #ccc; border-radius:8px; direction:ltr; font-family:inherit; display:${up?'block':'none'};">
     <input class="rtP" value="${escapeHtml(x.p||'')}" placeholder="الباسوورد" style="flex:1; min-width:100px; padding:7px; border:1px solid #ccc; border-radius:8px; direction:ltr; font-family:inherit;">
+    <input class="rtN" value="${escapeHtml(x.n||'')}" placeholder="ملاحظة (مثل تيبلينك)" style="flex:1; min-width:100px; padding:7px; border:1px solid #ccc; border-radius:8px; font-family:inherit;">
     <button class="rtDel" style="border:none; background:#f3d6d6; border-radius:8px; padding:6px 10px; cursor:pointer;">🗑</button>
   </div>`;
 }
 function _rtCollect(m){
-  return [...m.querySelectorAll('.rtRow')].map(r=>({ ip: r.querySelector('.rtIp').value.trim(), mode: r.querySelector('.rtMode').value, u: r.querySelector('.rtU').value.trim(), p: r.querySelector('.rtP').value.trim() })).filter(x=>x.ip || x.p || x.u);
+  return [...m.querySelectorAll('.rtRow')].map(r=>({ ip: r.querySelector('.rtIp').value.trim(), mode: r.querySelector('.rtMode').value, u: r.querySelector('.rtU').value.trim(), p: r.querySelector('.rtP').value.trim(), n: r.querySelector('.rtN').value.trim().slice(0,30) })).filter(x=>x.ip || x.p || x.u);
 }
 function openRouters(){
   let m=document.getElementById('rtModal');
@@ -5158,10 +5159,8 @@ function openRouters(){
     const arr = _rtCollect(m);
     const bad = arr.find(x=>!/^\d{1,3}(\.\d{1,3}){3}$/.test(x.ip));
     if(bad){ alert('فيه آيبي مو صحيح: '+(bad.ip||'فاضي')); return; }
-    const ips = arr.map(x=>x.ip);
-    if(new Set(ips).size!==ips.length){ alert('فيه آيبي مكرر، كل آيبي مرة وحدة'); return; }
     state.fiberLogin = { u: m.querySelector('#frUser').value.trim(), p: m.querySelector('#frPass').value.trim() };
-    state.wirelessRouters = arr.map(x=>({ ip:x.ip, mode:x.mode==='up'?'up':'p', u: x.mode==='up'?x.u:'', p:x.p }));
+    state.wirelessRouters = arr.map(x=>({ ip:x.ip, mode:x.mode==='up'?'up':'p', u: x.mode==='up'?x.u:'', p:x.p, n:x.n||'' }));
     m.style.display='none';
     showSavedToast('✅ انحفظ، تحدّثت صفحات المشتركين',2500);
     await saveState();

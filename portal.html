@@ -311,7 +311,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 66 ✅ — تعديل 2026-12-14</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 67 ✅ — تعديل 2026-12-14</div>
 </div>
 
 
@@ -699,7 +699,7 @@ document.getElementById('cardHost').addEventListener('click', async e=>{
 const ROUTER_FIBER_IP = '192.168.100.1';
 const ROUTER_WIRELESS_IPS = ['192.168.0.1','192.168.1.1','192.168.3.1'];
 function _rKey(en){ return 'qasm_router_'+String(en||''); }
-function _rGet(en){ try{ const o=JSON.parse(localStorage.getItem(_rKey(en))||'null'); if(!o||typeof o!=='object') return {main:'',extra:[],names:{},pw:{}}; return {main:o.main||'', extra:Array.isArray(o.extra)?o.extra:[], names:(o.names&&typeof o.names==='object')?o.names:{}, pw:(o.pw&&typeof o.pw==='object')?o.pw:{}}; }catch(e){ return {main:'',extra:[],names:{},pw:{}}; } }
+function _rGet(en){ try{ const o=JSON.parse(localStorage.getItem(_rKey(en))||'null'); if(!o||typeof o!=='object') return {main:'',extra:[],names:{},pw:{},modes:{}}; return {main:o.main||'', extra:Array.isArray(o.extra)?o.extra:[], names:(o.names&&typeof o.names==='object')?o.names:{}, pw:(o.pw&&typeof o.pw==='object')?o.pw:{}, modes:(o.modes&&typeof o.modes==='object')?o.modes:{}}; }catch(e){ return {main:'',extra:[],names:{},pw:{},modes:{}}; } }
 function _rSet(en,o){ try{ localStorage.setItem(_rKey(en), JSON.stringify(o)); }catch(e){} }
 function _rIsFiber(lt){ return /fiber/i.test(String(lt||'')); }
 const _rNames = ['الراوتر الثاني','الراوتر الثالث','الراوتر الرابع','الراوتر الخامس','الراوتر السادس','الراوتر السابع','الراوتر الثامن','الراوتر التاسع','الراوتر العاشر'];
@@ -718,7 +718,8 @@ const GUIDE_HTML = '<div style="text-align:right; background:#fff; border:1px so
  + '<div style="margin-top:4px; color:#555; font-size:12px;">الخطوات عامة، وممكن تختلف شوي حسب نوع الراوتر.</div></div>';
 function fiberCredsHtml(u,p){ return '<div style="margin:8px 0 0; font-size:13px; color:#222; background:#fff; border:1px solid #9cc0ea; border-radius:12px; padding:8px; text-align:center; line-height:1.8;"><div style="font-weight:800; color:#1662ad;">🔐 كلمة سر الراوتر الضوئي</div><div style="direction:ltr;">User: <b>'+escapeHtml(u||'')+'</b><br>Password: <b>'+escapeHtml(p||'')+'</b></div></div>'; }
 function _wrGet(box){ try{ const a=JSON.parse(box.dataset.wr||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
-function _wrFind(wr, ip){ return (wr||[]).find(x=>x.ip===ip) || null; }
+function _wrFind(wr, ip, mode){ return (wr||[]).find(x=>x.ip===ip && (!mode || x.mode===mode)) || (wr||[]).find(x=>x.ip===ip) || null; }
+function _wrOpts(wr){ return (wr||[]).map(x=>'<option value="'+escapeHtml(x.ip+'|'+x.mode)+'">'+escapeHtml(x.ip+' — '+(x.mode==='up'?'أدمن وباسورد':'باسورد بس')+(x.n?' — '+x.n:''))+'</option>').join(''); }
 function _wrCredHtml(ent){
   let h = '<div style="font-size:12.5px; margin-bottom:4px;">كلمة سر هذا الراوتر:</div>';
   if(ent.mode==='up') h += '<div style="direction:ltr; font-size:16px; font-weight:800; color:#1662ad; word-break:break-all;">User: '+escapeHtml(ent.u||'')+'</div>';
@@ -734,10 +735,11 @@ function _wifiPanel(box, en, edit){
     p.innerHTML = '<div style="margin-top:10px; background:#fff; border:1px solid #9cc0ea; border-radius:12px; padding:10px; text-align:center;"><div style="font-size:12.5px; margin-bottom:6px;">اكتب كلمة سر الواي فاي وتنحفظ عندك:</div><input type="text" class="wIn" value="'+escapeHtml(pw)+'" style="width:100%; box-sizing:border-box; padding:8px; border-radius:10px; border:1.5px solid #9cc0ea; font-size:15px; direction:ltr; text-align:center; font-family:inherit; margin-bottom:6px;"> '+_rBtn('','💾 حفظ','rbtn-wsave',_rSmall)+'</div>';
   }
 }
+function st0mode(en){ return _rGet(en).modes || {}; }
 function _rpPanel(box, en, ip, edit){
   const p = box.querySelector('.rpPanel');
   const W = 'margin-top:10px; background:#fff; border:1px solid #9cc0ea; border-radius:12px; padding:10px; text-align:center;';
-  const ent = _wrFind(_wrGet(box), ip);
+  const ent = _wrFind(_wrGet(box), ip, (st0mode(en)[ip]||''));
   if(ent){ p.innerHTML = '<div style="'+W+'">'+_wrCredHtml(ent)+'</div>'; return; }
   const st = _rGet(en); const pw = st.pw[ip] || '';
   if(pw && !edit){
@@ -762,7 +764,7 @@ function routerBlockHtml(v){
   } else {
     h += '<div style="font-size:12.5px; color:#333; margin-bottom:6px;">اختر الآيبي اللي يطابق راوترك:</div>';
     if(wr.length){
-      h += '<div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; align-items:center;"><select class="rSel" style="font-family:inherit; font-size:14px; padding:7px; border-radius:10px; border:1.5px solid #9cc0ea; direction:ltr;"><option value="">— اختر —</option>'+wr.filter((x,i,a)=>a.findIndex(y=>y.ip===x.ip)===i).map(x=>'<option value="'+escapeHtml(x.ip)+'">'+escapeHtml(x.ip)+'</option>').join('')+'</select></div><div style="margin-top:8px;"><input class="rName" type="text" maxlength="30" placeholder="اسم الراوتر، مكتوب بظهره (مثل TP-Link أو Tenda)" style="width:100%; box-sizing:border-box; padding:8px; border-radius:10px; border:1.5px solid #9cc0ea; font-size:14px; font-family:inherit; text-align:center;"></div><div style="margin-top:8px;">'+_rBtn('','✅ احفظه كرئيسي','rbtn-pick',_rSmall)+'</div>';
+      h += '<div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; align-items:center;"><select class="rSel" style="font-family:inherit; font-size:14px; padding:7px; border-radius:10px; border:1.5px solid #9cc0ea; direction:ltr;"><option value="">— اختر —</option>'+_wrOpts(wr)+'</select></div><div style="margin-top:8px;"><input class="rName" type="text" maxlength="30" placeholder="اسم الراوتر، مكتوب بظهره (مثل TP-Link أو Tenda)" style="width:100%; box-sizing:border-box; padding:8px; border-radius:10px; border:1.5px solid #9cc0ea; font-size:14px; font-family:inherit; text-align:center;"></div><div style="margin-top:8px;">'+_rBtn('','✅ احفظه كرئيسي','rbtn-pick',_rSmall)+'</div>';
     } else {
       h += '<div style="font-size:12.5px; color:#8a5a00;">ما انضافت آيبيات بعد، تواصل مع قاسم.</div>';
     }
@@ -816,25 +818,27 @@ document.addEventListener('click', e=>{
   if(b.classList.contains('rbtn-open')){ window.open('http://'+ip,'_blank','noopener'); return; }
   if(b.classList.contains('rbtn-add')){
     const st0 = _rGet(en); const used = [st0.main].concat(st0.extra||[]);
-    const opts = _wrGet(box).filter((x,i,a)=>!used.includes(x.ip) && a.findIndex(y=>y.ip===x.ip)===i);
+    const opts = _wrGet(box);
     const p = box.querySelector('.addPanel');
     if(!opts.length){ p.innerHTML = '<div style="margin-top:8px; font-size:12.5px; color:#8a5a00;">ما عندك آيبيات متاحة، تواصل مع قاسم.</div>'; return; }
-    p.innerHTML = '<div style="margin-top:10px; background:#fff; border:1px solid #9cc0ea; border-radius:12px; padding:10px; text-align:center;"><div style="font-size:12.5px; margin-bottom:6px;">اختر آيبي الراوتر الإضافي:</div><select class="rSel2" style="font-family:inherit; font-size:14px; padding:7px; border-radius:10px; border:1.5px solid #9cc0ea; direction:ltr;"><option value="">— اختر —</option>'+opts.map(x=>'<option value="'+escapeHtml(x.ip)+'">'+escapeHtml(x.ip)+'</option>').join('')+'</select><div style="margin-top:6px;"><input class="rName2" type="text" maxlength="30" placeholder="اسم الراوتر، مكتوب بظهره" style="width:100%; box-sizing:border-box; padding:8px; border-radius:10px; border:1.5px solid #9cc0ea; font-size:14px; font-family:inherit; text-align:center;"></div><div style="margin-top:6px;">'+_rBtn('','✅ أضف','rbtn-addpick',_rSmall)+'</div></div>';
+    p.innerHTML = '<div style="margin-top:10px; background:#fff; border:1px solid #9cc0ea; border-radius:12px; padding:10px; text-align:center;"><div style="font-size:12.5px; margin-bottom:6px;">اختر آيبي الراوتر الإضافي:</div><select class="rSel2" style="font-family:inherit; font-size:14px; padding:7px; border-radius:10px; border:1.5px solid #9cc0ea; direction:ltr;"><option value="">— اختر —</option>'+_wrOpts(opts)+'</select><div style="margin-top:6px;"><input class="rName2" type="text" maxlength="30" placeholder="اسم الراوتر، مكتوب بظهره" style="width:100%; box-sizing:border-box; padding:8px; border-radius:10px; border:1.5px solid #9cc0ea; font-size:14px; font-family:inherit; text-align:center;"></div><div style="margin-top:6px;">'+_rBtn('','✅ أضف','rbtn-addpick',_rSmall)+'</div></div>';
     return;
   }
   if(b.classList.contains('rbtn-addpick')){
-    const val = box.querySelector('.rSel2').value;
-    if(!val){ alert('اختر الآيبي'); return; }
+    const raw = box.querySelector('.rSel2').value;
+    if(!raw){ alert('اختر الآيبي'); return; }
+    const [val, vmode] = raw.split('|');
     const nmv = (box.querySelector('.rName2').value||'').trim().slice(0,30);
-    const s2 = _rGet(en); s2.extra = [...new Set([...(s2.extra||[]), val])]; if(nmv) s2.names[val] = nmv;
+    const s2 = _rGet(en); s2.extra = [...new Set([...(s2.extra||[]), val])]; if(nmv) s2.names[val] = nmv; s2.modes[val] = vmode;
     _rSet(en, s2); again(); return;
   }
   const st = _rGet(en);
   if(b.classList.contains('rbtn-pick')){
-    const sel = box.querySelector('.rSel'); const val = sel ? sel.value : '';
-    if(!val){ alert('اختر الآيبي'); return; }
+    const sel = box.querySelector('.rSel'); const raw = sel ? sel.value : '';
+    if(!raw){ alert('اختر الآيبي'); return; }
+    const [val, vmode] = raw.split('|');
     const rn = box.querySelector('.rName'); const nmv = rn ? (rn.value||'').trim().slice(0,30) : '';
-    st.main = val; if(nmv) st.names[val] = nmv; _rSet(en, st); again(); return;
+    st.main = val; st.modes[val] = vmode; if(nmv) st.names[val] = nmv; _rSet(en, st); again(); return;
   }
   if(b.classList.contains('rbtn-reset')){ st.main = ''; _rSet(en, st); }
   else if(b.classList.contains('rbtn-del')){ st.extra = (st.extra||[]).filter(i=>i!==ip); _rSet(en, st); }
