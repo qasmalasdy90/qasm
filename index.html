@@ -682,7 +682,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.57 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.63 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -4125,6 +4125,37 @@ function buildMonthlyTrendHtml(){
 
 function expGroup(s){ if(statusOf(s).cls==='bad') return Math.ceil(-hoursLeft(s)/24) <= 5 ? 'x' : 'old'; if(hoursLeft(s) < 24) return 'x'; return 'act'; }
 function expRecent(s){ return expGroup(s)==='x'; }
+// أيام ثابتة تنحفظ: المنتهين خلال كم يوم، واللي يخلصون خلال كم يوم
+function prDays(key, def){
+  const v = parseInt(localStorage.getItem(key), 10);
+  return isNaN(v) ? def : Math.max(0, Math.min(60, v));
+}
+function prWindow(){
+  const A = prDays('prExpDays', 5), B = prDays('prUpDays', 1);
+  let ec=0, et=0, uc=0, ut=0;
+  (state.subscribers||[]).forEach(s=>{
+    if(s.subType==='Business Pro') return;
+    if(subTypeWholesale[s.subType]===undefined) return;
+    const h = hoursLeft(s);
+    if(h < 0 && h > -A*24){ ec++; et += subTypeWholesale[s.subType]; }
+    else if(h >= 0 && h < B*24){ uc++; ut += subTypeWholesale[s.subType]; }
+  });
+  return {A, B, ec, et, uc, ut, total: et+ut};
+}
+function prWinHtml(){
+  const w = prWindow();
+  return `المنتهين خلال ${w.A} أيام: <b>${w.ec}</b> مشترك، المبلغ <b>${fmtMoney(w.et)}</b> د.ع<br>`+
+         `اللي يخلصون خلال ${w.B} أيام: <b>${w.uc}</b> مشترك، المبلغ <b>${fmtMoney(w.ut)}</b> د.ع<br>`+
+         `<b style="color:#b35a00;">المجموع: ${fmtMoney(w.total)} د.ع</b>`;
+}
+function prUpHtml(){ return fmtMoney(prWindow().total); }
+function prUpdate(){
+  const ea = document.getElementById('prExpDays'), ub = document.getElementById('prUpDays');
+  if(ea) localStorage.setItem('prExpDays', String(Math.max(0, Math.min(60, Number(ea.value)||0))));
+  if(ub) localStorage.setItem('prUpDays', String(Math.max(0, Math.min(60, Number(ub.value)||0))));
+  const r1 = document.getElementById('prWinRes'); if(r1) r1.innerHTML = prWinHtml();
+  const r2 = document.getElementById('prUpRes'); if(r2) r2.innerHTML = prUpHtml();
+}
 function pkgRows(){
   const m={}; (state.subscribers||[]).forEach(s=>{ const k=s.subType||'غير محدد'; if(k==='Business Pro') return; (m[k]=m[k]||{a:0,t:0,r:0}).t++; const g=expGroup(s); if(g==='act') m[k].a++; else if(g==='x') m[k].r++; });
   const order=['Economy','Plus','Standard','Turbo'];
@@ -4167,7 +4198,12 @@ function buildCountsHtml(){
     <table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr style="background:#f2f2f2;"><th style="padding:5px 4px; text-align:right;">النوع</th><th style="padding:5px 4px;">فعّال</th><th style="padding:5px 4px;">منتهي</th><th style="padding:5px 4px;">المجموع</th></tr></thead><tbody>`;
   const pkgHead = `<h4 style="margin:14px 0 6px; color:#333;">📦 عدد المشتركين حسب الباقة</h4>
     <table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr style="background:#f2f2f2;"><th style="padding:5px 4px; text-align:right;">النوع</th><th style="padding:5px 4px;">فعّال</th><th style="padding:5px 4px;">منتهي (لحد 5 أيام)</th><th style="padding:5px 4px;">مطلوب (× جملة)</th></tr></thead><tbody>`;
-  return pkgHead + pkgRows() + '</tbody></table>' +
+  const winBox = `<div style="margin:4px 0 8px; padding:8px; background:#e8f1fb; border-radius:8px; font-size:12.5px; color:#333; line-height:2;">
+    المنتهين خلال <input id="prExpDays" type="number" min="0" max="60" value="${prDays('prExpDays',5)}" oninput="prUpdate()" style="width:55px; padding:3px; border:1px solid #bbb; border-radius:6px; font-family:inherit;"> أيام<br>
+    اللي يخلصون خلال <input id="prUpDays" type="number" min="0" max="60" value="${prDays('prUpDays',1)}" oninput="prUpdate()" style="width:55px; padding:3px; border:1px solid #bbb; border-radius:6px; font-family:inherit;"> أيام
+    <div id="prWinRes" style="margin-top:4px;">${prWinHtml()}</div>
+  </div>`;
+  return winBox + pkgHead + pkgRows() + '</tbody></table>' +
          head('📡 عدد المشتركين حسب نوع الخط') + tally(s=>s.lineType, ['EarthLink Wireless','EarthLink Fiber']) + '</tbody></table>';
 }
 function renderProfitsReport(){
@@ -4263,7 +4299,7 @@ function renderProfitsReport(){
       📋 ديون المشتركين - المجموع: <b style="color:#b3413e;">${fmtMoney(debtTotal)}</b> د.ع
     </div>
     <div style="margin-top:6px; padding:10px; background:#fff8e1; border-radius:8px; font-size:12.5px; color:#333;">
-      📋 مجموع الاشتراكات المنتهية (لحد 5 أيام): <b style="color:#b35a00;">${fmtMoney(expiredDueTotal())}</b> د.ع
+      📋 مجموع الاشتراكات المنتهية والتي سوف تنتهي: <b style="color:#b35a00;"><span id="prUpRes">${prUpHtml()}</span></b> د.ع
     </div>
 
     <h4 style="margin:16px 0 6px; color:#333;">🔴 ديون (باقي عليه مبلغ متبقي)</h4>
@@ -4332,9 +4368,11 @@ function buildPortalMap(){
   (state.subscribers||[]).forEach(s=>{
     const k = String(s.nameEn||'').trim().toLowerCase();
     if(!k) return;
+    const _debt = remainingDebtOf(s)||0;
+    const _vis = (state.portalAds||[]).filter(x=> x.on && _adVisible(x, _debt, _affOf(s)));
     const e = { n: s.name||'', en: s.nameEn||'', t: s.subType||'', l: s.lineType||'', rc: s.routerCode||'', sd: s.subscriptionDate||'', st: s.subscriptionTime||'', e: s.expiryDate||'', x: s.expiryTime||'', p: s.price||0, pd: s.paid||0, nt: s.notes||'', no: s.receiptNo||'', d: remainingDebtOf(s)||0,
       h: (function(){ const seen={}; return (s.history||[]).filter(x=>x.toExpiry && x.fromExpiry && x.toExpiry > x.fromExpiry).map(x=>{ const dt=x.date||''; const st=/اشتراك جديد/.test(x.label||'') ? x.fromExpiry : (x.fromExpiry > dt ? x.fromExpiry : dt); return {d:dt, s:st, t:x.toExpiry}; }).filter(x=>x.t > x.s && !seen[x.s+'|'+x.t] && (seen[x.s+'|'+x.t]=1)).slice(-2).reverse(); })(),
-      ad: String(state.portalAd||''), ads: (state.portalAds||[]).filter(x=>x.on && !x.k).map(x=>x.t), al: (state.portalAds||[]).filter(x=>x.on).map(x=>({t: x.k? x.t : '📢 '+x.t, u: x.u||''})), rcode: refCodeOf(k), rn: (state.referrals||[]).filter(r=>r.ref===k && !r.given).length, ro: String(state.refOffer||REF_OFFER_DEFAULT) };
+      ad: String((_vis[0]&&_vis[0].t)||''), ads: _vis.filter(x=>!x.k).map(x=>x.t), al: _vis.map(x=>({t: x.k? x.t : '📢 '+x.t, u: x.u||''})), rcode: refCodeOf(k), rn: (state.referrals||[]).filter(r=>r.ref===k && !r.given).length, ro: String(state.refOffer||REF_OFFER_DEFAULT) };
     map[k] = e;
     const p = k.split('@')[0];
     prefixCount[p] = (prefixCount[p]||0)+1;
@@ -4576,6 +4614,20 @@ function defaultAds(){
     {id:'d9', k:1, on:true, t:'🛍 ادخل إلى رابط مكتب العقيلة — قاسم الأسدي، وشوف عروض المكتب', u:'https://qasmalasdy90.github.io/Alaqelah/'}
   ];
 }
+// ---- استهداف الإعلان: البرج الأول / الثاني (حسب اسم المستخدم @vzggx2 أو @vzgg3) + اللي عليهم دين ----
+function _affOf(s){ return String(s.nameEn||'').split('@')[1] ? String(s.nameEn).split('@')[1].trim().toLowerCase() : ''; }
+function _adAudHtml(x){
+  const tg = Array.isArray(x.tg) ? x.tg : [];
+  const dbt = !!x.dbt;
+  const cb = (cls,val,lbl,on) => `<label style="display:inline-flex; align-items:center; gap:4px; margin:2px 8px 2px 0; font-size:13px; cursor:pointer;"><input type="checkbox" class="${cls}" value="${val}" ${on?'checked':''}>${lbl}</label>`;
+  return `<div class="adAudBox" style="margin-bottom:6px;"><span style="font-size:12px; color:#667;">يطلع لـ: </span>${cb('adTg','vzggx2','البرج الأول',tg.includes('vzggx2'))}${cb('adTg','vzgg3','البرج الثاني',tg.includes('vzgg3'))}${cb('adDbt','1','اللي عليهم دين',dbt)}</div>`;
+}
+function _adVisible(x, debt, aff){
+  const tg = Array.isArray(x.tg) ? x.tg : [];
+  if(tg.length && !tg.includes(aff)) return false;
+  if(x.dbt && !(debt > 0)) return false;
+  return true;
+}
 function adsList(){
   if(!Array.isArray(state.portalAds)){ state.portalAds = state.portalAd ? [{id:'a'+Date.now(), t:String(state.portalAd), on:true}] : []; }
   if(state.adsSeedV !== 1){ state.portalAds = state.portalAds.concat(defaultAds()); state.adsSeedV = 1; }
@@ -4595,19 +4647,22 @@ document.getElementById('btnPortalAd').addEventListener('click', ()=>{
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b style="font-size:16px;">📢 إعلانات المشتركين</b><button type="button" class="tbtn" id="adClose">✖ إغلاق</button></div>
       <div style="font-size:12.5px; color:#667; margin-bottom:8px; line-height:1.7;">هاي كل الإعلانات اللي تطلع بشريط الإعلانات بصفحة كل مشترك (تتبدل كل 5 ثواني). تقدر تعدّل أو توقف أو تحذف أي واحد. وفوقهم يطلع تلقائياً الترحيب باسم المشترك وديونه وتاريخ انتهائه ورقم إحالته.</div>
       <textarea id="adNew" rows="2" placeholder="اكتب إعلان جديد..." style="width:100%; box-sizing:border-box; padding:10px; border:1.5px solid #ccc; border-radius:10px; font-family:inherit; font-size:15px;"></textarea>
+      <div id="adNewAud">${_adAudHtml({})}</div>
       <button type="button" class="tbtn" id="adAdd" style="width:100%; margin:6px 0 12px; background:#1e8a50; color:#fff; font-weight:800;">➕ إضافة إعلان</button>
       <div id="adRows">${list.length? list.map((x,i)=>`<div data-i="${i}" style="border:1.5px solid ${x.on?'#a9d6b9':'#ddd'}; background:${x.on?'#f3fbf6':'#f6f6f6'}; border-radius:10px; padding:9px; margin-bottom:8px;">
         <div class="adTxt" style="white-space:pre-wrap; line-height:1.7; ${x.on?'':'color:#999;'}">${x.on?'':'⏸ (موقوف) '}${escapeHtml(x.t)}</div>
         <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
+          ${_adAudHtml(x)}
           <button type="button" class="tbtn adEdit">✏️ تعديل</button>
           <button type="button" class="tbtn adTog">${x.on?'⏸ إيقاف':'▶️ تشغيل'}</button>
           <button type="button" class="tbtn danger adDel">🗑 حذف</button>
         </div></div>`).join('') : '<div class="hint">ما اكو إعلانات بعد.</div>'}</div></div>`;
     m.querySelector('#adClose').onclick = ()=> m.style.display='none';
-    m.querySelector('#adAdd').onclick = async()=>{ const t=m.querySelector('#adNew').value.trim(); if(!t) return; adsList().unshift({id:'a'+Date.now(), t, on:true}); await persist('✅ انضاف الإعلان وراح يطلع للمشتركين'); };
+    m.querySelector('#adAdd').onclick = async()=>{ const t=m.querySelector('#adNew').value.trim(); if(!t) return; adsList().unshift({id:'a'+Date.now(), t, on:true, tg: [...m.querySelectorAll('#adNewAud .adTg:checked')].map(c=>c.value), dbt: !!m.querySelector('#adNewAud .adDbt:checked')}); await persist('✅ انضاف الإعلان وراح يطلع للمشتركين'); };
     m.querySelectorAll('#adRows [data-i]').forEach(row=>{
       const i=Number(row.dataset.i);
-      row.querySelector('.adTog').onclick = async()=>{ adsList()[i].on=!adsList()[i].on; await persist(adsList()[i].on?'✅ انشغّل':'⏸ انوقف'); };
+      row.querySelectorAll('.adTg,.adDbt').forEach(inp=> inp.onchange = async()=>{ adsList()[i].tg = [...row.querySelectorAll('.adTg:checked')].map(c=>c.value); adsList()[i].dbt = !!row.querySelector('.adDbt:checked'); await persist('✅ انحفظ الاستهداف'); });
+      row.querySelector('.adTog').onclick =async()=>{ adsList()[i].on=!adsList()[i].on; await persist(adsList()[i].on?'✅ انشغّل':'⏸ انوقف'); };
       row.querySelector('.adDel').onclick = async()=>{ if(!confirm('حذف هذا الإعلان؟')) return; adsList().splice(i,1); await persist('✅ انحذف'); };
       row.querySelector('.adEdit').onclick = ()=>{
         row.querySelector('.adTxt').outerHTML = '<textarea class="adTa" rows="3" style="width:100%; box-sizing:border-box; padding:8px; border:1.5px solid #ccc; border-radius:8px; font-family:inherit; font-size:15px;">'+escapeHtml(adsList()[i].t)+'</textarea>';
