@@ -682,7 +682,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.63 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.64 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -4619,13 +4619,15 @@ function _affOf(s){ return String(s.nameEn||'').split('@')[1] ? String(s.nameEn)
 function _adAudHtml(x){
   const tg = Array.isArray(x.tg) ? x.tg : [];
   const dbt = !!x.dbt;
+  const pdo = !!x.paidOnly;
   const cb = (cls,val,lbl,on) => `<label style="display:inline-flex; align-items:center; gap:4px; margin:2px 8px 2px 0; font-size:13px; cursor:pointer;"><input type="checkbox" class="${cls}" value="${val}" ${on?'checked':''}>${lbl}</label>`;
-  return `<div class="adAudBox" style="margin-bottom:6px;"><span style="font-size:12px; color:#667;">يطلع لـ: </span>${cb('adTg','vzggx2','البرج الأول',tg.includes('vzggx2'))}${cb('adTg','vzgg3','البرج الثاني',tg.includes('vzgg3'))}${cb('adDbt','1','اللي عليهم دين',dbt)}</div>`;
+  return `<div class="adAudBox" style="margin-bottom:6px;"><span style="font-size:12px; color:#667;">يطلع لـ: </span>${cb('adTg','vzggx2','البرج الأول',tg.includes('vzggx2'))}${cb('adTg','vzgg3','البرج الثاني',tg.includes('vzgg3'))}${cb('adDbt','1','اللي عليهم دين',dbt)}${cb('adPd','1','المسددين بس',pdo)}</div>`;
 }
 function _adVisible(x, debt, aff){
   const tg = Array.isArray(x.tg) ? x.tg : [];
   if(tg.length && !tg.includes(aff)) return false;
   if(x.dbt && !(debt > 0)) return false;
+  if(x.paidOnly && debt > 0) return false;
   return true;
 }
 function adsList(){
@@ -4639,6 +4641,12 @@ document.getElementById('btnPortalAd').addEventListener('click', ()=>{
     m = document.createElement('div'); m.id='adModal';
     m.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:10002; padding:16px; overflow-y:auto;';
     document.body.appendChild(m);
+    // "اللي عليهم دين" و"المسددين بس" ما ينجمعون: إذا وحدة انعلمت تنفك الثانية
+    m.addEventListener('change', e=>{
+      const t=e.target; if(!t || !t.checked) return;
+      if(t.classList.contains('adDbt')){ const box=t.closest('.adAudBox'); const o=box && box.querySelector('.adPd'); if(o) o.checked=false; }
+      if(t.classList.contains('adPd')){ const box=t.closest('.adAudBox'); const o=box && box.querySelector('.adDbt'); if(o) o.checked=false; }
+    }, true);
   }
   const persist = async(msg)=>{ const act=adsList().filter(x=>x.on); state.portalAd = act.length ? act[0].t : ''; await saveState(); if(msg) showSavedToast(msg,1800); draw(); };
   const draw = ()=>{
@@ -4658,10 +4666,10 @@ document.getElementById('btnPortalAd').addEventListener('click', ()=>{
           <button type="button" class="tbtn danger adDel">🗑 حذف</button>
         </div></div>`).join('') : '<div class="hint">ما اكو إعلانات بعد.</div>'}</div></div>`;
     m.querySelector('#adClose').onclick = ()=> m.style.display='none';
-    m.querySelector('#adAdd').onclick = async()=>{ const t=m.querySelector('#adNew').value.trim(); if(!t) return; adsList().unshift({id:'a'+Date.now(), t, on:true, tg: [...m.querySelectorAll('#adNewAud .adTg:checked')].map(c=>c.value), dbt: !!m.querySelector('#adNewAud .adDbt:checked')}); await persist('✅ انضاف الإعلان وراح يطلع للمشتركين'); };
+    m.querySelector('#adAdd').onclick = async()=>{ const t=m.querySelector('#adNew').value.trim(); if(!t) return; adsList().unshift({id:'a'+Date.now(), t, on:true, tg: [...m.querySelectorAll('#adNewAud .adTg:checked')].map(c=>c.value), dbt: !!m.querySelector('#adNewAud .adDbt:checked'), paidOnly: !!m.querySelector('#adNewAud .adPd:checked')}); await persist('✅ انضاف الإعلان وراح يطلع للمشتركين'); };
     m.querySelectorAll('#adRows [data-i]').forEach(row=>{
       const i=Number(row.dataset.i);
-      row.querySelectorAll('.adTg,.adDbt').forEach(inp=> inp.onchange = async()=>{ adsList()[i].tg = [...row.querySelectorAll('.adTg:checked')].map(c=>c.value); adsList()[i].dbt = !!row.querySelector('.adDbt:checked'); await persist('✅ انحفظ الاستهداف'); });
+      row.querySelectorAll('.adTg,.adDbt,.adPd').forEach(inp=> inp.onchange = async()=>{ adsList()[i].tg = [...row.querySelectorAll('.adTg:checked')].map(c=>c.value); adsList()[i].dbt = !!row.querySelector('.adDbt:checked'); adsList()[i].paidOnly = !!row.querySelector('.adPd:checked'); await persist('✅ انحفظ الاستهداف'); });
       row.querySelector('.adTog').onclick =async()=>{ adsList()[i].on=!adsList()[i].on; await persist(adsList()[i].on?'✅ انشغّل':'⏸ انوقف'); };
       row.querySelector('.adDel').onclick = async()=>{ if(!confirm('حذف هذا الإعلان؟')) return; adsList().splice(i,1); await persist('✅ انحذف'); };
       row.querySelector('.adEdit').onclick = ()=>{
