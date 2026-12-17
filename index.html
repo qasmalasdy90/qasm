@@ -682,7 +682,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.56 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.57 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -3328,7 +3328,13 @@ async function feedPull(manual){
     const all = [];
     rec.pages.forEach(h => { const r = extractRowsFromHtml('<table><tbody>'+h+'</tbody></table>'); if(r) all.push(...r); });
     const cutoff = new Date(Date.now() - 30*86400000).toISOString().slice(0,10);
-    const rows = all.filter(r => { const p = parseEarthlinkDate(r.expiry); return !p || !p.date || p.date >= cutoff; });
+    // المشترك اللي عليه دين ما مسدد يرجع حتى لو انتهى من أكثر من شهر
+    const rows = all.filter(r => {
+      const p = parseEarthlinkDate(r.expiry);
+      if(!p || !p.date || p.date >= cutoff) return true;
+      const ex = state.subscribers.find(s => s.nameEn === r.username);
+      return !!ex && remainingDebtOf(ex) > 0;
+    });
     if(!rows.length){ if(manual) showSavedToast('⚠️ ما فيه مشتركين حسب الشرط.', 4500); localStorage.setItem('elfeedMergedAt', String(rec.at||Date.now())); return; }
     localStorage.setItem('elfeedMergedAt', String(rec.at||Date.now()));
     showSavedToast('🔄 دمج '+rows.length+' مشترك من الإضافة', 3000);
