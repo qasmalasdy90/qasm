@@ -682,7 +682,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.54 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.56 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -714,7 +714,6 @@ async function cloudLogout(){
       <button class="add-btn" id="btnEarthlinkResellerApp" style="flex:1; background:var(--el-blue,#1a56c4); font-size:12.5px; padding:9px 6px;">📲 فتح تطبيق وكيل ايرثلنك</button>
     </div>
     <div style="display:flex; gap:6px;">
-      <button class="add-btn" id="btnEarthlinkPaste" style="flex:1; background:#c0692b; font-size:12.5px; padding:9px 6px;">📋 لصق نص ودمج</button>
       <button class="add-btn" id="btnEarthlinkPasteMerge" style="flex:1; background:#c0692b; font-size:12.5px; padding:9px 6px;">📋 لصق من الحافظة ودمج</button>
       <button class="add-btn" id="btnEarthlinkUploadHtml" style="flex:1; background:#c0692b; font-size:12.5px; padding:9px 6px;">📁 رفع ملف HTML ودمج</button>
       <input type="file" id="earthlinkHtmlFile" accept=".html,.htm,text/html" style="display:none;">
@@ -3313,23 +3312,32 @@ const EARTHLINK_URL = 'https://admin.earthlink.iq/home.aspx';
 document.getElementById('btnEarthlinkOpen').addEventListener('click', ()=>{
   location.href = EARTHLINK_URL;
 });
-document.getElementById('btnEarthlinkFeedPull').addEventListener('click', async ()=>{
-  if(!sb || !cloudUser){ showSavedToast('⚠️ السحابة مو متصلة، ما أكدر أسحب من الإضافة.', 4500); return; }
-  let rec = null;
+// سحب بيانات الإضافة: يدمج تلقائي كل دقيقة لو فيه بيانات جديدة، والزر يسحب بنفس الطريقة
+// يتجاهل المشتركين اللي انتهى اشتراكهم قبل أكثر من 30 يوم
+async function feedPull(manual){
+  if(!sb || !cloudUser){ if(manual) showSavedToast('⚠️ السحابة مو متصلة، ما أكدر أسحب من الإضافة.', 4500); return; }
+  if(window._feedBusy) return; window._feedBusy = true;
   try{
     const { data, error } = await sb.rpc('qasm_load', { p_pass: cloudUser.pass });
     if(error) throw error;
     const hit = (data||[]).find(r => r.key === 'elfeed');
-    rec = hit ? hit.data : null;
-  }catch(e){ showSavedToast('⚠️ ما قدرت أقرا من السحابة.', 4500); return; }
-  if(!rec || !Array.isArray(rec.pages) || !rec.pages.length){ showSavedToast('⚠️ ما في بيانات من الإضافة لحد الحين.', 4500); return; }
-  const all = [];
-  rec.pages.forEach(h => { const r = extractRowsFromHtml('<table><tbody>'+h+'</tbody></table>'); if(r) all.push(...r); });
-  if(!all.length){ showSavedToast('⚠️ بيانات الإضافة فاضية.', 4500); return; }
-  const mins = Math.round((Date.now() - (rec.at||0)) / 60000);
-  showSavedToast('🔄 سحب '+all.length+' مشترك من الإضافة (قبل '+mins+' دقيقة)', 3500);
-  mergeEarthlinkRows(all);
-});
+    const rec = hit ? hit.data : null;
+    if(!rec || !Array.isArray(rec.pages) || !rec.pages.length){ if(manual) showSavedToast('⚠️ ما في بيانات من الإضافة لحد الحين.', 4500); return; }
+    const lastAt = Number(localStorage.getItem('elfeedMergedAt')||0);
+    if(!manual && (rec.at||0) <= lastAt) return;
+    const all = [];
+    rec.pages.forEach(h => { const r = extractRowsFromHtml('<table><tbody>'+h+'</tbody></table>'); if(r) all.push(...r); });
+    const cutoff = new Date(Date.now() - 30*86400000).toISOString().slice(0,10);
+    const rows = all.filter(r => { const p = parseEarthlinkDate(r.expiry); return !p || !p.date || p.date >= cutoff; });
+    if(!rows.length){ if(manual) showSavedToast('⚠️ ما فيه مشتركين حسب الشرط.', 4500); localStorage.setItem('elfeedMergedAt', String(rec.at||Date.now())); return; }
+    localStorage.setItem('elfeedMergedAt', String(rec.at||Date.now()));
+    showSavedToast('🔄 دمج '+rows.length+' مشترك من الإضافة', 3000);
+    mergeEarthlinkRows(rows);
+  }catch(e){ if(manual) showSavedToast('⚠️ ما قدرت أسحب من السحابة.', 4500); }
+  finally{ window._feedBusy = false; }
+}
+document.getElementById('btnEarthlinkFeedPull').addEventListener('click', ()=> feedPull(true));
+setInterval(()=> feedPull(false), 60000);
 document.getElementById('btnEarthlinkPasteMerge').addEventListener('click', async ()=>{
   let raw = '';
   try{ raw = await navigator.clipboard.readText(); }catch(e){ raw = ''; }
@@ -3483,13 +3491,6 @@ function extractRowsFromPlainText(raw){
 
 
 document.getElementById('btnLogout').addEventListener('click', cloudLogout);
-document.getElementById('btnEarthlinkPaste').addEventListener('click', ()=>{
-  document.getElementById('earthlinkModal').style.display = 'block';
-  document.getElementById('earthlinkModalStatus').innerHTML = '';
-  const box = document.getElementById('earthlinkPasteBox');
-  box.value = '';
-  setTimeout(()=> box.focus(), 50);
-});
 document.getElementById('btnEarthlinkMergeGo').addEventListener('click', ()=>{
   const raw = document.getElementById('earthlinkPasteBox').value;
   const statusEl = document.getElementById('earthlinkModalStatus');
