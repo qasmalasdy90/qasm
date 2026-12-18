@@ -682,7 +682,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.69 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.70 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -5059,6 +5059,7 @@ function openOutDebts(){
     m.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:10004; padding:14px; overflow-y:auto;';
     document.body.appendChild(m);
     m.addEventListener('click', odClick);
+    m.addEventListener('input', e=>{ const t=e.target; if(!t) return; const dg=v=>String(v||'').replace(/[٠-٩]/g, d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); if(t.id==='odNewY' && dg(t.value).length>=4){ const x=m.querySelector('#odNewM'); if(x) x.focus(); } if(t.id==='odNewM' && dg(t.value).length>=2){ const x=m.querySelector('#odNewD'); if(x) x.focus(); } });
     m.addEventListener('change', e=>{ if(e.target && (e.target.id==='odCat'||e.target.id==='odNewCat')){ const o=m.querySelector(e.target.id==='odCat'?'#odCatOther':'#odNewCatOther'); if(o) o.style.display = e.target.value==='أخرى' ? '' : 'none'; } });
   }
   _odSel=null; odRender(); m.style.display='block';
@@ -5068,7 +5069,7 @@ function odRender(){
   let body='';
   if(_odSel){ body = odPersonHtml(_odSel); }
   else{
-    body = `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"><input id="odNewName" placeholder="اسم الزبون" style="flex:2; min-width:120px; padding:9px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"><input id="odNewPhone" placeholder="رقم الواتساب" style="flex:1; min-width:110px; padding:9px; border:1px solid #ccc; border-radius:8px; direction:ltr;"><select id="odNewCat" style="flex:1; min-width:120px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; font-family:inherit;">${OD_CATS.map(c=>'<option>'+c+'</option>').join('')}</select><input id="odNewCatOther" placeholder="اكتب النوع" style="display:none; flex:1; min-width:110px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; font-family:inherit;"><input id="odNewDate" type="text" inputmode="numeric" placeholder="التاريخ (فاضي = اليوم)" style="flex:1; min-width:150px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; direction:ltr;"><input id="odNewAmt" type="number" placeholder="المبلغ (الطلب)" style="flex:1; min-width:110px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; color:#c33f3f; font-weight:700;"><button class="tbtn" data-act="addPerson" style="background:#0d6e7f; border-color:#0d6e7f; color:#fff;">➕ إضافة زبون</button></div>`
+    body = `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"><input id="odNewName" placeholder="اسم الزبون" style="flex:2; min-width:120px; padding:9px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"><input id="odNewPhone" placeholder="رقم الواتساب" style="flex:1; min-width:110px; padding:9px; border:1px solid #ccc; border-radius:8px; direction:ltr;"><select id="odNewCat" style="flex:1; min-width:120px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; font-family:inherit;">${OD_CATS.map(c=>'<option>'+c+'</option>').join('')}</select><input id="odNewCatOther" placeholder="اكتب النوع" style="display:none; flex:1; min-width:110px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; font-family:inherit;"><div style="display:flex; gap:4px; direction:ltr; flex:1; min-width:170px;"><input id="odNewY" type="text" inputmode="numeric" maxlength="4" placeholder="السنة" title="السنة (فاضي = تاريخ اليوم)" style="width:70px; padding:9px 4px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; text-align:center;"><input id="odNewM" type="text" inputmode="numeric" maxlength="2" placeholder="الشهر" style="width:58px; padding:9px 4px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; text-align:center;"><input id="odNewD" type="text" inputmode="numeric" maxlength="2" placeholder="اليوم" style="width:58px; padding:9px 4px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; text-align:center;"></div><input id="odNewAmt" type="number" placeholder="المبلغ (الطلب)" style="flex:1; min-width:110px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; color:#c33f3f; font-weight:700;"><button class="tbtn" data-act="addPerson" style="background:#0d6e7f; border-color:#0d6e7f; color:#fff;">➕ إضافة زبون</button></div>`
       + (L.length ? (()=>{ const old=L.filter(p=>_odBal(p).left>0 && (_odMonths(p).months||0)>=1).length;
           const over=L.filter(_odOver).length, soon=L.filter(_odSoon).length, total=L.reduce((t,p)=>t+_odBal(p).left,0);
           const catT={}; L.forEach(p=>(p.entries||[]).forEach(e=>{ if(e.type!=='pay'){ const k=e.cat||'بدون نوع'; catT[k]=(catT[k]||0)+(Number(e.amount)||0); } }));
@@ -5170,9 +5171,13 @@ function odClick(ev){
     if(!amt||amt<=0){ alert('اكتب المبلغ (الطلب) اللي عليه'); return; }
     let item=(m.querySelector('#odNewCat').value||'').trim();
     if(item==='أخرى'){ item=(m.querySelector('#odNewCatOther').value||'').trim(); if(!item){ alert('اكتب نوع الدين بالمربع'); return; } }
-    let dd=String(m.querySelector('#odNewDate').value||'').replace(/[٠-٩]/g, d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
-    if(!dd) dd=todayISO();
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(dd)){ alert('التاريخ بهالشكل: 2026-10-18 (أو خليه فاضي لتاريخ اليوم)'); return; }
+    const dg=v=>String(v||'').trim().replace(/[٠-٩]/g, d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+    const yy=dg(m.querySelector('#odNewY').value), mm=dg(m.querySelector('#odNewM').value), dd0=dg(m.querySelector('#odNewD').value);
+    let dd=todayISO();
+    if(yy||mm||dd0){
+      if(!/^\d{4}$/.test(yy) || !/^\d{1,2}$/.test(mm) || !/^\d{1,2}$/.test(dd0)){ alert('اكتب التاريخ: السنة (4 أرقام)، والشهر، واليوم. أو خلّيها كلها فاضية لتاريخ اليوم'); return; }
+      dd=yy+'-'+mm.padStart(2,'0')+'-'+dd0.padStart(2,'0');
+    }
     const ent={id:'e'+Date.now(), type:'debt', date:dd, desc:'', amount:amt, cat:item};
     const ex=L.find(x=>String(x.name||'').trim()===name);
     if(ex){
