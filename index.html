@@ -682,7 +682,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.65 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.67 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -5059,7 +5059,7 @@ function openOutDebts(){
     m.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:10004; padding:14px; overflow-y:auto;';
     document.body.appendChild(m);
     m.addEventListener('click', odClick);
-    m.addEventListener('change', e=>{ if(e.target && e.target.id==='odCat'){ const o=m.querySelector('#odCatOther'); if(o) o.style.display = e.target.value==='أخرى' ? '' : 'none'; } });
+    m.addEventListener('change', e=>{ if(e.target && (e.target.id==='odCat'||e.target.id==='odNewCat')){ const o=m.querySelector(e.target.id==='odCat'?'#odCatOther':'#odNewCatOther'); if(o) o.style.display = e.target.value==='أخرى' ? '' : 'none'; } });
   }
   _odSel=null; odRender(); m.style.display='block';
 }
@@ -5068,7 +5068,7 @@ function odRender(){
   let body='';
   if(_odSel){ body = odPersonHtml(_odSel); }
   else{
-    body = `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"><input id="odNewName" placeholder="اسم الزبون" style="flex:2; min-width:120px; padding:9px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"><input id="odNewPhone" placeholder="رقم الواتساب" style="flex:1; min-width:110px; padding:9px; border:1px solid #ccc; border-radius:8px; direction:ltr;"><button class="tbtn" data-act="addPerson" style="background:#0d6e7f; border-color:#0d6e7f; color:#fff;">➕ إضافة زبون</button></div>`
+    body = `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"><input id="odNewName" placeholder="اسم الزبون" style="flex:2; min-width:120px; padding:9px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"><input id="odNewPhone" placeholder="رقم الواتساب" style="flex:1; min-width:110px; padding:9px; border:1px solid #ccc; border-radius:8px; direction:ltr;"><select id="odNewCat" style="flex:1; min-width:120px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; font-family:inherit;">${OD_CATS.map(c=>'<option>'+c+'</option>').join('')}</select><input id="odNewCatOther" placeholder="اكتب النوع" style="display:none; flex:1; min-width:110px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; font-family:inherit;"><input id="odNewAmt" type="number" placeholder="المبلغ (الطلب)" style="flex:1; min-width:110px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; color:#c33f3f; font-weight:700;"><button class="tbtn" data-act="addPerson" style="background:#0d6e7f; border-color:#0d6e7f; color:#fff;">➕ إضافة زبون</button></div>`
       + (L.length ? (()=>{ const old=L.filter(p=>_odBal(p).left>0 && (_odMonths(p).months||0)>=1).length;
           const over=L.filter(_odOver).length, soon=L.filter(_odSoon).length, total=L.reduce((t,p)=>t+_odBal(p).left,0);
           const catT={}; L.forEach(p=>(p.entries||[]).forEach(e=>{ if(e.type!=='pay'){ const k=e.cat||'بدون نوع'; catT[k]=(catT[k]||0)+(Number(e.amount)||0); } }));
@@ -5166,8 +5166,12 @@ function odClick(ev){
   if(act==='addPerson'){
     const name=(m.querySelector('#odNewName').value||'').trim();
     if(!name){ alert('اكتب اسم الزبون'); return; }
-    L.push({id:'od'+Date.now(), name, phone:(m.querySelector('#odNewPhone').value||'').trim(), entries:[]});
-    _odLog('إضافة زبون: '+name);
+    const amt=Number(m.querySelector('#odNewAmt').value);
+    if(!amt||amt<=0){ alert('اكتب المبلغ (الطلب) اللي عليه'); return; }
+    let item=(m.querySelector('#odNewCat').value||'').trim();
+    if(item==='أخرى'){ item=(m.querySelector('#odNewCatOther').value||'').trim(); if(!item){ alert('اكتب نوع الدين بالمربع'); return; } }
+    L.push({id:'od'+Date.now(), name, phone:(m.querySelector('#odNewPhone').value||'').trim(), entries:[{id:'e'+Date.now(), type:'debt', date:todayISO(), desc:'', amount:amt, cat:item}]});
+    _odLog('إضافة زبون: '+name+' بدين '+fmtMoney(amt)+' ('+item+')');
     saveState(); odRender(); return;
   }
   const p=L.find(x=>x.id===(_odSel&&_odSel.id)); if(!p) return;
