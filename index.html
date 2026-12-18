@@ -682,7 +682,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.74 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.78 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -4107,7 +4107,8 @@ function buildMonthlyTrendHtml(){
     </div>
     <div style="font-size:12.5px; color:#333;">${cur.c} مشترك — ربح صافي ${fmtMoney(cur.p)} د.ع</div>`;
   return `
-    <h4 style="margin:16px 0 6px; color:#333;">📈 حركة المشتركين (جدد / ما جددوا)</h4>
+    <div onclick="const b=document.getElementById('mvBody'); b.style.display = b.style.display==='none' ? '' : 'none'; this.querySelector('.mvArrow').textContent = b.style.display==='none' ? '▼' : '▲';" style="margin:16px 0 6px; padding:10px 12px; border-radius:10px; background:linear-gradient(90deg,#1662ad,#3b8fd6); color:#fff; font-weight:800; cursor:pointer; display:flex; justify-content:space-between; align-items:center;"><span>📈 حركة المشتركين (جدد / ما جددوا)</span><span class="mvArrow">▼</span></div>
+    <div id="mvBody" style="display:none;">
     ${periods.map(([lbl,cr])=>{
       const n1=sum(newDays,cr[0],cr[1]);
       const l1=sum(lapsed,cr[0],cr[1]);
@@ -4119,6 +4120,7 @@ function buildMonthlyTrendHtml(){
         <div style="margin-top:6px; padding-top:5px; border-top:1px dashed #ddd; font-size:12.5px;">الصافي: <b style="color:${net>=0?'#1e8a5f':'#b3413e'};">${net>0?'+':''}${net}</b> مشترك</div>
       </div>`;
     }).join('')}
+    </div>
     <div style="font-size:11px; color:#999;">ملاحظة: الفترات تراكمية — المشترك اللي جدد اليوم ينحسب بكل الفترات، وبعد ما يعبر اليوم يطلع من "اليوم" ويبقى بالباقي، وهكذا. المشترك القديم اللي ينضاف من إيرثلنك منتهي أو عليه طلب ما ينحسب جديد.</div>
   `;
 }
@@ -4178,8 +4180,7 @@ function pkgRows(){
   }).join('');
   const tot = (x,st)=>`<td style="padding:6px 4px; border-top:2px solid #ccc; text-align:center; ${st||''}">${x}</td>`;
   return body
-    + `<tr style="background:#f2f2f2; font-weight:bold;"><td style="padding:6px 4px; border-top:2px solid #ccc;">المجموع</td>${tot(ca,'color:#1e8a5f;')}${tot(ce,'color:#b3413e;')}${tot(cu,'color:#b35a00;')}${tot(fmtMoney(cd))}</tr>`
-    + `<tr style="background:#fff8e1; font-weight:bold;"><td colspan="5" style="padding:8px 4px; text-align:center; color:#b35a00;">المجموع المطلوب: ${fmtMoney(cd)} د.ع</td></tr>`;
+    + `<tr style="background:#f2f2f2; font-weight:bold;"><td style="padding:6px 4px; border-top:2px solid #ccc;">المجموع</td>${tot(ca,'color:#1e8a5f;')}${tot(ce,'color:#b3413e;')}${tot(cu,'color:#b35a00;')}${tot(fmtMoney(cd))}</tr>`;
 }
 function expiredDueTotal(){ let t=0; (state.subscribers||[]).forEach(s=>{ if(s.subType==='Business Pro') return; if(expRecent(s) && subTypeWholesale[s.subType]!==undefined) t+=subTypeWholesale[s.subType]; }); return t; }
 function expDaysHtml(){
@@ -4301,7 +4302,9 @@ function renderProfitsReport(){
         <td style="padding:6px 4px; border-top:2px solid #ccc; text-align:center; color:#1e8a5f;">${fmtMoney(grandProfit)}</td>
       </tr></tfoot>
     </table>
-    <div style="margin-top:10px; padding:10px; background:#e9f7ef; border-radius:8px; font-weight:bold; color:#1e8a5f;">
+    <div style="margin-top:10px; padding:10px; border:2px solid #9aa6b2; border-radius:12px; background:#fff;">
+    <div style="font-weight:800; color:#333; font-size:13px; margin-bottom:2px;">مجموعات الأرباح والديون واجمالي البيع</div>
+    <div style="margin-top:8px; padding:10px; background:#e9f7ef; border-radius:8px; font-weight:bold; color:#1e8a5f;">
       💰 إجمالي ربحك الصافي: ${fmtMoney(grandProfit)} د.ع
     </div>
     <div style="margin-top:8px; padding:10px; background:#eef1ec; border-radius:8px; font-size:12.5px; color:#333;">
@@ -4313,6 +4316,7 @@ function renderProfitsReport(){
     <div style="margin-top:6px; padding:10px; background:#fff8e1; border-radius:8px; font-size:12.5px; color:#333;">
       📋 مجموع الاشتراكات المنتهية والتي سوف تنتهي: <b style="color:#b35a00;"><span id="prUpRes">${prUpHtml()}</span></b> د.ع
     </div>
+    </div>
 
     <h4 style="margin:16px 0 6px; color:#333;">🔴 ديون (باقي عليه مبلغ متبقي)</h4>
     ${debtList.length ? `
@@ -4322,8 +4326,6 @@ function renderProfitsReport(){
           ${(()=>{const sb=x.sub; const ps=sb?debtPartsOf(sb):[]; return ps.length>1 ? `<div style="font-size:12px; color:#b3413e;">${ps.map(q=>q.label+' '+fmtMoney(q.amount)).join(' + ')} = ${fmtMoney(x.remaining)}</div>` : '';})()}
         </div>`).join('')}
       </div>
-      <div style="margin-top:8px; padding:8px; background:#fdecea; border-radius:8px; font-weight:bold; color:#b3413e;">
-        مجموع هذي الديون: ${fmtMoney(debtTotal)} د.ع
       </div>` : `<div style="color:#888;">ما اكو أي مشترك عليه مبلغ متبقي.</div>`}
 
     ${buildMonthlyTrendHtml()}
