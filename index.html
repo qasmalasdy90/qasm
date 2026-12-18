@@ -189,6 +189,8 @@
     padding:20px 8px;
   }
 
+  .edit-hide{display:none !important;}
+  .sub-item.picked-row{outline:3px solid #b8860b; outline-offset:-3px; background:rgba(255,236,140,.55) !important; box-shadow:0 0 0 2px rgba(184,134,11,.35);}
   /* ===== Main ===== */
   .main{
     padding:26px 32px;
@@ -257,7 +259,12 @@
     align-items:start;
   }
   @media (max-width: 1180px){
-    .grid2{grid-template-columns:1fr;}
+    .grid2{grid-template-columns:minmax(0,1fr);}
+    .grid2 > *{min-width:0;}
+    .receipt-wrap{min-width:0; max-width:100%; box-sizing:border-box; overflow:hidden;}
+    .receipt{min-width:0; max-width:100%;}
+    #printArea{width:100%; min-width:0; box-sizing:border-box;}
+    #printArea .pay-box{zoom:.78;}
   }
 
   /* Form card */
@@ -671,7 +678,7 @@ async function cloudLogout(){
   <div class="sidebar">
     <div class="brand">
       <div class="brand-top">
-        <div class="shop" id="shopToggle" style="cursor:pointer;" title="اضغط لفتح/إغلاق قائمة المشتركين">قاسم الاسدي للانترنت <span id="subsArrow" style="font-size:12px;">▲</span></div>
+        <div class="shop" id="shopToggle" style="cursor:default;">قاسم الاسدي للانترنت</div>
         <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
           <div class="sub-count-badge" id="subCountBadge" title="عدد المشتركين">0</div>
           <button class="add-btn" id="btnLogout" style="background:#888; font-size:12px; padding:6px 10px; width:auto; margin:0;">🚪 خروج</button>
@@ -683,7 +690,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.97 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.08 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <div style="display:flex; gap:6px;">
@@ -805,7 +812,7 @@ async function cloudLogout(){
       <button type="button" id="btnBulkLink" style="flex:1; background:#e8f1fb; border:1px solid #1662ad; color:#1662ad; border-radius:9px; padding:9px 6px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer;">📨 دز الرابط لكل النشطين</button>
       <button type="button" id="btnBulkDebt" style="flex:1; background:#fdecec; border:1px solid #c33f3f; color:#c33f3f; border-radius:9px; padding:9px 6px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer;">📨 ذكّر كل المدينين</button>
     </div>
-    <button class="add-btn" id="btnQasmSubscribers" style="display:block; width:100%; background:var(--el-pink,#d81b60);">👥 مشتركين قاسم الاسدي</button>
+    <button class="add-btn" id="btnQasmSubscribers" style="display:block; width:100%; margin-bottom:40px; background:var(--el-pink,#d81b60);">👥 مشتركين قاسم الاسدي</button>
     <div id="subsBox">
       <div id="subsTop" style="position:sticky; top:0; z-index:5; background:var(--bg,#eef1ec); padding-bottom:4px;">
       <button type="button" class="subs-close" id="subsCloseTop">▲ إغلاق قائمة المشتركين</button>
@@ -815,6 +822,7 @@ async function cloudLogout(){
       </div>
       <div class="list" id="list"></div>
       <button type="button" class="subs-close" id="subsCloseBottom">▲ إغلاق قائمة المشتركين</button>
+      <div id="subsFooterLine" style="text-align:center; font-size:12px; color:#7a7267; font-weight:700; padding:10px 0 14px;">إدارة قاسم الأسدي للإنترنت</div>
     </div>
   </div>
 
@@ -1756,6 +1764,7 @@ function showSavedToast(msg, durationMs){
 
 // ---------- rendering: sidebar list ----------
 function render(){
+  if(window.applyEditLayout) window.applyEditLayout();
   fixPrices();
   applyLineTypes();
   oneTimeFixes();
@@ -1806,7 +1815,7 @@ function renderList(){
   }
   listEl.innerHTML = subs.map(s=>{
     const st = statusOf(s);
-    return `<div class="sub-item ${s.id===activeId?'active':''}" data-id="${s.id}">
+    return `<div class="sub-item ${s.id===activeId?'active':''}${window._pickedRowId===s.id?' picked-row':''}" data-id="${s.id}">
       <div class="row1">
         <span class="name">${escapeHtml(s.name)}${typedNameOf(s)?` <span style="font-size:11px; color:#0d6e7f; font-weight:600;">(كتب: ${escapeHtml(typedNameOf(s))})</span>`:''}</span>
         <span style="display:flex; flex-direction:column; align-items:center; gap:2px;">
@@ -1820,9 +1829,11 @@ function renderList(){
 
   listEl.querySelectorAll('.sub-item').forEach(el=>{
     el.addEventListener('click', ()=>{
-      activeId = el.dataset.id;
+      activeId = el.dataset.id; window._pickedRowId = el.dataset.id;
       mode = 'view';
       render();
+      const bx=document.getElementById('subsBox');
+      if(bx && bx.style.display!=='none' && window.mainIntoSubs) window.mainIntoSubs(true);
       document.getElementById('main').scrollIntoView({ behavior:'smooth', block:'start' });
     });
   });
@@ -1877,11 +1888,11 @@ function renderMain(){
     <div class="toolbar">
       <div class="toolbar-main">
         <button class="tbtn primary" id="btnRenew">↻ تجديد الاشتراك</button>
-        <button class="tbtn" id="btnEdit">تعديل بيانات المشترك</button>
+        <button class="tbtn" id="btnEdit" style="font-size:12px; padding:6px 10px; white-space:nowrap;">تعديل المشترك</button>
         <button class="tbtn" id="btnDebtReminder">🔴 دين لم يسدد</button>
         <button class="tbtn" id="btnShare">📤 وصل كصورة</button>
         <button class="tbtn" id="btnWhatsappReminder">⏰ تذكير انتهاء كصورة</button>
-        <button class="tbtn" id="btnWhatsappRenewed">✅ تأكيد التجديد كصورة</button>
+        <button class="tbtn" id="btnWhatsappRenewed" style="font-size:12px; padding:6px 10px; white-space:nowrap;">✅ رسالة تجديد كوصل</button>
       </div>
       <div class="toolbar-side">
         <button class="tbtn gold" id="btnPrint">🖨 طباعة الوصل</button>
@@ -1941,7 +1952,16 @@ function renderMain(){
     document.getElementById('btnReopenReceipt').style.display = 'none';
   };
   document.getElementById('btnRenew').onclick = ()=> openRenewModal(sub);
-  document.getElementById('btnCloseView').onclick = ()=>{ activeId = null; mode = 'view'; render(); };
+  document.getElementById('btnCloseView').onclick = ()=>{
+    const backId = activeId;
+    if(backId) window._pickedRowId = backId;
+    activeId = null; mode = 'view'; render();
+    const bx = document.getElementById('subsBox');
+    if(bx && bx.style.display !== 'none' && backId){
+      const row = document.querySelector('#list .sub-item[data-id="'+backId+'"]');
+      if(row) row.scrollIntoView({ block:'center' });
+    }
+  };
   const _bp = document.getElementById('btnPhoto'); if(_bp) _bp.onclick = ()=> openPhotoModal(sub);
   document.getElementById('btnEdit').onclick = ()=>{ mode='edit'; render(); };
   document.getElementById('btnPrint').onclick = ()=> printReceipt();
@@ -3394,7 +3414,7 @@ document.getElementById('btnEarthlinkPasteMerge').addEventListener('click', asyn
 const QASM_SUBSCRIBERS_URL = 'https://qasmalasdy90.github.io/qasm/';
 document.getElementById('btnQasmSubscribers').addEventListener('click', ()=>{
   const box = document.getElementById('subsBox');
-  if(box.style.display === 'none'){ window.setSubsOpen(true); box.scrollIntoView({behavior:'smooth', block:'start'}); }
+  if(box.style.display === 'none'){ window.setSubsOpen(true); }
   else window.setSubsOpen(false);
 });
 
@@ -4397,21 +4417,44 @@ loadState();
 
 // ---------- فتح/إغلاق قائمة المشتركين ----------
 (function(){
+  window.mainIntoSubs = function(on){
+    const m=document.getElementById('main'), box=document.getElementById('subsBox');
+    if(!m || !box) return;
+    if(!window._mainHome) window._mainHome = { parent: m.parentNode, next: m.nextSibling };
+    if(on){ if(m.parentNode !== box) box.appendChild(m); }
+    else if(m.parentNode === box){
+      const h = window._mainHome;
+      if(h.next && h.next.parentNode === h.parent) h.parent.insertBefore(m, h.next); else h.parent.appendChild(m);
+    }
+  };
+  window.applyEditLayout = function(){
+    const ids=['btnNew','listFilters','search','list','subsCloseBottom','subsFooterLine'];
+    const hide = (mode==='edit');
+    ids.forEach(id=>{ const el=document.getElementById(id); if(el) el.classList.toggle('edit-hide', hide); });
+  };
   function setSubs(open){
     const box=document.getElementById('subsBox'), ar=document.getElementById('subsArrow');
     if(!box) return;
     box.style.display = open ? '' : 'none';
-    if(window._subsBar) window._subsBar.show(open);
+    if(open){
+      Object.assign(box.style,{position:'fixed', inset:'0', zIndex:'9990', overflowY:'auto', background:'var(--bg,#eef1ec)', padding:'14px', boxSizing:'border-box', WebkitOverflowScrolling:'touch'});
+      box.scrollTop = 0;
+    } else {
+      Object.assign(box.style,{position:'', inset:'', zIndex:'', overflowY:'', background:'', padding:'', boxSizing:''});
+      window.mainIntoSubs(false);
+    }
+    window.applyEditLayout();
+    if(window._subsBar) window._subsBar.show(false);
     if(ar) ar.textContent = open ? '▲' : '▼';
     const pb = document.getElementById('btnQasmSubscribers');
-    if(pb) pb.textContent = open ? '👥 مشتركين قاسم الاسدي ▲' : '👥 مشتركين قاسم الاسدي ▼';
+    if(pb) pb.textContent = '👥 مشتركين قاسم الاسدي';
+    if(pb) pb.style.marginBottom = open ? '0' : '40px';
   }
   window.setSubsOpen = setSubs;
   setSubs(false);
   function isOpen(){ const b=document.getElementById('subsBox'); return b && b.style.display!=='none'; }
-  document.getElementById('shopToggle').addEventListener('click', ()=> setSubs(!isOpen()));
   document.getElementById('subsCloseTop').addEventListener('click', ()=> setSubs(false));
-  document.getElementById('subsCloseBottom').addEventListener('click', ()=>{ setSubs(false); window.scrollTo({top:0, behavior:'smooth'}); });
+  document.getElementById('subsCloseBottom').addEventListener('click', ()=>{ setSubs(false); document.getElementById('btnQasmSubscribers').scrollIntoView({behavior:'smooth', block:'center'}); });
 })();
 
 // =====================================================================
@@ -4669,7 +4712,7 @@ function attachSideScroll(modal){
   track.addEventListener('pointermove',e=>{ if(drag) moveTo(e.clientY); });
   track.addEventListener('pointerup',()=>drag=false); track.addEventListener('pointercancel',()=>drag=false);
   window.addEventListener('scroll',upd,{passive:true}); window.addEventListener('resize',upd);
-  window._subsBar={ show:o=>{ track.style.display=o?'block':'none'; upd(); } };
+  window._subsBar={ show:()=>{ track.style.display='none'; } };
 })();
 
 // ---------- إعلانات تطلع بصفحة كل مشترك (أكثر من إعلان) ----------
