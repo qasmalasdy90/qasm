@@ -679,20 +679,27 @@ async function cloudLogout(){
       </div>
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; margin:4px 0 2px;"><div style="position:relative; width:150px;"><input id="towerBal" type="text" inputmode="numeric" placeholder="" style="width:100%; box-sizing:border-box; height:26px; padding:2px 50px 2px 26px; border:1px solid #9bc; border-radius:6px; background:#fff; font-size:12.5px; font-weight:700; color:#094f5c; text-align:center; direction:ltr;"><span style="position:absolute; right:7px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:#094f5c; pointer-events:none;">رصيدك:</span><span style="position:absolute; left:8px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:#094f5c; pointer-events:none;">د.ع</span></div></div>
+      <div id="towerReqInfo" style="display:inline-block; box-sizing:border-box; min-width:150px; text-align:center; background:#fff; border:1px solid #9bc; border-radius:6px; padding:2px 8px; font-size:12.5px; font-weight:700; color:#094f5c; margin-bottom:4px;"></div>
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.86 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.95 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
-    <button class="add-btn" id="btnNew">+ مشترك جديد</button>
     <div style="display:flex; gap:6px;">
-      <button class="add-btn" id="btnImport" style="flex:1; background:var(--teal-dark); font-size:12.5px; padding:9px 6px;">⬆️ استيراد نسخة</button>
-      <button class="add-btn" id="btnExport" style="flex:1; background:var(--teal-dark); font-size:12.5px; padding:9px 6px;">⬇️ تصدير ملف index.html</button>
+      <div style="flex:1; display:flex; flex-direction:column;">
+        <button class="add-btn" id="btnIEToggle" style="background:var(--teal-dark); font-size:12.5px; padding:9px 6px;">📦 استيراد وتصدير ▼</button>
+        <div id="ieBox" style="display:none; gap:6px; margin-top:6px;">
+          <button class="add-btn" id="btnImport" style="flex:1; background:var(--teal-dark); font-size:12.5px; padding:9px 6px;">⬆️ استيراد نسخة</button>
+          <button class="add-btn" id="btnExport" style="flex:1; background:var(--teal-dark); font-size:12.5px; padding:9px 6px;">⬇️ تصدير ملف index.html</button>
+        </div>
+      </div>
       <input type="file" id="importFile" accept=".html,.htm,.json,text/html,application/json" style="display:none;">
     </div>
-    <button class="add-btn" id="btnDeleteOld" style="background:#b3413e; font-size:12.5px; padding:9px 6px;">🗑️ حذف المشتركين القدامى (منتهي أكثر من شهر)</button>
-    <button class="add-btn" id="btnProfits" style="background:#1e8a5f; font-size:13px; padding:10px 6px;">💰 الأرباح والديون</button>
+    <div style="display:flex; gap:6px;">
+      <button class="add-btn" id="btnPortalAd" style="flex:1; background:#c0392b; font-size:13px; padding:10px 6px;">📢 الإعلانات</button>
+      <button class="add-btn" id="btnDeleteOld" style="flex:1; background:#b3413e; font-size:11.5px; padding:9px 4px;">🗑️ حذف القدامى أكثر من شهر</button>
+    </div>
     <div style="display:flex; gap:6px;">
       <button class="add-btn" id="btnBackups" style="flex:1; background:#6b5b3e; font-size:12.5px; padding:9px 6px;">🗂 النسخ الاحتياطية</button>
       <button class="add-btn" id="btnNotif" style="flex:1; background:#6b5b3e; font-size:12.5px; padding:9px 6px;">🔔 تفعيل التنبيهات</button>
@@ -705,21 +712,27 @@ async function cloudLogout(){
     <button class="add-btn" id="btnChats" style="flex:1; background:#7d3c98; font-size:13px; padding:10px 6px;">💬 محادثات المشتركين <span id="chatBadge" style="display:none; background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px; margin-right:4px;"></span></button>
     <button class="add-btn" id="btnRefs" style="flex:1; background:#7d3c98; font-size:13px; padding:10px 6px;">🎁 الإحالات والخصومات <span id="refBadge" style="display:none; background:#e74c3c; color:#fff; border-radius:10px; padding:1px 8px; font-size:12px; margin-right:4px;"></span></button>
     </div>
-    <button class="add-btn" id="btnRouters" style="background:#1662ad; font-size:13px; padding:10px 6px; margin-bottom:10px;">📡 الراوترات</button>
-    <button class="add-btn" id="btnOutDebts" style="background:#b8860b; font-size:13px; padding:10px 6px; margin-bottom:10px;">🧾 ديون الزبائن (خارجية)</button>
-    <button class="add-btn" id="btnPortalAd" style="background:#c0392b; font-size:13px; padding:10px 6px;">📢 إعلان لكل المشتركين (يطلع بصفحاتهم)</button>
-    <button class="add-btn" id="btnSectors" style="background:#5b3fa8; font-size:13px; padding:10px 6px;">📡 السكاتر والأبراج</button>
+    <div style="display:flex; gap:6px; margin-bottom:10px;">
+      <button class="add-btn" id="btnRouters" style="flex:1; background:#1662ad; font-size:13px; padding:10px 6px;">📡 الراوترات</button>
+      <button class="add-btn" id="btnSectors" style="flex:1; background:#1662ad; font-size:13px; padding:10px 6px;">📡 السكاتر والأبراج</button>
+    </div>
+    <div style="display:flex; gap:6px; margin-bottom:10px;">
+      <button class="add-btn" id="btnProfits" style="flex:1; background:#1e8a5f; font-size:13px; padding:10px 6px;">💰 الأرباح والديون</button>
+      <button class="add-btn" id="btnOutDebts" style="flex:1; background:#1e8a5f; font-size:13px; padding:10px 6px;">🧾 ديون الزبائن (خارجية)</button>
+    </div>
     <div style="display:flex; gap:6px;">
       <button class="add-btn" id="btnEarthlinkOpen" style="flex:1; background:var(--el-blue,#1a56c4); font-size:12.5px; padding:9px 6px;">🌐 فتح صفحة EarthLink</button>
       <button class="add-btn" id="btnEarthlinkResellerApp" style="flex:1; background:var(--el-blue,#1a56c4); font-size:12.5px; padding:9px 6px;">📲 فتح تطبيق وكيل ايرثلنك</button>
     </div>
-    <div style="display:flex; gap:6px;">
-      <button class="add-btn" id="btnEarthlinkPasteMerge" style="flex:1; background:#c0692b; font-size:12.5px; padding:9px 6px;">📋 لصق من الحافظة ودمج</button>
-      <button class="add-btn" id="btnEarthlinkUploadHtml" style="flex:1; background:#c0692b; font-size:12.5px; padding:9px 6px;">📁 رفع ملف HTML ودمج</button>
-      <input type="file" id="earthlinkHtmlFile" accept=".html,.htm,text/html" style="display:none;">
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <button class="add-btn" id="btnMergeToggle" style="background:#0d6e7f; font-size:12.5px; padding:9px 6px;">🔄 سحب ودمج البيانات ▼</button>
+      <div id="mergeBox" style="display:none; flex-direction:column; gap:6px;">
+        <button class="add-btn" id="btnEarthlinkFeedPull" style="background:#0d6e7f; font-size:12.5px; padding:9px 6px;">🔄 سحب من إضافة الفايرفوكس ودمج</button>
+        <button class="add-btn" id="btnEarthlinkPasteMerge" style="background:#c0692b; font-size:12.5px; padding:9px 6px;">📋 لصق من الحافظة ودمج</button>
+        <button class="add-btn" id="btnEarthlinkUploadHtml" style="background:#c0692b; font-size:12.5px; padding:9px 6px;">📁 رفع ملف HTML ودمج</button>
+        <input type="file" id="earthlinkHtmlFile" accept=".html,.htm,text/html" style="display:none;">
+      </div>
     </div>
-    <button class="add-btn" id="btnEarthlinkFeedPull" style="display:block; width:100%; background:#0d6e7f; font-size:12.5px; padding:9px 6px;">🔄 سحب من إضافة الفايرفوكس ودمج</button>
-    <button class="add-btn" id="btnQasmSubscribers" style="display:block; width:100%; background:var(--el-pink,#d81b60);">👥 مشتركين قاسم الاسدي</button>
     <div id="debtBanner"></div>
 
     <div id="earthlinkModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:9999; padding:16px; overflow-y:auto;">
@@ -756,10 +769,11 @@ async function cloudLogout(){
 
     <div id="sectorsModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:9999; padding:16px; overflow-y:auto;">
       <div style="background:#fff; border-radius:12px; padding:16px; max-width:560px; margin:20px auto;">
-        <button type="button" id="btnSectorsCloseTop" style="width:100%; padding:9px; border:none; border-radius:8px; background:#888; color:#fff; font-family:Tajawal,sans-serif; font-weight:700; margin-bottom:10px; cursor:pointer;">✖ إغلاق</button>
+        <div id="secTop" style="position:sticky; top:-16px; z-index:3; background:#fff; margin:-16px -16px 10px; padding:16px 16px 8px;"><button type="button" id="btnSectorsCloseTop" style="width:100%; padding:9px; border:none; border-radius:8px; background:#888; color:#fff; font-family:Tajawal,sans-serif; font-weight:700; margin-bottom:10px; cursor:pointer;">✖ إغلاق</button>
         <h3 class="sec-hide" style="margin:0 0 6px; color:#5b3fa8;">📡 السكاتر والأبراج</h3>
         <div class="sec-hide" style="font-size:12.5px; line-height:1.9; color:#8a5a00; background:#fff8e8; border:1px solid #f0d9a8; border-radius:8px; padding:8px 10px; margin:0 0 10px;">⚠️ شغّل برنامج الـVPN مال الشركة أول، بعدين اضغط "فتح" على السكتر.</div>
         <input id="secSearch" class="sec-hide" type="text" placeholder="🔎 ابحث باسم المشترك أو الـ IP أو السكتر..." style="width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid #ccc; border-radius:8px; font-family:Tajawal,sans-serif; margin-bottom:10px;">
+        </div>
         <div id="sectorsContent"></div>
         <div class="sec-hide" style="border-top:1px solid #eee; margin-top:12px; padding-top:10px;">
           <div style="font-weight:700; color:#5b3fa8; margin-bottom:6px;">➕ إضافة سكتر</div>
@@ -785,16 +799,20 @@ async function cloudLogout(){
       </div>
     </div>
 
-    <div id="remindersBanner"></div>
-    <button type="button" id="btnRenewedMsgs" style="width:100%; text-align:right; background:#e8f5ec; border:1px solid #25a35a; color:#1e7a45; border-radius:9px; padding:9px 12px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer; margin-bottom:6px;">📲 رسالة للمشتركين المجددين <span id="renewedMsgsCount" style="background:#1e7a45; color:#fff; border-radius:999px; padding:0 8px; margin-inline-start:4px; font-weight:800;">0</span></button>
+    <div style="display:flex; gap:6px; align-items:flex-start;"><div id="remindersBanner" style="flex:1; min-width:0;"></div>
+    <button type="button" id="btnRenewedMsgs" style="flex:1; min-width:0; text-align:center; background:#e8f5ec; border:1px solid #25a35a; color:#1e7a45; border-radius:9px; padding:9px 12px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer; margin-bottom:6px;">📲 رسالة تذكير المجددين (<span id="renewedMsgsCount" style="font-weight:800;">0</span>)</button></div>
     <div style="display:flex; gap:6px; margin-bottom:6px;">
       <button type="button" id="btnBulkLink" style="flex:1; background:#e8f1fb; border:1px solid #1662ad; color:#1662ad; border-radius:9px; padding:9px 6px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer;">📨 دز الرابط لكل النشطين</button>
       <button type="button" id="btnBulkDebt" style="flex:1; background:#fdecec; border:1px solid #c33f3f; color:#c33f3f; border-radius:9px; padding:9px 6px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer;">📨 ذكّر كل المدينين</button>
     </div>
+    <button class="add-btn" id="btnQasmSubscribers" style="display:block; width:100%; background:var(--el-pink,#d81b60);">👥 مشتركين قاسم الاسدي</button>
     <div id="subsBox">
+      <div id="subsTop" style="position:sticky; top:0; z-index:5; background:var(--bg,#eef1ec); padding-bottom:4px;">
       <button type="button" class="subs-close" id="subsCloseTop">▲ إغلاق قائمة المشتركين</button>
-      <div id="listFilters" style="display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 8px;"></div>
+      <button class="add-btn" id="btnNew" style="display:block; width:100%; margin:6px 0;">+ مشترك جديد</button>
+      <div id="listFilters" style="display:flex; flex-wrap:wrap; gap:5px; margin:6px 0 8px;"></div>
       <input class="search" id="search" placeholder="بحث بالاسم أو الهاتف...">
+      </div>
       <div class="list" id="list"></div>
       <button type="button" class="subs-close" id="subsCloseBottom">▲ إغلاق قائمة المشتركين</button>
     </div>
@@ -1274,6 +1292,7 @@ function markDebtPaid(subId){
 // القائمة الجانبية، ونافذته الخاصة — حتى لو اشترك واحد عليه الاثنين معاً
 // (قارب على الانتهاء وعليه دين)، يظهر باثنين القوائم كل وحدة لحالها.
 function renderReminders(){
+  updateTowerReq();
   const banner = document.getElementById('remindersBanner');
   if(!banner) return;
   const soon = state.subscribers.filter(isExpiringSoon);
@@ -1282,8 +1301,8 @@ function renderReminders(){
   let debtHtml = '';
   if(soon.length){
     html += `
-    <button type="button" id="btnReminders" style="width:100%; text-align:right; background:#fbf0dd; border:1px solid var(--warn); color:var(--warn); border-radius:9px; padding:9px 12px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer; margin-bottom:6px;">
-      🔔 ${soon.length} مشترك باقيله يوم أو أقل — إرسال تذكير
+    <button type="button" id="btnReminders" style="width:100%; text-align:center; white-space:nowrap; background:#fbf0dd; border:1px solid var(--warn); color:var(--warn); border-radius:9px; padding:9px 8px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:11.5px; cursor:pointer; margin-bottom:6px;">
+      🔔 مشترك باقي يوم (${soon.length})
     </button>`;
   }
   if(debtors.length){
@@ -1354,11 +1373,13 @@ function openExpiryRemindersModal(){
   host.innerHTML = `
     <div class="overlay" id="ov">
       <div class="modal">
+        <div id="remTop" style="position:sticky; top:-22px; z-index:3; background:#fff; margin:-22px -22px 0; padding:22px 22px 6px;">
         <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
           <h3 style="margin:0 0 14px;">🔔 تذكيرات انتهاء الاشتراك</h3>
           <button type="button" id="rem_close" title="إغلاق" style="flex-shrink:0; width:54px; height:44px; padding:0; border:none; border-radius:8px; background:var(--bad); color:#fff; font-family:'Tajawal',sans-serif; font-weight:800; font-size:12px; cursor:pointer;">إغلاق</button>
         </div>
         <div class="hint">اضغط "إرسال كصورة" بجنب أي مشترك — تُجهَّز صورة تذكير باسمه وتُفتح قائمة المشاركة، اختر واتساب واختر الشخص، والصورة توصل جاهزة للإرسال. المشترك الذي لا يوجد له رقم هاتف مسجَّل يظهر بالقائمة لكن لا يمكن إرسال تذكير له حتى تُضاف رقمه. والمشترك الذي أُرسل له تذكير عن اشتراكه الحالي يختفي زر الإرسال له حتى يُجدَّد الاشتراك، وعندها يظهر من جديد عند اقتراب انتهاء الاشتراك الجديد.</div>
+        </div>
         <div id="rem_list" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
           ${soon.length ? soon.map(s=>{
             const alreadySentForThisExpiry = s.reminderSentForExpiry === s.expiryDate;
@@ -1406,11 +1427,13 @@ function openDebtRemindersModal(){
   host.innerHTML = `
     <div class="overlay" id="ov">
       <div class="modal">
+        <div id="debtTop" style="position:sticky; top:-22px; z-index:3; background:#fff; margin:-22px -22px 0; padding:22px 22px 6px;">
         <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
           <h3 style="margin:0 0 14px;">🔴 مشتركين عليهم دين لم يسدد</h3>
           <button type="button" id="debt_close" title="إغلاق" style="flex-shrink:0; width:54px; height:44px; padding:0; border:none; border-radius:8px; background:var(--bad); color:#fff; font-family:'Tajawal',sans-serif; font-weight:800; font-size:12px; cursor:pointer;">إغلاق</button>
         </div>
         <div class="hint">اضغط "إرسال تذكير دين" بجنب أي مشترك — تُجهَّز صورة تذكير باسمه وبمبلغ الدين المتبقي، وتُفتح قائمة المشاركة على واتساب. أو اضغط الزر الصغير "✅ تسديد" لتأكيد استلام الدين مباشرة — يتحول المشترك فوراً إلى غير مديون ويختفي من هذي القائمة.</div>
+        </div>
         <div id="debt_list" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
           ${debtors.length ? debtors.map(s=>{
             const remaining = remainingDebtOf(s);
@@ -1759,11 +1782,11 @@ function listFilterFn(s){
 function renderListFilters(){
   const host = document.getElementById('listFilters'); if(!host) return;
   const all = state.subscribers || [];
-  const defs = [['all','الكل'],['active','✅ نشط'],['expired','⛔ منتهي'],['wireless','📡 وايرلس'],['fiber','💡 فايبر'],['debt','🔴 دين'],['names','✏️ عدّلوا أسماءهم']];
+  const defs = [['all','الكل'],['active','✅ نشط'],['expired','⛔ منتهي'],['debt','🔴 دين'],['wireless','📡 وايرلس'],['fiber','💡 فايبر'],['names','✏️ عدّلوا أسماءهم']];
   host.innerHTML = defs.map(([k,l])=>{
     const n = all.filter(s=>{ const old=listFilter; listFilter=k; const r=listFilterFn(s); listFilter=old; return r; }).length;
     const on = k===listFilter;
-    return `<button type="button" data-lf="${k}" style="padding:6px 10px; border-radius:999px; border:1px solid ${on?'var(--teal)':'var(--line)'}; background:${on?'var(--teal)':'#fff'}; color:${on?'#fff':'var(--ink)'}; font-family:Tajawal,sans-serif; font-size:12.5px; font-weight:700; cursor:pointer;">${l} ${n}</button>`;
+    return `<button type="button" data-lf="${k}" style="padding:5px 7px; border-radius:999px; border:1px solid ${on?'var(--teal)':'var(--line)'}; background:${on?'var(--teal)':'#fff'}; color:${on?'#fff':'var(--ink)'}; font-family:Tajawal,sans-serif; font-size:12px; font-weight:700; white-space:nowrap; cursor:pointer;">${l} ${n}</button>`;
   }).join('');
   host.querySelectorAll('[data-lf]').forEach(b=> b.onclick = ()=>{ listFilter = b.dataset.lf; renderList(); });
 }
@@ -3245,6 +3268,16 @@ document.getElementById('btnExport').addEventListener('click', async ()=>{
 document.getElementById('btnImport').addEventListener('click', ()=>{
   document.getElementById('importFile').click();
 });
+document.getElementById('btnIEToggle').addEventListener('click', ()=>{
+  const b=document.getElementById('ieBox'); const open=b.style.display==='flex';
+  b.style.display = open ? 'none' : 'flex';
+  document.getElementById('btnIEToggle').textContent = open ? '📦 استيراد وتصدير ▼' : '📦 استيراد وتصدير ▲';
+});
+document.getElementById('btnMergeToggle').addEventListener('click', ()=>{
+  const b=document.getElementById('mergeBox'); const open=b.style.display==='flex';
+  b.style.display = open ? 'none' : 'flex';
+  document.getElementById('btnMergeToggle').textContent = open ? '🔄 سحب ودمج البيانات ▼' : '🔄 سحب ودمج البيانات ▲';
+});
 let importNamesOnly = false;
 (document.getElementById('btnImportNames')||{addEventListener(){}}).addEventListener('click', ()=>{
   importNamesOnly = true;
@@ -3658,9 +3691,10 @@ function openRenewedMsgs(){
   const agoTxt = d => { const n = -daysLeft(d); return n===0 ? 'اليوم' : (n===1 ? 'أمس' : `قبل ${n} أيام`); };
   host.innerHTML = `
     <div style="background:#fff; border-radius:14px; padding:16px; max-width:520px; margin:16px auto;">
-      <button type="button" id="btnRenewedMsgsCloseTop" style="width:100%; padding:9px; border:none; border-radius:8px; background:#888; color:#fff; font-family:Tajawal,sans-serif; font-weight:700; margin-bottom:10px; cursor:pointer;">✖ إغلاق</button>
+      <div id="renTop" style="position:sticky; top:-16px; z-index:3; background:#fff; margin:-16px -16px 10px; padding:16px 16px 8px;"><button type="button" id="btnRenewedMsgsCloseTop" style="width:100%; padding:9px; border:none; border-radius:8px; background:#888; color:#fff; font-family:Tajawal,sans-serif; font-weight:700; cursor:pointer;">✖ إغلاق</button>
       <h3 style="margin:0 0 6px; font-family:'Cairo',sans-serif; color:var(--teal-dark);">📲 رسالة للمشتركين المجددين</h3>
       <div style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">المشتركين اللي جددوا خلال آخر ${RENEWED_MSG_DAYS===2?'يومين':RENEWED_MSG_DAYS+' أيام'} وما وصلتهم رسالة التجديد.</div>
+      </div>
       ${subs.length ? subs.map(sub=>`
         <div style="border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:8px; display:flex; align-items:center; gap:8px;">
           <div style="flex:1; min-width:0;">
@@ -4155,12 +4189,14 @@ function prWinHtml(){
          `<b style="color:#b35a00;">المجموع: ${fmtMoney(w.total)} د.ع</b>`;
 }
 function prUpHtml(){ return fmtMoney(prWindow().total); }
+function updateTowerReq(){ const el=document.getElementById('towerReqInfo'); if(el) el.textContent='المطلوب: '+fmtMoney(prWindow().total)+' د.ع'; }
 function prUpdate(){
   const ea = document.getElementById('prExpDays'), ub = document.getElementById('prUpDays');
   if(ea) localStorage.setItem('prExpDays', String(Math.max(0, Math.min(60, Number(ea.value)||0))));
   if(ub) localStorage.setItem('prUpDays', String(Math.max(0, Math.min(60, Number(ub.value)||0))));
   const r1 = document.getElementById('prWinRes'); if(r1) r1.innerHTML = prWinHtml();
   const r2 = document.getElementById('prUpRes'); if(r2) r2.innerHTML = prUpHtml();
+  updateTowerReq();
 }
 // نفس شرط المربع فوق: منتهي خلال A أيام، أو يخلص خلال B أيام (بنفس الأيام المكتوبة بالمربع)
 function _prCls(s){
@@ -4625,7 +4661,7 @@ function attachSideScroll(modal){
   const thumb=document.createElement('div');
   thumb.style.cssText='position:absolute; left:2px; right:2px; top:0; height:60px; border-radius:7px; background:#0f6b7c; box-shadow:0 1px 4px rgba(0,0,0,.4);';
   track.appendChild(thumb); document.body.appendChild(track);
-  const range=()=>{ const l=document.getElementById('list'); const r=l.getBoundingClientRect(); const top=r.top+window.scrollY-70; const bot=r.bottom+window.scrollY-window.innerHeight+90; return [top, Math.max(top+1,bot)]; };
+  const range=()=>{ const l=document.getElementById('list'); const r=l.getBoundingClientRect(); const sbx=document.getElementById('subsBox').getBoundingClientRect(); const top=sbx.top+window.scrollY-10; const bot=sbx.bottom+window.scrollY-window.innerHeight+90; return [top, Math.max(top+1,bot)]; };
   const upd=()=>{ if(track.style.display==='none') return; const [a,b]=range(); const th=56; thumb.style.height=th+'px'; const r=Math.min(1,Math.max(0,(window.scrollY-a)/(b-a))); thumb.style.top=(r*(track.clientHeight-th))+'px'; };
   const moveTo=y=>{ const rc=track.getBoundingClientRect(); const th=thumb.offsetHeight; const r=Math.min(1,Math.max(0,(y-rc.top-th/2)/(rc.height-th))); const [a,b]=range(); window.scrollTo(0,a+r*(b-a)); };
   let drag=false;
@@ -4688,11 +4724,12 @@ document.getElementById('btnPortalAd').addEventListener('click', ()=>{
   const draw = ()=>{
     const list=adsList();
     m.innerHTML = `<div style="background:#fff; border-radius:14px; padding:16px; width:100%; max-width:480px; margin:0 auto; font-family:Tajawal,sans-serif;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b style="font-size:16px;">📢 إعلانات المشتركين</b><button type="button" class="tbtn" id="adClose">✖ إغلاق</button></div>
+      <div style="position:sticky; top:-16px; z-index:3; background:#fff; margin:-16px -16px 8px; padding:16px 16px 8px;"><div style="display:flex; justify-content:space-between; align-items:center;"><b style="font-size:16px;">📢 إعلانات المشتركين</b><button type="button" class="tbtn" id="adClose">✖ إغلاق</button></div>
       <div style="font-size:12.5px; color:#667; margin-bottom:8px; line-height:1.7;">هاي كل الإعلانات اللي تطلع بشريط الإعلانات بصفحة كل مشترك (تتبدل كل 5 ثواني). تقدر تعدّل أو توقف أو تحذف أي واحد. وفوقهم يطلع تلقائياً الترحيب باسم المشترك وديونه وتاريخ انتهائه ورقم إحالته.</div>
       <textarea id="adNew" rows="2" placeholder="اكتب إعلان جديد..." style="width:100%; box-sizing:border-box; padding:10px; border:1.5px solid #ccc; border-radius:10px; font-family:inherit; font-size:15px;"></textarea>
       <div id="adNewAud">${_adAudHtml({})}</div>
       <button type="button" class="tbtn" id="adAdd" style="width:100%; margin:6px 0 12px; background:#1e8a50; color:#fff; font-weight:800;">➕ إضافة إعلان</button>
+      </div>
       <div id="adRows">${list.length? list.map((x,i)=>`<div data-i="${i}" style="border:1.5px solid ${x.on?'#a9d6b9':'#ddd'}; background:${x.on?'#f3fbf6':'#f6f6f6'}; border-radius:10px; padding:9px; margin-bottom:8px;">
         <div class="adTxt" style="white-space:pre-wrap; line-height:1.7; ${x.on?'':'color:#999;'}">${x.on?'':'⏸ (موقوف) '}${escapeHtml(x.t)}</div>
         <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
@@ -4762,7 +4799,7 @@ async function openFeedback(kind){
   if(!m){
     m = document.createElement('div'); m.id='fbModal';
     m.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:9999; padding:14px; overflow-y:auto;';
-    m.innerHTML='<div style="background:var(--paper,#fff); border-radius:14px; padding:14px; max-width:560px; margin:0 auto;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b id="fbTitle" style="font-size:16px;"></b><button id="fbCloseTop" class="tbtn">✖ إغلاق</button></div><div id="fbList"></div><button id="fbCloseBottom" class="tbtn" style="width:100%; margin-top:10px;">✖ إغلاق</button></div>';
+    m.innerHTML='<div style="background:var(--paper,#fff); border-radius:14px; padding:14px; max-width:560px; margin:0 auto;"><div style="position:sticky; top:-14px; z-index:3; background:#fff; margin:-14px -14px 8px; padding:14px 14px 8px;"><div style="display:flex; justify-content:space-between; align-items:center;"><b id="fbTitle" style="font-size:16px;"></b><button id="fbCloseTop" class="tbtn">✖ إغلاق</button></div></div><div id="fbList"></div><button id="fbCloseBottom" class="tbtn" style="width:100%; margin-top:10px;">✖ إغلاق</button></div>';
     document.body.appendChild(m);
     m.querySelector('#fbCloseTop').onclick = m.querySelector('#fbCloseBottom').onclick = ()=> m.style.display='none';
   }
@@ -5394,10 +5431,10 @@ setTimeout(function(){
   const inp=document.getElementById('towerBal'); const info=document.getElementById('towerBalInfo');
   if(!inp || !info) return;
   const refresh=()=>{
-    const need=Math.round(expiredDueTotal()*1000);
+    const need=Math.round(prWindow().total*1000);
     const box='<span style="display:inline-block; box-sizing:border-box; width:150px; height:26px; line-height:22px; text-align:center; white-space:nowrap; background:#fff; border:1px solid #9bc; border-radius:6px; padding:0 6px; font-size:12.5px; font-weight:700; color:#094f5c;">المطلوب: '+fmtMoney(need)+' د.ع</span>';
     const short = !!state.towerBalance && Number(state.towerBalance) < need;
-    info.innerHTML = box + (short ? ' <b style="color:#c33f3f;">ناقص '+fmtMoney(need-Number(state.towerBalance))+' د.ع</b>' : '');
+    info.innerHTML = (short ? '<b style="color:#c33f3f;">ناقص '+fmtMoney(need-Number(state.towerBalance))+' د.ع</b>' : '');
   };
   const fmtIn=n=>n ? Number(n).toLocaleString('en-US') : '';
   inp.value = fmtIn(state.towerBalance);
@@ -5493,7 +5530,7 @@ async function openBulk(mode){
           </div></div>`; }).join('')+`</div>`;
     }
     const reset = (!sub && !pend.length) ? `<button type="button" class="tbtn" id="bulkReset" style="width:100%;">🔄 ابدأ من جديد للكل</button>` : '';
-    host.innerHTML=`<div style="background:#fff; border-radius:14px; padding:14px; max-width:520px; margin:0 auto; font-family:Tajawal,sans-serif;">${head}${mode==='link'?visTable():''}${main}${pendHtml}${reset}</div>`;
+    host.innerHTML=`<div style="background:#fff; border-radius:14px; padding:14px; max-width:520px; margin:0 auto; font-family:Tajawal,sans-serif;"><div style="position:sticky; top:-14px; z-index:3; background:#fff; margin:-14px -14px 8px; padding:14px 14px 8px;">${head}${mode==='link'?'':main}</div>${mode==='link'?visTable()+main:''}${pendHtml}${reset}</div>`;
     host.querySelector('#bulkClose').onclick=()=>{ host.style.display='none'; try{ sessionStorage.removeItem('bulkResume'); }catch(e){} };
     host.querySelectorAll('.bv-wa').forEach(b=> b.onclick=()=>{ const x=(state.subscribers||[]).find(y=>String(y.id)===b.dataset.id); if(x) goWa(x); });
     const rs=host.querySelector('#bulkReset'); if(rs) rs.onclick=async()=>{ if(!confirm('تريد تدز للكل من جديد؟')) return; state.bulkSent[mode]={}; state.bulkHold[mode]={}; await saveState(); render(); };
