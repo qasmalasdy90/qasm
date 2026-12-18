@@ -690,7 +690,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.10 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.11 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <div style="display:flex; gap:6px;">
@@ -1473,6 +1473,13 @@ function openDebtRemindersModal(){
   document.getElementById('debt_close2').onclick = ()=> host.innerHTML='';
   const debtList = document.getElementById('debt_list');
   if(debtList) debtList.addEventListener('click', (e)=>{
+    const dOk = e.target.closest('.debtReqOk'), dNo = e.target.closest('.debtReqNo');
+    if(dOk || dNo){
+      const b = dOk || dNo;
+      const sub = state.subscribers.find(s=>s.id===b.dataset.id);
+      if(sub) debtReqDone(sub, !!dOk, Number(b.dataset.amt)||0);
+      return;
+    }
     const sendBtn = e.target.closest('.debt-send');
     if(sendBtn){
       const sub = state.subscribers.find(s=>s.id===sendBtn.dataset.id);
@@ -1501,6 +1508,40 @@ function openDebtRemindersModal(){
   });
   addModalSearch(document.getElementById('debt_list'));
   if(keep){ const sc=document.querySelector('#ov .modal'); if(sc) sc.scrollTop = keep.top; }
+  loadDebtReqs().then(applyDebtReqs);
+}
+// طلبات التسديد اللي يرسلها المشتركين من صفحتهم
+async function loadDebtReqs(){
+  try{ if(!sb||!cloudUser) return null; const { data, error } = await sb.rpc('qasm_debt_list',{p_pass:cloudUser.pass}); if(error||!data||typeof data!=='object') return null; return data; }catch(e){ return null; }
+}
+function applyDebtReqs(map){
+  if(!map) return;
+  document.querySelectorAll('#debt_list .pdPay').forEach(btn=>{
+    const sub = state.subscribers.find(s=>s.id===btn.dataset.id); if(!sub) return;
+    const r = map[(sub.nameEn||'').trim().toLowerCase()]; if(!r) return;
+    const row = btn.closest('#debt_list > div'); if(!row) return;
+    if(row.previousElementSibling && row.previousElementSibling.classList.contains('debt-req-banner')) return;
+    const banner = document.createElement('div');
+    banner.className = 'debt-req-banner';
+    banner.style.cssText = 'background:#fff8e1; border:1.5px solid #e6c24d; border-radius:10px; padding:9px 10px; font-size:13px; line-height:1.8;';
+    banner.innerHTML = '💬 طلب تسديد: سلّم <b>' + escapeHtml(r.to||'-') + '</b> مبلغ <b>' + fmtMoney(Number(r.amount)||0) + ' د.ع</b>'
+      + (r.note ? '<br>📝 ' + escapeHtml(r.note) : '')
+      + '<div style="display:flex; gap:6px; margin-top:6px;"><button type="button" class="tbtn debtReqOk" data-id="'+sub.id+'" data-amt="'+(Number(r.amount)||0)+'" style="background:#1e8a50; border-color:#1e8a50; color:#fff;">✅ أكدت</button><button type="button" class="tbtn debtReqNo" data-id="'+sub.id+'">✖ رفض</button></div>';
+    row.parentNode.insertBefore(banner, row);
+  });
+}
+// تأكيد أو رفض طلب التسديد، وترجع القائمة لنفس مكانك
+async function debtReqDone(sub, confirmPaid, amt){
+  const sc = document.querySelector('#ov .modal'); const top = sc ? sc.scrollTop : 0;
+  const key = (sub.nameEn||'').trim().toLowerCase();
+  try{ await sb.rpc('qasm_debt_clear',{p_pass:cloudUser.pass,p_key:key}); }catch(e){}
+  if(confirmPaid){
+    const cur = remainingDebtOf(sub);
+    if(amt >= cur) markDebtPaid(sub.id);
+    else { sub.manualDebt = String(cur - amt); saveState(); if(typeof render==='function') render(); }
+  }
+  window._pickedDebtId = sub.id; window._debtKeep = { top: top };
+  openDebtRemindersModal();
 }
 
 // ---------- storage ----------
