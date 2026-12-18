@@ -682,7 +682,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.70 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.74 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -4156,17 +4156,30 @@ function prUpdate(){
   const r1 = document.getElementById('prWinRes'); if(r1) r1.innerHTML = prWinHtml();
   const r2 = document.getElementById('prUpRes'); if(r2) r2.innerHTML = prUpHtml();
 }
+// نفس شرط المربع فوق: منتهي خلال A أيام، أو يخلص خلال B أيام (بنفس الأيام المكتوبة بالمربع)
+function _prCls(s){
+  if(s.subType==='Business Pro') return null;
+  if(subTypeWholesale[s.subType]===undefined) return null;
+  const A=prDays('prExpDays',5), B=prDays('prUpDays',1), h=hoursLeft(s);
+  if(h<0 && h>-A*24) return 'x';
+  if(h>=0 && h<B*24) return 'u';
+  return null;
+}
 function pkgRows(){
-  const m={}; (state.subscribers||[]).forEach(s=>{ const k=s.subType||'غير محدد'; if(k==='Business Pro') return; (m[k]=m[k]||{a:0,t:0,r:0}).t++; const g=expGroup(s); if(g==='act') m[k].a++; else if(g==='x') m[k].r++; });
+  const m={}; (state.subscribers||[]).forEach(s=>{ const k=s.subType||'غير محدد'; if(k==='Business Pro') return; const o=(m[k]=m[k]||{a:0,r:0,u:0,d:0}); const g=expGroup(s); if(g==='act') o.a++; const c=_prCls(s); const w=subTypeWholesale[s.subType]||0; if(c==='x'){ o.r++; o.d+=w; } else if(c==='u'){ o.u++; o.d+=w; } });
   const order=['Economy','Plus','Standard','Turbo'];
-  let ca=0, ce=0, cd=0;
+  let ca=0, ce=0, cu=0, cd=0;
+  const cell=(x,st)=>`<td style="padding:5px 4px; border-bottom:1px solid #eee; text-align:center; ${st||''}">${x}</td>`;
   const body = Object.keys(m).sort((x,y)=>{ const i=order.indexOf(x), j=order.indexOf(y); return (i<0?99:i)-(j<0?99:j); }).map(k=>{
-    const exp=m[k].r, w=subTypeWholesale[k];
-    ca+=m[k].a; ce+=exp; if(w!==undefined) cd+=m[k].r*w;
-    const due = w!==undefined ? fmtMoney(m[k].r*w) : '—';
-    return `<tr><td style="padding:5px 4px; border-bottom:1px solid #eee;">${escapeHtml(k)}</td><td style="padding:5px 4px; border-bottom:1px solid #eee; text-align:center; color:#1e8a5f; font-weight:bold;">${m[k].a}</td><td style="padding:5px 4px; border-bottom:1px solid #eee; text-align:center; color:#b3413e;">${exp}</td><td style="padding:5px 4px; border-bottom:1px solid #eee; text-align:center; font-weight:bold;">${due}</td></tr>`;
+    const o=m[k], has=subTypeWholesale[k]!==undefined;
+    ca+=o.a; ce+=o.r; cu+=o.u; cd+=o.d;
+    return `<tr><td style="padding:5px 4px; border-bottom:1px solid #eee;">${escapeHtml(k)}</td>`
+      + cell(o.a,'color:#1e8a5f; font-weight:bold;') + cell(o.r,'color:#b3413e;') + cell(o.u,'color:#b35a00;') + cell(has?fmtMoney(o.d):'—') + '</tr>';
   }).join('');
-  return body + `<tr style="background:#f2f2f2; font-weight:bold;"><td style="padding:6px 4px; border-top:2px solid #ccc;">المجموع</td><td style="padding:6px 4px; border-top:2px solid #ccc; text-align:center; color:#1e8a5f;">${ca}</td><td style="padding:6px 4px; border-top:2px solid #ccc; text-align:center; color:#b3413e;">${ce}</td><td style="padding:6px 4px; border-top:2px solid #ccc; text-align:center; color:#b35a00;">${fmtMoney(cd)}</td></tr>`;
+  const tot = (x,st)=>`<td style="padding:6px 4px; border-top:2px solid #ccc; text-align:center; ${st||''}">${x}</td>`;
+  return body
+    + `<tr style="background:#f2f2f2; font-weight:bold;"><td style="padding:6px 4px; border-top:2px solid #ccc;">المجموع</td>${tot(ca,'color:#1e8a5f;')}${tot(ce,'color:#b3413e;')}${tot(cu,'color:#b35a00;')}${tot(fmtMoney(cd))}</tr>`
+    + `<tr style="background:#fff8e1; font-weight:bold;"><td colspan="5" style="padding:8px 4px; text-align:center; color:#b35a00;">المجموع المطلوب: ${fmtMoney(cd)} د.ع</td></tr>`;
 }
 function expiredDueTotal(){ let t=0; (state.subscribers||[]).forEach(s=>{ if(s.subType==='Business Pro') return; if(expRecent(s) && subTypeWholesale[s.subType]!==undefined) t+=subTypeWholesale[s.subType]; }); return t; }
 function expDaysHtml(){
@@ -4197,11 +4210,10 @@ function buildCountsHtml(){
   const head = (title)=>`<h4 style="margin:14px 0 6px; color:#333;">${title}</h4>
     <table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr style="background:#f2f2f2;"><th style="padding:5px 4px; text-align:right;">النوع</th><th style="padding:5px 4px;">فعّال</th><th style="padding:5px 4px;">منتهي</th><th style="padding:5px 4px;">المجموع</th></tr></thead><tbody>`;
   const pkgHead = `<h4 style="margin:14px 0 6px; color:#333;">📦 عدد المشتركين حسب الباقة</h4>
-    <table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr style="background:#f2f2f2;"><th style="padding:5px 4px; text-align:right;">النوع</th><th style="padding:5px 4px;">فعّال</th><th style="padding:5px 4px;">منتهي (لحد 5 أيام)</th><th style="padding:5px 4px;">مطلوب (× جملة)</th></tr></thead><tbody>`;
+    <table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr style="background:#f2f2f2;"><th style="padding:5px 4px; text-align:right;">النوع</th><th style="padding:5px 4px;">فعّال</th><th style="padding:5px 4px;">منتهي (لحد ${prDays('prExpDays',5)} أيام)</th><th style="padding:5px 4px;">يخلصون (خلال ${prDays('prUpDays',1)} أيام)</th><th style="padding:5px 4px;">مجموع الطلب</th></tr></thead><tbody>`;
   const winBox = `<div style="margin:4px 0 8px; padding:8px; background:#e8f1fb; border-radius:8px; font-size:12.5px; color:#333; line-height:2;">
     المنتهين خلال <input id="prExpDays" type="number" min="0" max="60" value="${prDays('prExpDays',5)}" oninput="prUpdate()" style="width:55px; padding:3px; border:1px solid #bbb; border-radius:6px; font-family:inherit;"> أيام<br>
     اللي يخلصون خلال <input id="prUpDays" type="number" min="0" max="60" value="${prDays('prUpDays',1)}" oninput="prUpdate()" style="width:55px; padding:3px; border:1px solid #bbb; border-radius:6px; font-family:inherit;"> أيام
-    <div id="prWinRes" style="margin-top:4px;">${prWinHtml()}</div>
   </div>`;
   return winBox + pkgHead + pkgRows() + '</tbody></table>' +
          head('📡 عدد المشتركين حسب نوع الخط') + tally(s=>s.lineType, ['EarthLink Wireless','EarthLink Fiber']) + '</tbody></table>';
