@@ -682,7 +682,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.64 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.65 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -5034,14 +5034,14 @@ function odSummaryText(L){
 }
 function _odSoon(p){ if(!p.due || !/^\d{4}-\d{2}-\d{2}$/.test(p.due) || _odBal(p).left<=0) return false; const d=(new Date(p.due+'T00:00:00')-new Date(todayISO()+'T00:00:00'))/86400000; return d>=0 && d<=2; }
 let _odLogOn = false;
-const OD_CATS = ['بضاعة','قرض','أخرى'];
+const OD_CATS = ['قرض','راوتر','راوتر ضوئي','كيبل ضوئي','شاحنة','كاميرات','جوال','تصليح أو خدمة','يو بي إس','شاحن','تحويلة','أخرى'];
 function odLogHtml(){
   const rows=(state.odLog||[]).slice(0,200).map(x=>`<div style="border-top:1px solid #eee; padding:5px 0; font-size:12.5px;"><span style="direction:ltr; color:#888;">${escapeHtml(new Date(x.t).toLocaleString('en-GB',{timeZone:'Asia/Baghdad'}))}</span> — ${escapeHtml(x.s)}</div>`).join('');
   return `<div style="background:#fff; border:1.5px solid #1662ad; border-radius:12px; padding:10px; margin-bottom:10px;"><div style="font-weight:800; color:#1662ad; margin-bottom:4px;">📜 سجل التعديلات (آخر 200)</div>${rows||'<div style="color:#888;">ماكو تعديلات بعد</div>'}</div>`;
 }
 function odStmtText(p){
   const b=_odBal(p), line='━━━━━━━━━━━━━━━━━━';
-  const rows=(p.entries||[]).slice().sort((x,y)=>String(x.date).localeCompare(String(y.date))).map(e=>`▫️ ${e.date}  ${e.type==='pay'?'✅ تسديد':'🛒 '+(e.desc||'دين')+(e.cat?' ('+e.cat+')':'')}\n      ${e.type==='pay'?'-':''}${fmtMoney(e.amount)} د.ع`).join('\n');
+  const rows=(p.entries||[]).slice().sort((x,y)=>String(x.date).localeCompare(String(y.date))).map(e=>`▫️ ${e.date}  ${e.type==='pay'?'✅ تسديد':'🛒 '+(e.cat||e.desc||'دين')}\n      ${e.type==='pay'?'-':''}${fmtMoney(e.amount)} د.ع`).join('\n');
   return `📄 كشف حساب\nقاسم الاسدي للانترنت\n${line}\n👤 ${p.name}\n📅 التاريخ: ${todayISO()}\n${line}\n${rows||'ماكو حركات'}\n${line}\n💰 مجموع الدين: ${fmtMoney(b.debt)} د.ع\n✅ المسدد: ${fmtMoney(b.paid)} د.ع\n⚠️ المتبقي: ${fmtMoney(b.left)} د.ع\n${line}\nشكراً لتعاملكم معنا 🙏`;
 }
 function _odFirst(p){ const ds=(p.entries||[]).filter(e=>e.type!=='pay' && e.date).map(e=>e.date).sort(); return ds[0]||'9999'; }
@@ -5059,6 +5059,7 @@ function openOutDebts(){
     m.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:10004; padding:14px; overflow-y:auto;';
     document.body.appendChild(m);
     m.addEventListener('click', odClick);
+    m.addEventListener('change', e=>{ if(e.target && e.target.id==='odCat'){ const o=m.querySelector('#odCatOther'); if(o) o.style.display = e.target.value==='أخرى' ? '' : 'none'; } });
   }
   _odSel=null; odRender(); m.style.display='block';
 }
@@ -5102,13 +5103,13 @@ function odPersonHtml(p){
   <div style="font-size:16px; font-weight:800; margin-bottom:6px;">${escapeHtml(p.name)} ${p.phone?'<span style="font-size:12px; color:#666; direction:ltr;">'+escapeHtml(p.phone)+'</span> <a class="tbtn" href="tel:'+escapeHtml(p.phone)+'" style="text-decoration:none; padding:3px 8px; font-size:12px;">📞 اتصال</a>':''}</div>
   <div style="background:#fff8e1; border-radius:10px; padding:10px; margin-bottom:10px; font-size:14px; line-height:1.9;">مجموع الدين: <b style="color:#8a5a00;">${fmtMoney(b.debt)}</b> د.ع<br>المسدد: <b style="color:#1e7a45;">${fmtMoney(b.paid)}</b> د.ع<br>المتبقي: <b style="color:${b.left>0?'#c33f3f':'#1e7a45'};">${fmtMoney(b.left)}</b> د.ع${age?'<br>منذ أول دين: <b style="color:#0d6e7f;">'+age+'</b>':''}${lastPay?'<br>آخر تسديد: <b style="color:#1662ad; direction:ltr;">'+escapeHtml(lastPay)+'</b>':''}</div>
   <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;"><input id="odNote" value="${escapeHtml(p.note||'')}" placeholder="📝 ملاحظة (مثلاً: وعد يسدد آخر الشهر)" style="flex:1; min-width:150px; padding:8px; border:1.5px solid #e6c24d; border-radius:8px; background:#fff8e1; font-family:inherit;"><input id="odDue" value="${escapeHtml(p.due||'')}" placeholder="موعد التسديد (2026-12-31)" style="width:175px; padding:8px; border:1.5px solid #e6c24d; border-radius:8px; background:#fff8e1; direction:ltr;"><button class="tbtn" data-act="saveInfo" style="background:#b8860b; border-color:#b8860b; color:#fff;">💾 حفظ</button></div>
-  <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;"><input id="odGuar" value="${escapeHtml(p.guarantor||'')}" placeholder="👥 الضامن (الاسم والرقم)" style="flex:1; min-width:150px; padding:8px; border:1.5px solid #9b8fd1; border-radius:8px; background:#f4f1fc; font-family:inherit;"><input id="odAsk" value="${escapeHtml(p.lastAsk||'')}" placeholder="📅 آخر مرة طالبته (2026-12-01)" style="width:200px; padding:8px; border:1.5px solid #9b8fd1; border-radius:8px; background:#f4f1fc; direction:ltr;"></div>
   ${_odOver(p)?'<div style="background:#e67e22; color:#fff; border-radius:8px; padding:6px 10px; margin-bottom:8px; font-weight:700;">⏰ عدى موعد التسديد</div>':''}
   ${!_odOver(p)&&_odSoon(p)?'<div style="background:#f1c40f; color:#333; border-radius:8px; padding:6px 10px; margin-bottom:8px; font-weight:700;">⏳ موعد التسديد قريب (خلال يومين)</div>':''}
-  <div style="font-weight:800; margin:8px 0 4px;">➕ دين جديد</div>
-  <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;"><input id="odD" type="text" inputmode="numeric" placeholder="تاريخ الدين (2026-12-01)" style="width:165px; padding:8px; border:1.5px solid #e8a09a; border-radius:8px; background:#fdf1f0; direction:ltr;"><input id="odDesc" placeholder="شنو أخذ (طلب، حاجة...)" style="flex:1; min-width:120px; padding:8px; border:1.5px solid #e8a09a; border-radius:8px; background:#fdf1f0; font-family:inherit;"><select id="odCat" style="padding:8px; border:1.5px solid #e8a09a; border-radius:8px; background:#fdf1f0; font-family:inherit;">${OD_CATS.map(c=>'<option>'+c+'</option>').join('')}</select><input id="odAmt" type="number" placeholder="المبلغ" style="width:110px; padding:8px; border:1.5px solid #e8a09a; border-radius:8px; background:#fdf1f0; color:#c33f3f; font-weight:700;"><label style="display:flex; align-items:center; gap:4px; font-size:12px; color:#666;">📎 صورة<input id="odFile" type="file" accept="image/*" style="width:120px; font-size:11px;"><span id="odFileOk" style="color:#1e7a45;"></span></label><button class="tbtn" data-act="addDebt" style="background:#c0392b; border-color:#c0392b; color:#fff;">➕ إضافة دين</button></div>
-  <div style="font-weight:800; margin:8px 0 4px;">💵 تسديد</div>
-  <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"><input id="odPD" type="text" inputmode="numeric" placeholder="تاريخ التسديد (2026-12-01)" style="width:165px; padding:8px; border:1.5px solid #9fd3b3; border-radius:8px; background:#eef8f1; direction:ltr;"><input id="odPAmt" type="number" placeholder="المبلغ المسدد" style="flex:1; min-width:120px; padding:8px; border:1.5px solid #9fd3b3; border-radius:8px; background:#eef8f1; color:#1e7a45; font-weight:700;"><button class="tbtn" data-act="addPay" style="background:#1e8a50; border-color:#1e8a50; color:#fff;">✅ تسجيل التسديد</button><button class="tbtn" data-act="addDisc" style="background:#7f8c8d; border-color:#7f8c8d; color:#fff;">🏷 خصم / شطب</button></div>
+  <div style="font-weight:800; margin:8px 0 4px;">➕ دين جديد <span style="font-size:12px; color:#777; font-weight:400;">(التاريخ ينكتب لحاله، تاريخ اليوم)</span></div>
+  <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;"><select id="odCat" style="flex:1; min-width:130px; padding:8px; border:1.5px solid #e8a09a; border-radius:8px; background:#fdf1f0; font-family:inherit;">${OD_CATS.map(c=>'<option>'+c+'</option>').join('')}</select><input id="odCatOther" placeholder="اكتب النوع" style="display:none; flex:1; min-width:120px; padding:8px; border:1.5px solid #e8a09a; border-radius:8px; background:#fdf1f0; font-family:inherit;"><input id="odAmt" type="number" placeholder="المبلغ (25000)" style="width:140px; padding:8px; border:1.5px solid #e8a09a; border-radius:8px; background:#fdf1f0; color:#c33f3f; font-weight:700;"></div>
+  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:8px;"><label style="display:flex; align-items:center; gap:4px; font-size:12px; color:#666;">📎 صورة (اختيارية)<input id="odFile" type="file" accept="image/*" style="width:120px; font-size:11px;"><span id="odFileOk" style="color:#1e7a45;"></span></label><button class="tbtn" data-act="addDebt" style="background:#c0392b; border-color:#c0392b; color:#fff;">➕ إضافة دين</button></div>
+  <div style="font-weight:800; margin:8px 0 4px;">💵 تسديد <span style="font-size:12px; color:#777; font-weight:400;">(التاريخ تاريخ اليوم)</span></div>
+  <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"><input id="odPAmt" type="number" placeholder="المبلغ المسدد" style="flex:1; min-width:120px; padding:8px; border:1.5px solid #9fd3b3; border-radius:8px; background:#eef8f1; color:#1e7a45; font-weight:700;"><button class="tbtn" data-act="addPay" style="background:#1e8a50; border-color:#1e8a50; color:#fff;">✅ تسجيل التسديد</button><button class="tbtn" data-act="addDisc" style="background:#7f8c8d; border-color:#7f8c8d; color:#fff;">🏷 خصم / شطب</button></div>
   <table style="width:100%; border-collapse:collapse; font-size:13px; margin-bottom:10px;"><tr style="background:#f3f6fa;"><th style="padding:5px;">التاريخ</th><th style="padding:5px;">التفاصيل</th><th style="padding:5px;">المبلغ</th><th></th></tr>${rows||'<tr><td colspan="4" style="padding:8px; text-align:center; color:#888;">ماكو حركات</td></tr>'}</table>
   <div style="display:flex; gap:6px; margin-bottom:8px;"><button class="tbtn" data-act="stmt" style="flex:1; background:#1662ad; border-color:#1662ad; color:#fff;">📄 إرسال كشف حساب واتساب</button><button class="tbtn" data-act="pin" style="flex:1;">${p.pinned?'📌 إلغاء التثبيت':'📌 تثبيت فوق'}</button></div>
   <div style="display:flex; gap:6px;"><button class="tbtn" data-act="receipt" style="flex:1; background:#b8860b; border-color:#b8860b; color:#fff;">🧾 عرض الوصل</button><button class="tbtn" data-act="wa" style="flex:1; background:#1e8a50; border-color:#1e8a50; color:#fff;">📤 إرسال الوصل واتساب</button></div>
@@ -5119,18 +5120,22 @@ function odReceiptText(p, no){
   const b=_odBal(p), age=_odAge(_odMonths(p));
   const line='━━━━━━━━━━━━━━━━━━';
   const rows=(p.entries||[]).slice().sort((x,y)=>String(x.date).localeCompare(String(y.date)))
-    .map(e=>`▫️ ${e.date}  ${e.type==='pay'?'✅ تسديد':'🛒 '+(e.desc||'دين')}\n      ${e.type==='pay'?'-':''}${fmtMoney(e.amount)} د.ع`).join('\n');
-  return `🧾 وصل دين رقم ${no||''}\nقاسم الاسدي للانترنت\n${line}\n👤 الاسم: ${p.name}\n📅 تاريخ الوصل: ${todayISO()}${p.note?'\n📝 ملاحظة: '+p.note:''}${p.guarantor?'\n👥 الضامن: '+p.guarantor:''}\n${line}\n${rows||'ماكو حركات'}\n${line}\n💰 مجموع الدين: ${fmtMoney(b.debt)} د.ع\n✅ المسدد: ${fmtMoney(b.paid)} د.ع\n⚠️ المتبقي: ${fmtMoney(b.left)} د.ع${age?'\n⏳ منذ أول دين: '+age:''}\n${line}\nشكراً لتعاملكم معنا 🙏`;
+    .map(e=>`▫️ ${e.date}  ${e.type==='pay'?'✅ تسديد':'🛒 '+(e.cat||e.desc||'دين')}\n      ${e.type==='pay'?'-':''}${fmtMoney(e.amount)} د.ع`).join('\n');
+  return `🧾 وصل دين رقم ${no||''}\nقاسم الاسدي للانترنت · ${MY_WA_NUMBER}\n${line}\n👤 الاسم: ${p.name}\n📅 تاريخ الوصل: ${todayISO()}${p.note?'\n📝 ملاحظة: '+p.note:''}\n${line}\n${rows||'ماكو حركات'}\n${line}\n💰 مجموع الدين: ${fmtMoney(b.debt)} د.ع\n✅ المسدد: ${fmtMoney(b.paid)} د.ع\n⚠️ المتبقي: ${fmtMoney(b.left)} د.ع${age?'\n⏳ منذ أول دين: '+age:''}\n${line}\nأرجو تسديد الدين رجاء، شكراً لتعاملكم مع قاسم الأسدي 🙏`;
 }
 function odReceiptHtml(p, no){
   const b=_odBal(p), age=_odAge(_odMonths(p));
-  const rows=(p.entries||[]).slice().sort((x,y)=>String(x.date).localeCompare(String(y.date))).map(e=>`<tr style="border-top:1px solid #eee;"><td style="padding:6px; direction:ltr; text-align:center; font-size:12px;">${escapeHtml(e.date||'')}</td><td style="padding:6px;">${e.type==='pay'?'✅ تسديد':'🛒 '+escapeHtml(e.desc||'دين')}</td><td style="padding:6px; text-align:center; font-weight:700; color:${e.type==='pay'?'#1e7a45':'#c33f3f'};">${e.type==='pay'?'- ':''}${fmtMoney(e.amount)}</td></tr>`).join('');
+  const rows=(p.entries||[]).slice().sort((x,y)=>String(x.date).localeCompare(String(y.date))).map((e,i)=>{
+    const isPay=e.type==='pay', bg=isPay?'#eef8f1':(i%2?'#f4f9fb':'#ffffff');
+    return `<tr style="background:${bg}; border-top:1px solid #e3ecef;"><td style="padding:7px; direction:ltr; text-align:center; font-size:12px; color:#555;">${escapeHtml(e.date||'')}</td><td style="padding:7px; font-weight:700; color:${isPay?'#1e7a45':'#0d6e7f'};">${isPay?'✅ '+escapeHtml(e.desc||'تسديد'):'🛒 '+escapeHtml(e.cat||e.desc||'دين')}</td><td style="padding:7px; text-align:center; font-weight:800; color:${isPay?'#1e7a45':'#c33f3f'};">${isPay?'- ':''}${fmtMoney(e.amount)}</td></tr>`;
+  }).join('');
   return `<div style="background:#fff; border:2px solid #b8860b; border-radius:14px; padding:12px; font-family:Tajawal,sans-serif;">
-    <div style="text-align:center; border-bottom:2px dashed #e6c24d; padding-bottom:8px; margin-bottom:8px;"><div style="font-size:17px; font-weight:800; color:#8a5a00;">🧾 وصل دين${no?' رقم '+no:''}</div><div style="font-size:12.5px; color:#666;">قاسم الاسدي للانترنت</div></div>
-    <div style="font-size:14px; line-height:1.9; margin-bottom:6px;">👤 <b>${escapeHtml(p.name)}</b>${p.phone?' · <span style="direction:ltr; font-size:12px;">'+escapeHtml(p.phone)+'</span>':''}<br>📅 تاريخ الوصل: ${todayISO()}${p.note?'<br>📝 <span style="color:#8a5a00;">'+escapeHtml(p.note)+'</span>':''}${p.guarantor?'<br>👥 الضامن: <b>'+escapeHtml(p.guarantor)+'</b>':''}</div>
-    <table style="width:100%; border-collapse:collapse; font-size:13px; background:#fdfcf7; border-radius:8px;"><tr style="background:#f3efe2;"><th style="padding:6px;">التاريخ</th><th style="padding:6px;">التفاصيل</th><th style="padding:6px;">المبلغ</th></tr>${rows||'<tr><td colspan="3" style="padding:8px; text-align:center; color:#888;">ماكو حركات</td></tr>'}</table>
-    <div style="margin-top:8px; background:#fff8e1; border-radius:10px; padding:8px 10px; font-size:14px; line-height:1.9;">💰 مجموع الدين: <b>${fmtMoney(b.debt)}</b> د.ع<br>✅ المسدد: <b>${fmtMoney(b.paid)}</b> د.ع<br>⚠️ المتبقي: <b style="color:${b.left>0?'#c33f3f':'#1e7a45'};">${fmtMoney(b.left)}</b> د.ع${age?'<br>⏳ منذ أول دين: <b>'+age+'</b>':''}</div>
-    <div style="text-align:center; font-size:12px; color:#888; margin-top:8px;">شكراً لتعاملكم معنا 🙏</div>
+    <div style="background:linear-gradient(90deg,#8a5a00,#e6c24d); color:#fff; border-radius:12px; padding:10px; text-align:center; margin-bottom:10px;"><div style="font-size:18px; font-weight:800;">🧾 وصل دين رقم ${no||''}</div><div style="font-size:13px; margin-top:2px;">قاسم الأسدي للإنترنت · <span style="direction:ltr;">${MY_WA_NUMBER}</span></div></div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;"><div style="flex:1; min-width:150px; background:#e8f1fb; border:1.5px solid #1662ad; border-radius:10px; padding:8px; text-align:center; font-weight:800; color:#1662ad;">👤 ${escapeHtml(p.name)}</div><div style="flex:1; min-width:130px; background:#eef8f1; border:1.5px solid #1e8a50; border-radius:10px; padding:8px; text-align:center; font-weight:800; color:#1e7a45; direction:ltr;">📅 ${todayISO()}</div></div>
+    ${p.note?'<div style="background:#fff8e1; border:1px dashed #e6c24d; border-radius:8px; padding:6px 10px; font-size:13px; color:#8a5a00; margin-bottom:8px;">📝 '+escapeHtml(p.note)+'</div>':''}
+    <table style="width:100%; border-collapse:collapse; font-size:13px;"><tr style="background:#0d6e7f; color:#fff;"><th style="padding:7px;">التاريخ</th><th style="padding:7px;">التفاصيل</th><th style="padding:7px;">المبلغ</th></tr>${rows||'<tr><td colspan="3" style="padding:8px; text-align:center; color:#888;">ماكو حركات</td></tr>'}</table>
+    <div style="margin-top:10px; background:#fff8e1; border:2px solid #e6c24d; border-radius:12px; padding:10px 12px; font-size:14px; line-height:2;">💰 مجموع الدين: <b style="color:#1662ad;">${fmtMoney(b.debt)}</b> د.ع<br>✅ المسدد: <b style="color:#1e7a45;">${fmtMoney(b.paid)}</b> د.ع<div style="font-size:22px; font-weight:900; color:#c33f3f; margin-top:4px;">⚠️ المتبقي: ${fmtMoney(b.left)} د.ع</div>${age?'<div style="font-size:12.5px; color:#666;">⏳ منذ أول دين: <b>'+age+'</b></div>':''}</div>
+    <div style="margin-top:10px; background:#0d6e7f; color:#fff; border-radius:10px; padding:10px; text-align:center; font-weight:800; line-height:1.8;">أرجو تسديد الدين رجاء.<br>شكراً لتعاملكم مع قاسم الأسدي 🙏</div>
   </div>`;
 }
 function _odDate(v){
@@ -5170,21 +5175,20 @@ function odClick(ev){
   if(act==='addDebt'){
     const amt=Number(m.querySelector('#odAmt').value);
     if(!amt||amt<=0){ alert('اكتب المبلغ'); return; }
+    let item=(m.querySelector('#odCat').value||'').trim();
+    if(item==='أخرى'){ item=(m.querySelector('#odCatOther').value||'').trim(); if(!item){ alert('اكتب نوع الدين بالمربع'); return; } }
     p.entries=p.entries||[];
-    const dd=_odDate(m.querySelector('#odD').value);
-    if(!dd){ alert('اكتب التاريخ بهالشكل: 2026-12-01'); return; }
-    const ent={id:'e'+Date.now(), type:'debt', date:dd, desc:(m.querySelector('#odDesc').value||'').trim(), amount:amt, cat:(m.querySelector('#odCat').value||'')};
+    const ent={id:'e'+Date.now(), type:'debt', date:todayISO(), desc:'', amount:amt, cat:item};
     if(_odPendingPhoto) ent.photo=_odPendingPhoto;
     _odPendingPhoto=null;
     p.entries.push(ent);
-    _odLog('دين '+fmtMoney(amt)+' على '+p.name+(ent.cat?' ('+ent.cat+')':'')+' بتاريخ '+dd);
+    _odLog('دين '+fmtMoney(amt)+' على '+p.name+' ('+item+')');
     saveState(); odRender(); return;
   }
   if(act==='addDisc'){
     const amt=Number(m.querySelector('#odPAmt').value);
     if(!amt||amt<=0){ alert('اكتب مبلغ الخصم أو الشطب بخانة المبلغ'); return; }
-    const pd=_odDate(m.querySelector('#odPD').value);
-    if(!pd){ alert('اكتب التاريخ بهالشكل: 2026-12-01'); return; }
+    const pd=todayISO();
     p.entries=p.entries||[];
     p.entries.push({id:'e'+Date.now(), type:'pay', date:pd, desc:'خصم / شطب', amount:amt});
     _odLog('خصم/شطب '+fmtMoney(amt)+' من '+p.name);
@@ -5194,8 +5198,7 @@ function odClick(ev){
     const amt=Number(m.querySelector('#odPAmt').value);
     if(!amt||amt<=0){ alert('اكتب مبلغ التسديد'); return; }
     p.entries=p.entries||[];
-    const pd=_odDate(m.querySelector('#odPD').value);
-    if(!pd){ alert('اكتب تاريخ التسديد بهالشكل: 2026-12-01'); return; }
+    const pd=todayISO();
     p.entries.push({id:'e'+Date.now(), type:'pay', date:pd, desc:'تسديد', amount:amt});
     _odLog('تسديد '+fmtMoney(amt)+' من '+p.name);
     saveState(); odRender(); return;
@@ -5203,7 +5206,7 @@ function odClick(ev){
   if(act==='saveInfo'){
     const note=(m.querySelector('#odNote').value||'').trim(), due=(m.querySelector('#odDue').value||'').trim();
     if(due && !/^\d{4}-\d{2}-\d{2}$/.test(due)){ alert('اكتب موعد التسديد بهالشكل: 2026-12-31'); return; }
-    const ask=(m.querySelector('#odAsk').value||'').trim(); if(ask && !/^\d{4}-\d{2}-\d{2}$/.test(ask)){ alert('اكتب تاريخ آخر طلب بهالشكل: 2026-12-01'); return; } p.lastAsk=ask; p.note=note; p.due=due; p.guarantor=(m.querySelector('#odGuar').value||'').trim(); _odLog('تعديل بيانات '+p.name+' (ملاحظة/موعد/ضامن)'); saveState(); odRender(); return;
+    p.note=note; p.due=due; _odLog('تعديل بيانات '+p.name+' (ملاحظة/موعد/ضامن)'); saveState(); odRender(); return;
   }
   if(act==='viewPhoto'){ const en=(p.entries||[]).find(e=>e.id===el.dataset.eid); if(en&&en.photo) m.querySelector('#odReceipt').innerHTML='<img src="'+en.photo+'" style="max-width:100%; border-radius:10px; border:1px solid #ccc;">'; return; }
   if(act==='delE'){ if(!confirm('نحذف هالحركة؟')) return; { const de=(p.entries||[]).find(e=>e.id===el.dataset.eid); if(de) _odLog('حذف حركة من '+p.name+' ('+(de.type==='pay'?'تسديد':'دين')+') '+fmtMoney(de.amount)); } p.entries=(p.entries||[]).filter(e=>e.id!==el.dataset.eid); saveState(); odRender(); return; }
