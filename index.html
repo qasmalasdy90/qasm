@@ -682,7 +682,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.67 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.69 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -5068,7 +5068,7 @@ function odRender(){
   let body='';
   if(_odSel){ body = odPersonHtml(_odSel); }
   else{
-    body = `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"><input id="odNewName" placeholder="اسم الزبون" style="flex:2; min-width:120px; padding:9px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"><input id="odNewPhone" placeholder="رقم الواتساب" style="flex:1; min-width:110px; padding:9px; border:1px solid #ccc; border-radius:8px; direction:ltr;"><select id="odNewCat" style="flex:1; min-width:120px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; font-family:inherit;">${OD_CATS.map(c=>'<option>'+c+'</option>').join('')}</select><input id="odNewCatOther" placeholder="اكتب النوع" style="display:none; flex:1; min-width:110px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; font-family:inherit;"><input id="odNewAmt" type="number" placeholder="المبلغ (الطلب)" style="flex:1; min-width:110px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; color:#c33f3f; font-weight:700;"><button class="tbtn" data-act="addPerson" style="background:#0d6e7f; border-color:#0d6e7f; color:#fff;">➕ إضافة زبون</button></div>`
+    body = `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"><input id="odNewName" placeholder="اسم الزبون" style="flex:2; min-width:120px; padding:9px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"><input id="odNewPhone" placeholder="رقم الواتساب" style="flex:1; min-width:110px; padding:9px; border:1px solid #ccc; border-radius:8px; direction:ltr;"><select id="odNewCat" style="flex:1; min-width:120px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; font-family:inherit;">${OD_CATS.map(c=>'<option>'+c+'</option>').join('')}</select><input id="odNewCatOther" placeholder="اكتب النوع" style="display:none; flex:1; min-width:110px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; font-family:inherit;"><input id="odNewDate" type="text" inputmode="numeric" placeholder="التاريخ (فاضي = اليوم)" style="flex:1; min-width:150px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; direction:ltr;"><input id="odNewAmt" type="number" placeholder="المبلغ (الطلب)" style="flex:1; min-width:110px; padding:9px; border:1px solid #e8a09a; border-radius:8px; background:#fdf1f0; color:#c33f3f; font-weight:700;"><button class="tbtn" data-act="addPerson" style="background:#0d6e7f; border-color:#0d6e7f; color:#fff;">➕ إضافة زبون</button></div>`
       + (L.length ? (()=>{ const old=L.filter(p=>_odBal(p).left>0 && (_odMonths(p).months||0)>=1).length;
           const over=L.filter(_odOver).length, soon=L.filter(_odSoon).length, total=L.reduce((t,p)=>t+_odBal(p).left,0);
           const catT={}; L.forEach(p=>(p.entries||[]).forEach(e=>{ if(e.type!=='pay'){ const k=e.cat||'بدون نوع'; catT[k]=(catT[k]||0)+(Number(e.amount)||0); } }));
@@ -5098,7 +5098,7 @@ function odRender(){
 function odPersonHtml(p){
   const b=_odBal(p), mo=_odMonths(p), age=_odAge(mo);
   const lastPay=(p.entries||[]).filter(e=>e.type==='pay' && e.date).map(e=>e.date).sort().pop()||'';
-  const rows=(p.entries||[]).slice().sort((x,y)=>String(x.date).localeCompare(String(y.date))).map(e=>`<tr style="border-top:1px solid #eee;"><td style="padding:5px; direction:ltr; text-align:center;">${escapeHtml(e.date||'')}</td><td style="padding:5px;">${escapeHtml(e.desc||'')}${e.cat?' <span style="font-size:11px; background:#eef3fb; border-radius:6px; padding:1px 5px;">'+escapeHtml(e.cat)+'</span>':''}</td><td style="padding:5px; text-align:center; color:${e.type==='pay'?'#1e7a45':'#c33f3f'};">${e.type==='pay'?'- ':''}${fmtMoney(e.amount)}</td><td style="padding:5px;">${e.photo?`<button class="tbtn" data-act="viewPhoto" data-eid="${e.id}" style="padding:2px 6px;">📎</button>`:''} <button class="tbtn" data-act="delE" data-eid="${e.id}" style="padding:2px 6px;">🗑</button></td></tr>`).join('');
+  const rows=(p.entries||[]).slice().sort((x,y)=>String(x.date).localeCompare(String(y.date))).map(e=>`<tr style="border-top:1px solid #eee;"><td style="padding:5px; direction:ltr; text-align:center;">${escapeHtml(e.date||'')}</td><td style="padding:5px;">${escapeHtml(e.desc||'')}${e.cat?' <span style="font-size:11px; background:#eef3fb; border-radius:6px; padding:1px 5px;">'+escapeHtml(e.cat)+'</span>':''}</td><td style="padding:5px; text-align:center; color:${e.type==='pay'?'#1e7a45':'#c33f3f'};">${e.type==='pay'?'- ':''}${fmtMoney(e.amount)}</td><td style="padding:5px;">${e.photo?`<button class="tbtn" data-act="viewPhoto" data-eid="${e.id}" style="padding:2px 6px;">📎</button>`:''} <button class="tbtn" data-act="editDate" data-eid="${e.id}" title="تعديل التاريخ" style="padding:2px 6px;">📅</button> <button class="tbtn" data-act="delE" data-eid="${e.id}" style="padding:2px 6px;">🗑</button></td></tr>`).join('');
   return `<button class="tbtn" data-act="back" style="margin-bottom:10px;">→ رجوع</button>
   <div style="font-size:16px; font-weight:800; margin-bottom:6px;">${escapeHtml(p.name)} ${p.phone?'<span style="font-size:12px; color:#666; direction:ltr;">'+escapeHtml(p.phone)+'</span> <a class="tbtn" href="tel:'+escapeHtml(p.phone)+'" style="text-decoration:none; padding:3px 8px; font-size:12px;">📞 اتصال</a>':''}</div>
   <div style="background:#fff8e1; border-radius:10px; padding:10px; margin-bottom:10px; font-size:14px; line-height:1.9;">مجموع الدين: <b style="color:#8a5a00;">${fmtMoney(b.debt)}</b> د.ع<br>المسدد: <b style="color:#1e7a45;">${fmtMoney(b.paid)}</b> د.ع<br>المتبقي: <b style="color:${b.left>0?'#c33f3f':'#1e7a45'};">${fmtMoney(b.left)}</b> د.ع${age?'<br>منذ أول دين: <b style="color:#0d6e7f;">'+age+'</b>':''}${lastPay?'<br>آخر تسديد: <b style="color:#1662ad; direction:ltr;">'+escapeHtml(lastPay)+'</b>':''}</div>
@@ -5170,8 +5170,19 @@ function odClick(ev){
     if(!amt||amt<=0){ alert('اكتب المبلغ (الطلب) اللي عليه'); return; }
     let item=(m.querySelector('#odNewCat').value||'').trim();
     if(item==='أخرى'){ item=(m.querySelector('#odNewCatOther').value||'').trim(); if(!item){ alert('اكتب نوع الدين بالمربع'); return; } }
-    L.push({id:'od'+Date.now(), name, phone:(m.querySelector('#odNewPhone').value||'').trim(), entries:[{id:'e'+Date.now(), type:'debt', date:todayISO(), desc:'', amount:amt, cat:item}]});
-    _odLog('إضافة زبون: '+name+' بدين '+fmtMoney(amt)+' ('+item+')');
+    let dd=String(m.querySelector('#odNewDate').value||'').replace(/[٠-٩]/g, d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
+    if(!dd) dd=todayISO();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dd)){ alert('التاريخ بهالشكل: 2026-10-18 (أو خليه فاضي لتاريخ اليوم)'); return; }
+    const ent={id:'e'+Date.now(), type:'debt', date:dd, desc:'', amount:amt, cat:item};
+    const ex=L.find(x=>String(x.name||'').trim()===name);
+    if(ex){
+      ex.entries=ex.entries||[]; ex.entries.push(ent);
+      _odLog('دين '+fmtMoney(amt)+' على '+name+' ('+item+') بتاريخ '+dd);
+    } else {
+      const ph=(m.querySelector('#odNewPhone').value||'').trim();
+      L.push({id:'od'+Date.now(), name, phone:ph, entries:[ent]});
+      _odLog('إضافة زبون: '+name+' بدين '+fmtMoney(amt)+' ('+item+') بتاريخ '+dd);
+    }
     saveState(); odRender(); return;
   }
   const p=L.find(x=>x.id===(_odSel&&_odSel.id)); if(!p) return;
@@ -5213,6 +5224,15 @@ function odClick(ev){
     p.note=note; p.due=due; _odLog('تعديل بيانات '+p.name+' (ملاحظة/موعد/ضامن)'); saveState(); odRender(); return;
   }
   if(act==='viewPhoto'){ const en=(p.entries||[]).find(e=>e.id===el.dataset.eid); if(en&&en.photo) m.querySelector('#odReceipt').innerHTML='<img src="'+en.photo+'" style="max-width:100%; border-radius:10px; border:1px solid #ccc;">'; return; }
+  if(act==='editDate'){
+    const en=(p.entries||[]).find(e=>e.id===el.dataset.eid); if(!en) return;
+    const raw=prompt('التاريخ الجديد (مثلاً 2026-10-18)', en.date||'');
+    if(raw===null) return;
+    const nd=String(raw).replace(/[٠-٩]/g, d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(nd)){ alert('اكتب التاريخ بهالشكل: 2026-10-18'); return; }
+    _odLog('تعديل تاريخ حركة '+p.name+' من '+(en.date||'')+' إلى '+nd);
+    en.date=nd; saveState(); odRender(); return;
+  }
   if(act==='delE'){ if(!confirm('نحذف هالحركة؟')) return; { const de=(p.entries||[]).find(e=>e.id===el.dataset.eid); if(de) _odLog('حذف حركة من '+p.name+' ('+(de.type==='pay'?'تسديد':'دين')+') '+fmtMoney(de.amount)); } p.entries=(p.entries||[]).filter(e=>e.id!==el.dataset.eid); saveState(); odRender(); return; }
   if(act==='receipt'){ const no=_odNextNo(); saveState(); m.querySelector('#odReceipt').innerHTML=odReceiptHtml(p,no); return; }
   if(act==='wa'){
