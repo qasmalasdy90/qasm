@@ -679,11 +679,11 @@ async function cloudLogout(){
       </div>
       <div class="owner">07705663837</div>
       <div style="display:flex; align-items:center; margin:4px 0 2px;"><div style="position:relative; width:150px;"><input id="towerBal" type="text" inputmode="numeric" placeholder="" style="width:100%; box-sizing:border-box; height:26px; padding:2px 50px 2px 26px; border:1px solid #9bc; border-radius:6px; background:#fff; font-size:12.5px; font-weight:700; color:#094f5c; text-align:center; direction:ltr;"><span style="position:absolute; right:7px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:#094f5c; pointer-events:none;">رصيدك:</span><span style="position:absolute; left:8px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:#094f5c; pointer-events:none;">د.ع</span></div></div>
-      <div id="towerReqInfo" style="display:inline-block; box-sizing:border-box; min-width:150px; text-align:center; background:#fff; border:1px solid #9bc; border-radius:6px; padding:2px 8px; font-size:12.5px; font-weight:700; color:#094f5c; margin-bottom:4px;"></div>
+      <div id="towerReqInfo" style="display:block; width:150px; box-sizing:border-box; text-align:center; background:#fff; border:1px solid #9bc; border-radius:6px; padding:2px 6px; font-size:12.5px; font-weight:700; color:#094f5c; margin-bottom:4px; white-space:nowrap;"></div>
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.95 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.97 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <div style="display:flex; gap:6px;">
@@ -800,7 +800,7 @@ async function cloudLogout(){
     </div>
 
     <div style="display:flex; gap:6px; align-items:flex-start;"><div id="remindersBanner" style="flex:1; min-width:0;"></div>
-    <button type="button" id="btnRenewedMsgs" style="flex:1; min-width:0; text-align:center; background:#e8f5ec; border:1px solid #25a35a; color:#1e7a45; border-radius:9px; padding:9px 12px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer; margin-bottom:6px;">📲 رسالة تذكير المجددين (<span id="renewedMsgsCount" style="font-weight:800;">0</span>)</button></div>
+    <button type="button" id="btnRenewedMsgs" style="flex:1; min-width:0; text-align:center; white-space:nowrap; background:#e8f5ec; border:1px solid #25a35a; color:#1e7a45; border-radius:9px; padding:9px 12px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer; margin-bottom:6px;">📲 تذكير للمجددين (<span id="renewedMsgsCount" style="font-weight:800;">0</span>)</button></div>
     <div style="display:flex; gap:6px; margin-bottom:6px;">
       <button type="button" id="btnBulkLink" style="flex:1; background:#e8f1fb; border:1px solid #1662ad; color:#1662ad; border-radius:9px; padding:9px 6px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer;">📨 دز الرابط لكل النشطين</button>
       <button type="button" id="btnBulkDebt" style="flex:1; background:#fdecec; border:1px solid #c33f3f; color:#c33f3f; border-radius:9px; padding:9px 6px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer;">📨 ذكّر كل المدينين</button>
@@ -1301,8 +1301,8 @@ function renderReminders(){
   let debtHtml = '';
   if(soon.length){
     html += `
-    <button type="button" id="btnReminders" style="width:100%; text-align:center; white-space:nowrap; background:#fbf0dd; border:1px solid var(--warn); color:var(--warn); border-radius:9px; padding:9px 8px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:11.5px; cursor:pointer; margin-bottom:6px;">
-      🔔 مشترك باقي يوم (${soon.length})
+    <button type="button" id="btnReminders" style="width:100%; text-align:center; white-space:nowrap; background:#fbf0dd; border:1px solid var(--warn); color:var(--warn); border-radius:9px; padding:9px 6px; font-family:\'Tajawal\',sans-serif; font-weight:700; font-size:12px; cursor:pointer; margin-bottom:6px;">
+      🔔 مشترك باقي له يوم (${soon.length})
     </button>`;
   }
   if(debtors.length){
@@ -4661,7 +4661,7 @@ function attachSideScroll(modal){
   const thumb=document.createElement('div');
   thumb.style.cssText='position:absolute; left:2px; right:2px; top:0; height:60px; border-radius:7px; background:#0f6b7c; box-shadow:0 1px 4px rgba(0,0,0,.4);';
   track.appendChild(thumb); document.body.appendChild(track);
-  const range=()=>{ const l=document.getElementById('list'); const r=l.getBoundingClientRect(); const sbx=document.getElementById('subsBox').getBoundingClientRect(); const top=sbx.top+window.scrollY-10; const bot=sbx.bottom+window.scrollY-window.innerHeight+90; return [top, Math.max(top+1,bot)]; };
+  const range=()=>{ const l=document.getElementById('list'); const r=l.getBoundingClientRect(); const sbx=document.getElementById('subsBox').getBoundingClientRect(); const qb=document.getElementById('btnQasmSubscribers').getBoundingClientRect(); const top=qb.top+window.scrollY-8; const bot=sbx.bottom+window.scrollY-window.innerHeight+90; return [top, Math.max(top+1,bot)]; };
   const upd=()=>{ if(track.style.display==='none') return; const [a,b]=range(); const th=56; thumb.style.height=th+'px'; const r=Math.min(1,Math.max(0,(window.scrollY-a)/(b-a))); thumb.style.top=(r*(track.clientHeight-th))+'px'; };
   const moveTo=y=>{ const rc=track.getBoundingClientRect(); const th=thumb.offsetHeight; const r=Math.min(1,Math.max(0,(y-rc.top-th/2)/(rc.height-th))); const [a,b]=range(); window.scrollTo(0,a+r*(b-a)); };
   let drag=false;
@@ -5434,7 +5434,7 @@ setTimeout(function(){
     const need=Math.round(prWindow().total*1000);
     const box='<span style="display:inline-block; box-sizing:border-box; width:150px; height:26px; line-height:22px; text-align:center; white-space:nowrap; background:#fff; border:1px solid #9bc; border-radius:6px; padding:0 6px; font-size:12.5px; font-weight:700; color:#094f5c;">المطلوب: '+fmtMoney(need)+' د.ع</span>';
     const short = !!state.towerBalance && Number(state.towerBalance) < need;
-    info.innerHTML = (short ? '<b style="color:#c33f3f;">ناقص '+fmtMoney(need-Number(state.towerBalance))+' د.ع</b>' : '');
+    info.innerHTML = (short ? '<div style="display:block; width:150px; box-sizing:border-box; text-align:center; background:#fff; border:1px solid #9bc; border-radius:6px; padding:2px 6px; font-size:12.5px; font-weight:700; color:#c33f3f; white-space:nowrap;">ناقص '+fmtMoney(need-Number(state.towerBalance))+' د.ع</div>' : '');
   };
   const fmtIn=n=>n ? Number(n).toLocaleString('en-US') : '';
   inp.value = fmtIn(state.towerBalance);
