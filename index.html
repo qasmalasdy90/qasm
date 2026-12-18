@@ -682,7 +682,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.78 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 3.82 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <button class="add-btn" id="btnNew">+ مشترك جديد</button>
@@ -4219,6 +4219,33 @@ function buildCountsHtml(){
   return winBox + pkgHead + pkgRows() + '</tbody></table>' +
          head('📡 عدد المشتركين حسب نوع الخط') + tally(s=>s.lineType, ['EarthLink Wireless','EarthLink Fiber']) + '</tbody></table>';
 }
+// أزرار الديون بقائمة "ديون المشتركين": سددني (كامل أو جزء) / تعديل المبلغ المتبقي
+document.addEventListener('click', (e)=>{
+  const pb = e.target.closest && e.target.closest('.pdPay,.pdEdit');
+  if(!pb) return;
+  const sub = (state.subscribers||[]).find(s=>s.id===pb.dataset.sid);
+  if(!sub) return;
+  const dg = v=>String(v||'').trim().replace(/[٠-٩]/g, d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/,/g,'');
+  const cur = remainingDebtOf(sub);
+  if(pb.classList.contains('pdPay')){
+    const raw = prompt('المبلغ اللي سدده ' + sub.name + ' (فاضي = يسدد كل الدين، الباقي: ' + fmtMoney(cur) + ')', '');
+    if(raw===null) return;
+    if(dg(raw)===''){ markDebtPaid(sub.id); }
+    else {
+      const amt = Number(dg(raw));
+      if(!(amt>0)){ alert('اكتب مبلغ صحيح'); return; }
+      sub.manualDebt = String(Math.max(0, cur - amt)); saveState(); showSavedToast('✅ انحفظ التسديد');
+    }
+  } else {
+    const raw = prompt('المبلغ المتبقي الجديد لـ ' + sub.name + ' (الحالي: ' + fmtMoney(cur) + ')', String(cur));
+    if(raw===null) return;
+    const v = Number(dg(raw));
+    if(dg(raw)==='' || !(v>=0)){ alert('اكتب رقم صحيح'); return; }
+    sub.manualDebt = String(v); saveState(); showSavedToast('✅ انحفظ التعديل');
+  }
+  renderProfitsReport();
+  const b = document.getElementById('dbBody'); if(b) b.style.display = '';
+});
 function renderProfitsReport(){
   const allSubs = state.subscribers || [];
 
@@ -4318,15 +4345,20 @@ function renderProfitsReport(){
     </div>
     </div>
 
-    <h4 style="margin:16px 0 6px; color:#333;">🔴 ديون (باقي عليه مبلغ متبقي)</h4>
+    <div style="margin:16px 0 6px; border:2px solid #b3413e; border-radius:12px; overflow:hidden; background:#fff;">
+    <div onclick="const b=document.getElementById('dbBody'); b.style.display = b.style.display==='none' ? '' : 'none'; this.querySelector('.dbArrow').textContent = b.style.display==='none' ? '▼' : '▲';" style="padding:11px 12px; background:#b3413e; color:#fff; font-weight:900; font-size:16.5px; cursor:pointer; display:flex; justify-content:space-between; align-items:center;"><span>🔴 ديون المشتركين باقي عليهم مبلغ لم يسدد</span><span class="dbArrow">▼</span></div>
+    <div id="dbBody" style="display:none; padding:8px;">
     ${debtList.length ? `
       <div style="max-height:220px; overflow-y:auto; border:1px solid #eee; border-radius:8px; padding:6px;">
         ${debtList.map(x=>`<div style="padding:3px 0; border-bottom:1px dashed #eee;">
           ${x.name} — <b style="color:#b3413e;">${fmtMoney(x.remaining)}</b> د.ع
           ${(()=>{const sb=x.sub; const ps=sb?debtPartsOf(sb):[]; return ps.length>1 ? `<div style="font-size:12px; color:#b3413e;">${ps.map(q=>q.label+' '+fmtMoney(q.amount)).join(' + ')} = ${fmtMoney(x.remaining)}</div>` : '';})()}
+          <div style="margin-top:4px; display:flex; gap:6px;"><button type="button" class="pdPay" data-sid="${x.sub.id}" style="padding:3px 9px; font-size:12px; border:none; border-radius:8px; background:#1e8a50; color:#fff; font-family:inherit; font-weight:700; cursor:pointer;">💵 سددني</button><button type="button" class="pdEdit" data-sid="${x.sub.id}" style="padding:3px 9px; font-size:12px; border:none; border-radius:8px; background:#1662ad; color:#fff; font-family:inherit; font-weight:700; cursor:pointer;">✏️ تعديل</button></div>
         </div>`).join('')}
       </div>
       </div>` : `<div style="color:#888;">ما اكو أي مشترك عليه مبلغ متبقي.</div>`}
+    </div>
+    </div>
 
     ${buildMonthlyTrendHtml()}
   `;
