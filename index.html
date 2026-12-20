@@ -690,7 +690,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.14 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.15 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <div style="display:flex; gap:6px;">
@@ -1439,12 +1439,13 @@ function openDebtRemindersModal(){
       <div class="modal">
         <div id="debtTop" style="position:sticky; top:-22px; z-index:3; background:#fff; margin:-22px -22px 0; padding:22px 22px 6px;">
         <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
-          <h3 style="margin:0 0 14px;">🔴 مشتركين عليهم دين لم يسدد</h3>
+          <h3 style="margin:0 0 14px;">🔴 مشتركين عليهم دين</h3>
           <button type="button" id="debt_close" title="إغلاق" style="flex-shrink:0; width:54px; height:44px; padding:0; border:none; border-radius:8px; background:var(--bad); color:#fff; font-family:'Tajawal',sans-serif; font-weight:800; font-size:12px; cursor:pointer;">إغلاق</button>
         </div>
         <div class="hint">اضغط "إرسال تذكير دين" بجنب أي مشترك — تُجهَّز صورة تذكير باسمه وبمبلغ الدين المتبقي، وتُفتح قائمة المشاركة على واتساب. أو اضغط الزر الصغير "✅ تسديد" لتأكيد استلام الدين مباشرة — يتحول المشترك فوراً إلى غير مديون ويختفي من هذي القائمة.</div>
         </div>
         <div id="debt_list" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+          <div style="padding:8px 10px; background:#fdecea; border-radius:8px; font-weight:bold; color:#333; font-size:13px;">📋 ديون المشتركين - المجموع: <b style="color:#b3413e;">${fmtMoney(debtors.reduce((a,s)=> a+remainingDebtOf(s),0))}</b> د.ع</div>
           ${debtors.length ? debtors.map(s=>{
             const remaining = remainingDebtOf(s);
             const sendBtnHtml = !s.phone
@@ -4428,6 +4429,22 @@ function renderProfitsReport(){
     <div style="margin-bottom:10px; padding:6px 10px; background:#eef1ec; border-radius:8px; font-size:11.5px; color:#666;">
       💡 الأرباح أدناه محسوبة فقط من المشتركين الفعالين (اشتراكهم لسه ما انتهى).
     </div>
+    <div style="margin-bottom:10px; padding:10px; border:2px solid #9aa6b2; border-radius:12px; background:#fff;">
+    <div style="font-weight:800; color:#333; font-size:13px; margin-bottom:2px;">مجموعات الأرباح والديون واجمالي البيع</div>
+    <div style="margin-top:8px; padding:10px; background:#e9f7ef; border-radius:8px; font-weight:bold; color:#1e8a5f;">
+      💰 إجمالي ربحك الصافي: ${fmtMoney(grandProfit)} د.ع
+    </div>
+    <div style="margin-top:8px; padding:10px; background:#eef1ec; border-radius:8px; font-size:12.5px; color:#333;">
+      🛒 إجمالي البيع: <b>${fmtMoney(totalRetail)}</b> د.ع
+    </div>
+    <div style="margin-top:6px; padding:10px; background:#fdecea; border-radius:8px; font-size:12.5px; color:#333;">
+      📋 ديون المشتركين - المجموع: <b style="color:#b3413e;">${fmtMoney(debtTotal)}</b> د.ع
+    </div>
+    <div style="margin-top:6px; padding:10px; background:#fff8e1; border-radius:8px; font-size:12.5px; color:#333;">
+      📋 مجموع الاشتراكات المنتهية والتي سوف تنتهي: <b style="color:#b35a00;"><span id="prUpRes">${prUpHtml()}</span></b> د.ع
+    </div>
+    </div>
+
     ${buildCountsHtml()}
     <h4 style="margin:14px 0 6px; color:#333;">📊 الأرباح حسب نوع الخط</h4>
     <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
@@ -4447,22 +4464,6 @@ function renderProfitsReport(){
         <td style="padding:6px 4px; border-top:2px solid #ccc; text-align:center; color:#1e8a5f;">${fmtMoney(grandProfit)}</td>
       </tr></tfoot>
     </table>
-    <div style="margin-top:10px; padding:10px; border:2px solid #9aa6b2; border-radius:12px; background:#fff;">
-    <div style="font-weight:800; color:#333; font-size:13px; margin-bottom:2px;">مجموعات الأرباح والديون واجمالي البيع</div>
-    <div style="margin-top:8px; padding:10px; background:#e9f7ef; border-radius:8px; font-weight:bold; color:#1e8a5f;">
-      💰 إجمالي ربحك الصافي: ${fmtMoney(grandProfit)} د.ع
-    </div>
-    <div style="margin-top:8px; padding:10px; background:#eef1ec; border-radius:8px; font-size:12.5px; color:#333;">
-      🛒 إجمالي البيع: <b>${fmtMoney(totalRetail)}</b> د.ع
-    </div>
-    <div style="margin-top:6px; padding:10px; background:#fdecea; border-radius:8px; font-size:12.5px; color:#333;">
-      📋 ديون المشتركين - المجموع: <b style="color:#b3413e;">${fmtMoney(debtTotal)}</b> د.ع
-    </div>
-    <div style="margin-top:6px; padding:10px; background:#fff8e1; border-radius:8px; font-size:12.5px; color:#333;">
-      📋 مجموع الاشتراكات المنتهية والتي سوف تنتهي: <b style="color:#b35a00;"><span id="prUpRes">${prUpHtml()}</span></b> د.ع
-    </div>
-    </div>
-
     ${buildMonthlyTrendHtml()}
   `;
 
@@ -4621,22 +4622,9 @@ function buildMonthReportText(){
     `💰 ربحك الصافي (الفعالين): ${fmtMoney(profit)} د.ع\n`+
     `🔴 ديون: ${debtors.length} مشترك — المجموع ${fmtMoney(debtTotal)} د.ع`;
 }
-function addReportButton(){
-  const c = document.getElementById('profitsContent');
-  if(!c || document.getElementById('btnMonthReport')) return;
-  const b = document.createElement('button');
-  b.type='button'; b.id='btnMonthReport'; b.className='add-btn';
-  b.style.cssText = 'width:100%; background:#25a35a; padding:10px; margin-bottom:10px;';
-  b.textContent = '📤 دز لنفسي تقرير الشهر واتساب';
-  b.onclick = ()=>{
-    const n = '964'+MY_WA_NUMBER.replace(/^0/,'');
-    window.open('https://wa.me/'+n+'?text='+encodeURIComponent(buildMonthReportText()), '_blank');
-  };
-  c.insertBefore(b, c.firstChild);
-}
 (function(){
   const orig = renderProfitsReport;
-  renderProfitsReport = function(){ orig(); addReportButton(); setTimeout(()=> attachSideScroll(document.getElementById('profitsModal')), 30); };
+  renderProfitsReport = function(){ orig(); setTimeout(()=> attachSideScroll(document.getElementById('profitsModal')), 30); };
   const bp = document.getElementById('btnProfits');
   bp.replaceWith(bp.cloneNode(true));
   document.getElementById('btnProfits').addEventListener('click', ()=> renderProfitsReport());
