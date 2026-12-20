@@ -690,7 +690,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.17 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.22 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <div style="display:flex; gap:6px;">
@@ -1492,7 +1492,7 @@ function openDebtRemindersModal(){
             <div class="${s.id===pickId?'picked-row':''}" style="border:1px solid var(--line); border-radius:9px; padding:10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
               <div>
                 <div style="font-weight:700;">${escapeHtml(s.name)}</div>
-                <div class="hint" style="margin:2px 0 0; color:var(--bad);">الدين المتبقي: ${fmtMoney(remaining)} د.ع</div>
+                <div class="hint" style="margin:2px 0 0; color:var(--bad);">${(Number(s.debtPaid)||0)>0 ? 'سدد: '+fmtMoney(s.debtPaid)+' د.ع · ' : ''}الدين المتبقي: ${fmtMoney(remaining)} د.ع</div>
                 ${!s.phone ? `<button type="button" class="add-phone" data-id="${s.id}" data-from="debt" style="margin-top:4px; padding:5px 9px; border:1px dashed var(--bad); border-radius:7px; background:#fff5f4; color:var(--bad); font-family:inherit; font-weight:700; cursor:pointer;">⚠️ لا يوجد رقم هاتف — اضغط لإضافة رقم</button>` : ''}
               </div>
               <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
@@ -1554,33 +1554,42 @@ async function loadDebtReqs(){
 }
 function applyDebtReqs(map){
   if(!map) return;
+  const list = document.getElementById('debt_list');
   const pendingRows = [];
   document.querySelectorAll('#debt_list .pdPay').forEach(btn=>{
     const sub = state.subscribers.find(s=>s.id===btn.dataset.id); if(!sub) return;
     const r = map[(sub.nameEn||'').trim().toLowerCase()]; if(!r) return;
     const row = btn.closest('#debt_list > div'); if(!row) return;
-    if(row.previousElementSibling && row.previousElementSibling.classList.contains('debt-req-banner')) return;
-    const banner = document.createElement('div');
-    banner.className = 'debt-req-banner';
-    banner.style.cssText = 'background:#fff8e1; border:1.5px solid #e6c24d; border-radius:10px; padding:9px 10px; font-size:13px; line-height:1.8;';
-    const sub2 = sub;
-    const afterLeft = Math.max(remainingDebtOf(sub2) - (Number(r.amount)||0), 0);
-    banner.innerHTML = '💬 طلب تسديد: سلّم <b>' + escapeHtml(r.to||'-') + '</b> مبلغ <b>' + fmtMoney(Number(r.amount)||0) + ' د.ع</b>'
+    if(row.querySelector('.debt-req-banner')) return;
+    const left = row.firstElementChild; if(!left) return;
+    // طلب واحد لكل مشترك: يطلع تحت اسمه ودينه داخل نفس البطاقة
+    const inline = document.createElement('div');
+    inline.className = 'debt-req-banner';
+    inline.style.cssText = 'margin-top:4px; font-size:12.5px; line-height:1.7;';
+    const afterLeft = Math.max(remainingDebtOf(sub) - (Number(r.amount)||0), 0);
+    inline.innerHTML = '💬 طلب تسديد: سلّم <b>' + escapeHtml(r.to||'-') + '</b> مبلغ <b>' + fmtMoney(Number(r.amount)||0) + ' د.ع</b>'
       + '<br>المتبقي بعد الطلب: <b>' + fmtMoney(afterLeft) + ' د.ع</b>'
-      + (r.note ? '<br>📝 ' + escapeHtml(r.note) : '')
-      + '<div style="display:flex; gap:6px; margin-top:6px;"><button type="button" class="tbtn debtReqOk" data-id="'+sub.id+'" data-amt="'+(Number(r.amount)||0)+'" style="background:#1e8a50; border-color:#1e8a50; color:#fff;">✅ أكدت</button><button type="button" class="tbtn debtReqNo" data-id="'+sub.id+'">✖ رفض</button></div>';
-    row.parentNode.insertBefore(banner, row);
-    pendingRows.push({ banner, row });
+      + (r.note ? '<br>📝 ' + escapeHtml(r.note) : '');
+    left.appendChild(inline);
+    // أزرار أكدت ورفض تنحط بنفس صف أزرار البطاقة (بدون مربع ثاني)
+    const btnBox = row.children[1];
+    if(btnBox){
+      const okB = document.createElement('button');
+      okB.type = 'button'; okB.className = 'tbtn debtReqOk'; okB.dataset.id = sub.id; okB.dataset.amt = String(Number(r.amount)||0);
+      okB.style.cssText = 'background:#1e8a50; border-color:#1e8a50; color:#fff;'; okB.textContent = '✅ أكدت';
+      const noB = document.createElement('button');
+      noB.type = 'button'; noB.className = 'tbtn debtReqNo'; noB.dataset.id = sub.id; noB.textContent = '✖ رفض';
+      btnBox.prepend(noB); btnBox.prepend(okB);
+    }
+    pendingRows.push(row);
   });
-  // طلبات السداد تطلع بأول القائمة، بعد سطر المجموع
-  const list = document.getElementById('debt_list');
+  // المشتركين اللي عندهم طلب يطلعون بأول القائمة، بعد سطر المجموع
   const anchor = list ? list.querySelector('.debt-total-line') : null;
   if(list && anchor){
-    for(let i = pendingRows.length-1; i >= 0; i--){
-      anchor.after(pendingRows[i].banner);
-      pendingRows[i].banner.after(pendingRows[i].row);
-    }
+    for(let i = pendingRows.length-1; i >= 0; i--) anchor.after(pendingRows[i]);
   }
+  // إذا البحث مكتوب، يطبّق من جديد بعد ما تتحرك الصفوف
+  const _ms = document.getElementById('modalSearch'); if(_ms && _ms.value.trim()) _ms.dispatchEvent(new Event('input'));
 }
 // تأكيد أو رفض طلب التسديد، وترجع القائمة لنفس مكانك
 async function debtReqDone(sub, confirmPaid, amt){
@@ -2418,6 +2427,7 @@ function receiptTemplate(sub){
         <div class="r-sec-t">💰 الحساب</div>
         <div class="r-row"><span class="k">سعر الاشتراك</span><span class="v">${sub.price||0} د.ع</span></div>
         <div class="r-row"><span class="k">المبلغ الواصل</span><span class="v ok">${sub.paid||0} د.ع</span></div>
+        ${(Number(sub.debtPaid)||0)>0 && remaining > 0 ? `<div class="r-row"><span class="k">💵 واصل من الدين</span><span class="v ok">${fmtMoney(sub.debtPaid)} د.ع</span></div>` : ''}
         ${remaining > 0 ? `<div class="r-row r-debt"><span class="k">🔴 مجموع الباقي عليك</span><span class="v">${fmtMoney(remaining)} د.ع</span></div>` : ''}
         ${sub.notes ? `<div class="r-row r-notes-row" style="display:block;"><div class="k" style="margin-bottom:4px;">📝 ملاحظات</div><div class="v" style="text-align:right; line-height:1.8; white-space:pre-wrap; word-break:break-word;">${escapeHtml(sub.notes)}</div></div>` : ''}
       </div>
@@ -2665,7 +2675,10 @@ function bindForm(sub){
     };
     if(!data.name){ alert('الرجاء إدخال اسم المشترك'); return; }
     if(sub){
+      const _oldRem = remainingDebtOf(sub);
       Object.assign(sub, data);
+      // إذا نزّلت مجموع الباقي، الفرق يعتبر تسديد ويطلع بالسجل والوصل
+      if(_oldRem > 0 && data.manualDebt !== '' && Number(data.manualDebt) < _oldRem) logDebtPay(sub, _oldRem - Number(data.manualDebt), Number(data.manualDebt));
     } else {
       const newSub = {
         id: uid(),
@@ -3359,6 +3372,9 @@ document.getElementById('btnNew').addEventListener('click', ()=>{
   activeId = null;
   mode = 'new';
   render();
+  // إذا نافذة المشتركين مفتوحة، النموذج ينتقل داخلها (وإلا يضل خلفها)
+  const _bxn = document.getElementById('subsBox');
+  if(_bxn && _bxn.style.display !== 'none' && window.mainIntoSubs) window.mainIntoSubs(true);
   // On mobile the subscriber list sits above the form in the page — jump straight to
   // the form instead of leaving the user to scroll past every saved subscriber first.
   document.getElementById('main').scrollIntoView({ behavior:'smooth', block:'start' });
@@ -4409,6 +4425,7 @@ document.addEventListener('click', (e)=>{
     if(raw===null) return;
     const v = Number(dg(raw));
     if(dg(raw)==='' || !(v>=0)){ alert('اكتب رقم صحيح'); return; }
+    if(v < cur && v >= 0) logDebtPay(sub, cur - v, v);
     sub.manualDebt = String(v); saveState(); showSavedToast('✅ انحفظ التعديل');
   }
   if(typeof render==='function') render();
