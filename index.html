@@ -690,7 +690,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.15 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.16 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <div style="display:flex; gap:6px;">
@@ -1316,7 +1316,7 @@ function renderReminders(){
   if(debtors.length){
     debtHtml += `
     <button type="button" class="add-btn" id="btnDebtReminders" style="display:block; width:100%; background:#8b1a1a; color:#fff; font-size:13px; padding:10px 6px; margin:6px 0;">
-      🔴 عليهم دين لم يسدد (${debtors.length})
+      🔴 عليهم دين لم يسدد (${debtors.length}) <span id="debtReqBadge" style="display:none; margin-inline-start:6px; background:#f5c542; color:#333; border-radius:10px; padding:1px 8px; font-size:12px; font-weight:800;"></span>
     </button>`;
   }
   banner.innerHTML = html;
@@ -1324,6 +1324,22 @@ function renderReminders(){
   if(dbBox) dbBox.innerHTML = debtHtml;
   if(soon.length) document.getElementById('btnReminders').onclick = openExpiryRemindersModal;
   if(debtors.length) document.getElementById('btnDebtReminders').onclick = openDebtRemindersModal;
+  refreshDebtReqBadge();
+}
+// عدّاد طلبات السداد الجاية من المشتركين، يظهر جنب زر "عليهم دين" (يتحدث كل 30 ثانية)
+async function refreshDebtReqBadge(){
+  const badge = document.getElementById('debtReqBadge'); if(!badge) return;
+  const map = await getDebtReqMap(false);
+  const n = map ? Object.keys(map).length : 0;
+  if(n>0){ badge.textContent = '🔔 ' + n + ' سدّد'; badge.style.display = 'inline-block'; }
+  else badge.style.display = 'none';
+}
+setInterval(()=>{ try{ refreshDebtReqBadge(); }catch(e){} }, 30000);
+async function getDebtReqMap(force){
+  if(!force && window._drc && Date.now()-window._drc.at < 30000) return window._drc.map;
+  const m = await loadDebtReqs();
+  window._drc = { at: Date.now(), map: m };
+  return m;
 }
 
 // ---------- إضافة رقم من نافذة التذكير، وبعد الحفظ يرجع لنفس النافذة ----------
@@ -1445,7 +1461,7 @@ function openDebtRemindersModal(){
         <div class="hint">اضغط "إرسال تذكير دين" بجنب أي مشترك — تُجهَّز صورة تذكير باسمه وبمبلغ الدين المتبقي، وتُفتح قائمة المشاركة على واتساب. أو اضغط الزر الصغير "✅ تسديد" لتأكيد استلام الدين مباشرة — يتحول المشترك فوراً إلى غير مديون ويختفي من هذي القائمة.</div>
         </div>
         <div id="debt_list" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
-          <div style="padding:8px 10px; background:#fdecea; border-radius:8px; font-weight:bold; color:#333; font-size:13px;">📋 ديون المشتركين - المجموع: <b style="color:#b3413e;">${fmtMoney(debtors.reduce((a,s)=> a+remainingDebtOf(s),0))}</b> د.ع</div>
+          <div class="debt-total-line" style="padding:8px 10px; background:#fdecea; border-radius:8px; font-weight:bold; color:#333; font-size:13px;">📋 ديون المشتركين - المجموع: <b style="color:#b3413e;">${fmtMoney(debtors.reduce((a,s)=> a+remainingDebtOf(s),0))}</b> د.ع</div>
           ${debtors.length ? debtors.map(s=>{
             const remaining = remainingDebtOf(s);
             const sendBtnHtml = !s.phone
@@ -1509,7 +1525,7 @@ function openDebtRemindersModal(){
   });
   addModalSearch(document.getElementById('debt_list'));
   if(keep){ const sc=document.querySelector('#ov .modal'); if(sc) sc.scrollTop = keep.top; }
-  loadDebtReqs().then(applyDebtReqs);
+  getDebtReqMap(true).then(applyDebtReqs);
 }
 // طلبات التسديد اللي يرسلها المشتركين من صفحتهم
 async function loadDebtReqs(){
@@ -1517,6 +1533,7 @@ async function loadDebtReqs(){
 }
 function applyDebtReqs(map){
   if(!map) return;
+  const pendingRows = [];
   document.querySelectorAll('#debt_list .pdPay').forEach(btn=>{
     const sub = state.subscribers.find(s=>s.id===btn.dataset.id); if(!sub) return;
     const r = map[(sub.nameEn||'').trim().toLowerCase()]; if(!r) return;
@@ -1525,17 +1542,31 @@ function applyDebtReqs(map){
     const banner = document.createElement('div');
     banner.className = 'debt-req-banner';
     banner.style.cssText = 'background:#fff8e1; border:1.5px solid #e6c24d; border-radius:10px; padding:9px 10px; font-size:13px; line-height:1.8;';
+    const sub2 = sub;
+    const afterLeft = Math.max(remainingDebtOf(sub2) - (Number(r.amount)||0), 0);
     banner.innerHTML = '💬 طلب تسديد: سلّم <b>' + escapeHtml(r.to||'-') + '</b> مبلغ <b>' + fmtMoney(Number(r.amount)||0) + ' د.ع</b>'
+      + '<br>المتبقي بعد الطلب: <b>' + fmtMoney(afterLeft) + ' د.ع</b>'
       + (r.note ? '<br>📝 ' + escapeHtml(r.note) : '')
       + '<div style="display:flex; gap:6px; margin-top:6px;"><button type="button" class="tbtn debtReqOk" data-id="'+sub.id+'" data-amt="'+(Number(r.amount)||0)+'" style="background:#1e8a50; border-color:#1e8a50; color:#fff;">✅ أكدت</button><button type="button" class="tbtn debtReqNo" data-id="'+sub.id+'">✖ رفض</button></div>';
     row.parentNode.insertBefore(banner, row);
+    pendingRows.push({ banner, row });
   });
+  // طلبات السداد تطلع بأول القائمة، بعد سطر المجموع
+  const list = document.getElementById('debt_list');
+  const anchor = list ? list.querySelector('.debt-total-line') : null;
+  if(list && anchor){
+    for(let i = pendingRows.length-1; i >= 0; i--){
+      anchor.after(pendingRows[i].banner);
+      pendingRows[i].banner.after(pendingRows[i].row);
+    }
+  }
 }
 // تأكيد أو رفض طلب التسديد، وترجع القائمة لنفس مكانك
 async function debtReqDone(sub, confirmPaid, amt){
   const sc = document.querySelector('#ov .modal'); const top = sc ? sc.scrollTop : 0;
   const key = (sub.nameEn||'').trim().toLowerCase();
-  try{ await sb.rpc('qasm_debt_clear',{p_pass:cloudUser.pass,p_key:key}); }catch(e){}
+  try{ await sb.rpc('qasm_debt_clear',{p_pass:cloudUser.pass,p_key:key,p_reject:!confirmPaid}); }catch(e){}
+  window._drc = null;
   if(confirmPaid){
     const cur = remainingDebtOf(sub);
     if(amt >= cur) markDebtPaid(sub.id);

@@ -311,7 +311,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 72 ✅ — تعديل 2026-12-21</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 73 ✅ — تعديل 2026-12-21</div>
 </div>
 
 
@@ -611,29 +611,47 @@ async function setupDebtPay(v, sub){
   const box=document.createElement('div'); box.id='debtPayBox';
   box.style.cssText='background:#fff; border:1.5px solid #e8a09a; border-radius:14px; padding:12px; margin:0 0 10px; text-align:right;';
   host.prepend(box);
-  let pending=false; try{ pending = (await rpcP('qasm_debt_pending',{p_name:v.n||'',p_nameen:v.en||''}))===true; }catch(e){}
-  if(pending){ box.innerHTML='<div style="font-weight:800; color:#6b5200; line-height:1.9;">✅ وصلتنا رسالة تسديدك، وبانتظار تأكيد الإدارة.</div>'; return; }
-  box.innerHTML='<button id="btnDebtPay" type="button" style="display:block; width:100%; box-sizing:border-box; font-family:inherit; cursor:pointer; background:#1e8a50; color:#fff; border:none; border-radius:12px; padding:13px 6px; font-weight:800; font-size:15px;">✅ سددت المبلغ</button><div id="dpForm"></div>';
-  document.getElementById('btnDebtPay').onclick=()=>{
-    document.getElementById('btnDebtPay').style.display='none';
+  let p=null; try{ const r = await rpcP('qasm_debt_pending',{p_name:v.n||'',p_nameen:v.en||''}); if(r && typeof r==='object') p=r; }catch(e){}
+  drawDebtPay(box, v, sub, rem, p, false);
+}
+function drawDebtPay(box, v, sub, rem, p, editing){
+  const fmt=n=>Number(n||0).toLocaleString('en-US');
+  // طلب ينتظر تأكيد الإدارة: نعرضه ونخلي المشترك يعدّله
+  if(p && !p.rejected && !editing){
+    const amt=Number(p.amount)||0, left=Math.max(rem-amt,0);
+    box.innerHTML='<div style="font-weight:800; color:#6b5200; line-height:1.9;">✅ وصلنا طلب تسديدك: بذمتكم طلب واصل '+fmt(amt)+' د.ع، والباقي '+fmt(left)+' د.ع.</div>'
+      +'<div style="font-size:12px; color:#666; margin-top:2px;">بانتظار تأكيد الإدارة. تكدر تعدّل الطلب إذا غلطت بالمبلغ.</div>'
+      +'<button id="btnDebtEdit" type="button" style="margin-top:8px; display:block; width:100%; box-sizing:border-box; font-family:inherit; cursor:pointer; background:#fff; color:#0d6e7f; border:1.5px solid #0d6e7f; border-radius:12px; padding:10px 6px; font-weight:800; font-size:14px;">✏️ تعديل الطلب</button>';
+    document.getElementById('btnDebtEdit').onclick=()=>drawDebtPay(box, v, sub, rem, p, true);
+    return;
+  }
+  const rejectedMsg = (p && p.rejected) ? '<div style="font-weight:800; color:#b3413e; line-height:1.9; margin-bottom:8px;">⚠️ لم يتم تأكيد الطلب، تواصل مع الإدارة.</div>' : '';
+  box.innerHTML = rejectedMsg+'<button id="btnDebtPay" type="button" style="display:block; width:100%; box-sizing:border-box; font-family:inherit; cursor:pointer; background:#1e8a50; color:#fff; border:none; border-radius:12px; padding:13px 6px; font-weight:800; font-size:15px;">✅ سددت المبلغ</button><div id="dpForm"></div>';
+  const openForm=()=>{
+    const prefTo = (editing && p) ? String(p.to||'') : '';
+    const prefAmt = (editing && p) ? String(Number(p.amount)||rem) : String(rem);
+    const pBtn=document.getElementById('btnDebtPay'); if(pBtn) pBtn.style.display='none';
     document.getElementById('dpForm').innerHTML='<div style="font-weight:800; color:#0d6e7f; margin:10px 0 6px;">لمن سلّمت الفلوس؟</div>'
-      +'<input id="dpTo" maxlength="40" placeholder="اكتب اسم الشخص اللي سلمته المبلغ" style="width:100%; box-sizing:border-box; padding:11px; border:1.5px solid #c8d4d0; border-radius:10px; font-family:inherit; margin-bottom:8px;">'
+      +'<input id="dpTo" maxlength="40" value="'+prefTo.replace(/"/g,'&quot;')+'" placeholder="اكتب اسم الشخص اللي سلمته المبلغ" style="width:100%; box-sizing:border-box; padding:11px; border:1.5px solid #c8d4d0; border-radius:10px; font-family:inherit; margin-bottom:8px;">'
       +'<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin:0 0 4px; font-weight:700; color:#333;"><span>المبلغ اللي سلّمته</span><span style="color:#0d6e7f; font-size:13px;">سعر اشتراكك: '+(Number(sub.price)||0)+' د.ع</span></div>'
-      +'<input id="dpAmt" type="number" inputmode="numeric" value="'+rem+'" style="width:100%; box-sizing:border-box; padding:11px; border:1.5px solid #c8d4d0; border-radius:10px; font-family:inherit; margin-bottom:8px; direction:ltr;">'
+      +'<input id="dpAmt" type="number" inputmode="numeric" value="'+prefAmt+'" style="width:100%; box-sizing:border-box; padding:11px; border:1.5px solid #c8d4d0; border-radius:10px; font-family:inherit; margin-bottom:8px; direction:ltr;">'
       +'<input id="dpNote" maxlength="150" placeholder="ملاحظة (اختياري)" style="width:100%; box-sizing:border-box; padding:11px; border:1.5px solid #c8d4d0; border-radius:10px; font-family:inherit; margin-bottom:8px;">'
       +'<div id="dpMsg" style="color:#c33f3f; font-weight:700; font-size:13px; min-height:18px;"></div>'
-      +'<div style="display:flex; gap:8px;"><button id="dpSend" type="button" style="flex:1; border:none; border-radius:10px; padding:12px; background:#1e8a50; color:#fff; font-family:inherit; font-weight:800; cursor:pointer;">📤 أرسل للإدارة</button><button id="dpCancel" type="button" style="flex:1; border:1.5px solid #c8d4d0; border-radius:10px; padding:12px; background:#fff; color:#555; font-family:inherit; font-weight:700; cursor:pointer;">إلغاء</button></div>';
-    document.getElementById('dpCancel').onclick=()=>{ document.getElementById('dpForm').innerHTML=''; document.getElementById('btnDebtPay').style.display=''; };
+      +'<div style="display:flex; gap:8px;"><button id="dpSend" type="button" style="flex:1; border:none; border-radius:10px; padding:12px; background:#1e8a50; color:#fff; font-family:inherit; font-weight:800; cursor:pointer;">📤 أرسل للإدارة</button><button id="dpCancel" type="button" style="flex:1; border:1.5px solid #c8d4d0; border-radius:10px; padding:12px; background:#fff; color:#333; font-family:inherit; font-weight:700; cursor:pointer;">إلغاء</button></div>';
+    document.getElementById('dpCancel').onclick=()=>drawDebtPay(box, v, sub, rem, p, false);
     document.getElementById('dpSend').onclick=async()=>{
       const to=document.getElementById('dpTo').value.trim(), amt=document.getElementById('dpAmt').value.trim(), note=document.getElementById('dpNote').value.trim(), m=document.getElementById('dpMsg');
       if(to.length<2){ m.textContent='اكتب اسم الشخص اللي سلّمته الفلوس'; return; }
       if(!(Number(amt)>0)){ m.textContent='اكتب المبلغ'; return; }
       try{ const ok=await rpcP('qasm_debt_req',{p_name:v.n||'',p_nameen:v.en||'',p_to:to,p_amount:String(Math.round(Number(amt))),p_note:note});
-        if(ok!==true){ m.textContent='ما كدرنا نرسل، جرّب بعد دقيقة.'; return; }
-        box.innerHTML='<div style="font-weight:800; color:#6b5200; line-height:1.9;">✅ انرسل طلبك للإدارة، وبانتظار التأكيد.</div>';
+        if(ok!==true){ m.textContent='ما كدرنا نرسل، جرّب بعد شوية.'; return; }
+        let np=null; try{ const r=await rpcP('qasm_debt_pending',{p_name:v.n||'',p_nameen:v.en||''}); if(r && typeof r==='object') np=r; }catch(e){}
+        drawDebtPay(box, v, sub, rem, np || {to:to, amount:String(Math.round(Number(amt))), note:note, rejected:false}, false);
       }catch(e){ m.textContent='صار خطأ بالاتصال، جرّب مرة ثانية.'; }
     };
   };
+  document.getElementById('btnDebtPay').onclick=openForm;
+  if(editing) openForm();
 }
 function render(v){
   try{ const d=new Date(); const lu=document.getElementById('lastUp'); if(lu) lu.textContent='آخر تحديث: '+d.toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}); }catch(e){}
