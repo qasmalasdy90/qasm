@@ -311,7 +311,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 71 ✅ — تعديل 2026-12-18</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 72 ✅ — تعديل 2026-12-21</div>
 </div>
 
 
@@ -617,7 +617,8 @@ async function setupDebtPay(v, sub){
   document.getElementById('btnDebtPay').onclick=()=>{
     document.getElementById('btnDebtPay').style.display='none';
     document.getElementById('dpForm').innerHTML='<div style="font-weight:800; color:#0d6e7f; margin:10px 0 6px;">لمن سلّمت الفلوس؟</div>'
-      +'<input id="dpTo" maxlength="40" placeholder="مثال: أخوي علي" style="width:100%; box-sizing:border-box; padding:11px; border:1.5px solid #c8d4d0; border-radius:10px; font-family:inherit; margin-bottom:8px;">'
+      +'<input id="dpTo" maxlength="40" placeholder="اكتب اسم الشخص اللي سلمته المبلغ" style="width:100%; box-sizing:border-box; padding:11px; border:1.5px solid #c8d4d0; border-radius:10px; font-family:inherit; margin-bottom:8px;">'
+      +'<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin:0 0 4px; font-weight:700; color:#333;"><span>المبلغ اللي سلّمته</span><span style="color:#0d6e7f; font-size:13px;">سعر اشتراكك: '+(Number(sub.price)||0)+' د.ع</span></div>'
       +'<input id="dpAmt" type="number" inputmode="numeric" value="'+rem+'" style="width:100%; box-sizing:border-box; padding:11px; border:1.5px solid #c8d4d0; border-radius:10px; font-family:inherit; margin-bottom:8px; direction:ltr;">'
       +'<input id="dpNote" maxlength="150" placeholder="ملاحظة (اختياري)" style="width:100%; box-sizing:border-box; padding:11px; border:1.5px solid #c8d4d0; border-radius:10px; font-family:inherit; margin-bottom:8px;">'
       +'<div id="dpMsg" style="color:#c33f3f; font-weight:700; font-size:13px; min-height:18px;"></div>'
