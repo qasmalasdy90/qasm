@@ -690,7 +690,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.16 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.17 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <div style="display:flex; gap:6px;">
@@ -1284,9 +1284,30 @@ function earthlinkDebtOf(sub){
 // ويشيل أي مبلغ دين مكتوب نصياً بالملاحظات (مثلاً "دين 20")، فيصفر الدين
 // المتبقي فوراً ويتحول المشترك من "مديون" إلى "غير مديون" بضغطة واحدة، بدون
 // فتح نموذج التعديل.
+// تسجيل تسديد الدين بسجل المشترك: كان عليه كذا، سدد كذا، باقي كذا
+function logDebtPay(sub, paidNow, leftAfter){
+  const before = Number(sub.debtPaid)||0;
+  const paidTotal = before + paidNow;
+  const total = paidTotal + leftAfter;
+  sub.history = sub.history || [];
+  sub.history.push({ label: 'تسديد دين: كان عليه ' + fmtMoney(total) + ' د.ع، سدد ' + fmtMoney(paidTotal) + ' د.ع، باقي ' + fmtMoney(leftAfter) + ' د.ع', date: todayISO(), at: Date.now() });
+  sub.debtPaid = leftAfter > 0 ? paidTotal : 0;
+}
+// تسديد جزئي (يدوي أو من طلب المشترك): يخصم من الدين ويسجل
+function recordPartialDebt(sub, amt){
+  const cur = remainingDebtOf(sub);
+  const paid = Math.min(Number(amt)||0, cur);
+  const left = cur - paid;
+  if(left <= 0){ markDebtPaid(sub.id); return; }
+  logDebtPay(sub, paid, left);
+  sub.manualDebt = String(left);
+}
 function markDebtPaid(subId){
   const sub = state.subscribers.find(s=>s.id===subId);
   if(!sub) return;
+  const curDebt = remainingDebtOf(sub);
+  if(curDebt > 0) logDebtPay(sub, curDebt, 0);
+  sub.debtPaid = 0;
   sub.paid = Number(sub.price)||0;
   sub.elUnpaid = 0;
   sub.elNote = ''; // يشيل "باقي" لحد اللصقة الجاية
@@ -1568,9 +1589,7 @@ async function debtReqDone(sub, confirmPaid, amt){
   try{ await sb.rpc('qasm_debt_clear',{p_pass:cloudUser.pass,p_key:key,p_reject:!confirmPaid}); }catch(e){}
   window._drc = null;
   if(confirmPaid){
-    const cur = remainingDebtOf(sub);
-    if(amt >= cur) markDebtPaid(sub.id);
-    else { sub.manualDebt = String(cur - amt); saveState(); if(typeof render==='function') render(); }
+    recordPartialDebt(sub, amt); saveState(); if(typeof render==='function') render();
   }
   window._pickedDebtId = sub.id; window._debtKeep = { top: top };
   openDebtRemindersModal();
@@ -4383,7 +4402,7 @@ document.addEventListener('click', (e)=>{
     else {
       const amt = Number(dg(raw));
       if(!(amt>0)){ alert('اكتب مبلغ صحيح'); return; }
-      sub.manualDebt = String(Math.max(0, cur - amt)); saveState(); showSavedToast('✅ انحفظ التسديد');
+      recordPartialDebt(sub, amt); saveState(); showSavedToast('✅ انحفظ التسديد');
     }
   } else {
     const raw = prompt('المبلغ المتبقي الجديد لـ ' + sub.name + ' (الحالي: ' + fmtMoney(cur) + ')', String(cur));
@@ -4574,7 +4593,7 @@ function buildPortalMap(){
     if(!k) return;
     const _debt = remainingDebtOf(s)||0;
     const _vis = (state.portalAds||[]).filter(x=> x.on && _adVisible(x, _debt, _affOf(s)));
-    const e = { n: s.name||'', en: s.nameEn||'', t: s.subType||'', l: s.lineType||'', rc: s.routerCode||'', sd: s.subscriptionDate||'', st: s.subscriptionTime||'', e: s.expiryDate||'', x: s.expiryTime||'', p: s.price||0, pd: s.paid||0, nt: s.notes||'', no: s.receiptNo||'', d: remainingDebtOf(s)||0,
+    const e = { n: s.name||'', en: s.nameEn||'', t: s.subType||'', l: s.lineType||'', rc: s.routerCode||'', sd: s.subscriptionDate||'', st: s.subscriptionTime||'', e: s.expiryDate||'', x: s.expiryTime||'', p: s.price||0, pd: s.paid||0, nt: s.notes||'', no: s.receiptNo||'', d: remainingDebtOf(s)||0, dpd: (remainingDebtOf(s)>0 ? (Number(s.debtPaid)||0) : (s.debtPaid=0)),
       h: (function(){ const seen={}; return (s.history||[]).filter(x=>x.toExpiry && x.fromExpiry && x.toExpiry > x.fromExpiry).map(x=>{ const dt=x.date||''; const st=/اشتراك جديد/.test(x.label||'') ? x.fromExpiry : (x.fromExpiry > dt ? x.fromExpiry : dt); return {d:dt, s:st, t:x.toExpiry}; }).filter(x=>x.t > x.s && !seen[x.s+'|'+x.t] && (seen[x.s+'|'+x.t]=1)).slice(-2).reverse(); })(),
       ad: String((_vis[0]&&_vis[0].t)||''), ads: _vis.filter(x=>!x.k).map(x=>x.t), al: _vis.map(x=>({t: x.k? x.t : '📢 '+x.t, u: x.u||''})), rcode: refCodeOf(k), rn: (state.referrals||[]).filter(r=>r.ref===k && !r.given).length, ro: String(state.refOffer||REF_OFFER_DEFAULT) };
     map[k] = e;
