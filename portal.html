@@ -311,7 +311,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 76 ✅ — تعديل 2026-12-21</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 77 ✅ — تعديل 2026-12-22</div>
 </div>
 
 
@@ -665,6 +665,33 @@ function drawDebtPay(box, v, sub, rem, p, editing){
   document.getElementById('btnDebtPay').onclick=openForm;
   if(editing) openForm();
 }
+// ---------- ترحيب صوتي بالمشترك ----------
+let _welcomed=false;
+function welcomeText(sub){
+  const name=String(sub.name||'').trim();
+  let t='أهلاً وسهلاً بك'+(name?' '+name:'')+'، أنت في صفحة الاشتراك مع قاسم الأسدي للإنترنت.';
+  // الباقي على الاشتراك (بالأيام)، سواء مسدد أو غير مسدد
+  if(sub.expiryDate){
+    const exp=new Date(sub.expiryDate+'T'+(sub.expiryTime||'23:59')+':00');
+    const days=Math.ceil((exp-Date.now())/86400000);
+    if(!isNaN(days)){
+      if(days>0) t+=' وباقي على اشتراكك '+days+' يوم.';
+      else t+=' انتهى اشتراكك.';
+    }
+  }
+  const rem=remainingDebtOf(sub);
+  if(rem>0) t+=' وعليك دين '+Math.round(rem)+' دينار.';
+  return t;
+}
+function speakWelcome(sub){
+  if(!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return false;
+  try{
+    const u=new SpeechSynthesisUtterance(welcomeText(sub));
+    u.lang='ar-IQ'; u.rate=0.95;
+    const av=speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang)); if(av) u.voice=av;
+    speechSynthesis.cancel(); speechSynthesis.speak(u); return true;
+  }catch(e){ return false; }
+}
 function render(v){
   try{ const d=new Date(); const lu=document.getElementById('lastUp'); if(lu) lu.textContent='آخر تحديث: '+d.toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}); }catch(e){}
   const sub = toSub(v);
@@ -672,6 +699,12 @@ function render(v){
   let html = remainingDebtOf(sub) > 0 ? cardTemplate(sub, 'debt') : receiptTemplate(sub);
   html = html.replace(/<div class="r-row"><span class="k">📞 رقم الهاتف<\/span>.*?<\/div>/, '');
   $('cardHost').innerHTML = html;
+  // زر الاستماع للترحيب (ثابت فوق البطاقة، ما يدخل داخل البطاقة)
+  let wb=document.getElementById('welcomeBtnHost');
+  if(!wb){ wb=document.createElement('div'); wb.id='welcomeBtnHost'; wb.style.cssText='text-align:center; margin:0 0 8px;'; $('cardHost').parentNode.insertBefore(wb,$('cardHost')); }
+  wb.innerHTML='<button type="button" id="btnWelcome" style="background:#0b7a8a; color:#fff; border:0; border-radius:10px; padding:8px 14px; font-family:inherit; font-size:14px; cursor:pointer;">🔊 استمع للترحيب</button>';
+  $('btnWelcome').onclick=()=>speakWelcome(sub);
+  if(!_welcomed){ _welcomed=true; try{ speakWelcome(sub); }catch(e){} }
   const ex=buildExtras(v); $('extraTop').innerHTML=ex.top; $('extraBot').innerHTML=ex.bot; try{ setupTicker(); }catch(e){} try{ setupFeedback(v); }catch(e){} try{ setupDebtPay(v, sub); }catch(e){}
   $('result').style.display = 'block'; $('loginCard').style.display = 'none'; $('hero').style.display='none';
   fit();
