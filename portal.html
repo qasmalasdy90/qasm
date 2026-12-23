@@ -311,7 +311,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 81 ✅ — تعديل 2026-12-23</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 82 ✅ — تعديل 2026-12-24</div>
 </div>
 
 
@@ -728,6 +728,11 @@ function expiryClip(sub){
   return null;
 }
 // مقطع الاسم: أول شي من السحابة (جدول qasm_audio)، وإذا ما لقاه يرجع لملف names.json بالمجلد
+// الجمل الثابتة: من السحابة أول (مفاتيح __001 لـ __007)، وإذا ما لقتها ترجع لمجلد audio
+async function phraseSrc(f){
+  try{ const b=await rpcP('qasm_audio_get',{p_key:'__'+f.slice(0,3)}); if(b) return 'data:audio/mpeg;base64,'+b; }catch(e){}
+  return 'audio/'+f;
+}
 async function nameClipSrc(sub){
   try{ const b=await rpcP('qasm_audio_get',{p_key: normAr(sub.name)}); if(b) return 'data:audio/mpeg;base64,'+b; }catch(e){}
   const m=await loadNameMap(); const f=m && m[normAr(sub.name)];
@@ -735,9 +740,9 @@ async function nameClipSrc(sub){
 }
 async function playNameClip(sub){
   const nsrc=await nameClipSrc(sub); if(!nsrc) return false;
-  const seq=['audio/001.mp3', nsrc, 'audio/002.mp3'];
-  const ex=expiryClip(sub); if(ex) seq.push('audio/'+ex);
-  if(remainingDebtOf(sub)>0) seq.push('audio/007.mp3');
+  const seq=[await phraseSrc('001.mp3'), nsrc, await phraseSrc('002.mp3')];
+  const ex=expiryClip(sub); if(ex) seq.push(await phraseSrc(ex));
+  if(remainingDebtOf(sub)>0) seq.push(await phraseSrc('007.mp3'));
   return await playSeq(seq);
 }
 async function welcomeAny(sub){ if(!(await playNameClip(sub))) speakWelcome(sub); }
