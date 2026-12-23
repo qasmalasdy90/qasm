@@ -311,7 +311,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 82 ✅ — تعديل 2026-12-24</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 83 ✅ — تعديل 2026-12-24</div>
 </div>
 
 
@@ -701,12 +701,18 @@ async function loadNameMap(){
   return _nameMap;
 }
 // تشغيل مقاطع بالترتيب: كل مقطع يبدأ بعد ما يخلص اللي قبله
+// تشغيل مقاطع بالترتيب. أي تشغيل جديد يوقف اللي قبله، عشان ما يتركب صوت فوق صوت
+let _seqId=0, _curAudio=null;
+function stopSeq(){ _seqId++; if(_curAudio){ try{ _curAudio.onended=null; _curAudio.onerror=null; _curAudio.pause(); }catch(e){} _curAudio=null; } try{ speechSynthesis.cancel(); }catch(e){} }
 function playSeq(files){
+  stopSeq();
+  const my=_seqId;
   return new Promise(res=>{
     let i=0;
     const next=()=>{
-      if(i>=files.length) return res(true);
-      const a=new Audio(files[i++]);
+      if(my!==_seqId) return res(false);
+      if(i>=files.length){ _curAudio=null; return res(true); }
+      const a=new Audio(files[i++]); _curAudio=a;
       a.onended=next;
       a.onerror=()=>res(false);
       a.play().catch(()=>res(false));
@@ -745,7 +751,8 @@ async function playNameClip(sub){
   if(remainingDebtOf(sub)>0) seq.push(await phraseSrc('007.mp3'));
   return await playSeq(seq);
 }
-async function welcomeAny(sub){ if(!(await playNameClip(sub))) speakWelcome(sub); }
+async function welcomeAny(sub){ stopSeq(); const ok=await playNameClip(sub); if(!ok && my_ok_guard()) speakWelcome(sub); }
+function my_ok_guard(){ return true; }
 function render(v){
   try{ const d=new Date(); const lu=document.getElementById('lastUp'); if(lu) lu.textContent='آخر تحديث: '+d.toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}); }catch(e){}
   const sub = toSub(v);
