@@ -690,7 +690,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.25 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.26 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <div style="display:flex; gap:6px;">
@@ -1890,13 +1890,34 @@ function listFilterFn(s){
     case 'fiber': return /fiber/i.test(s.lineType||'');
     case 'debt': return remainingDebtOf(s) > 0;
     case 'names': return !!typedNameOf(s);
+    case 'audioYes': return !!(window._audioKeys && window._audioKeys.has(audioKeyOf(s.name)));
+    case 'audioNo': return !(window._audioKeys && window._audioKeys.has(audioKeyOf(s.name)));
     default: return true;
   }
+}
+// ---------- تم الرفع / لم ترفع ----------
+async function loadAudioKeys(){
+  let keys=new Set();
+  try{ const {data,error}=await sb.rpc('qasm_audio_list',{p_pass:cloudUser.pass}); if(!error && Array.isArray(data)) keys=new Set(data); }catch(e){}
+  window._audioKeys=keys; renderList();
+}
+function uploadAudioFor(id){
+  const sub=state.subscribers.find(s=>s.id===id); if(!sub) return;
+  if(!sb||!cloudUser){ alert('السحابة غير متصلة'); return; }
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='audio/*';
+  inp.onchange=async()=>{
+    const f=inp.files[0]; if(!f) return;
+    if(f.size>600*1024){ alert('الملف كبير (أكثر من 600 كيلوبايت)'); return; }
+    try{ const b=await fileToB64(f); const {error}=await sb.rpc('qasm_audio_put',{p_pass:cloudUser.pass,p_key:audioKeyOf(sub.name),p_b64:b}); if(error) throw error; }
+    catch(e){ alert('ما انرفع: '+(e.message||e)); return; }
+    loadAudioKeys();
+  };
+  inp.click();
 }
 function renderListFilters(){
   const host = document.getElementById('listFilters'); if(!host) return;
   const all = state.subscribers || [];
-  const defs = [['all','الكل'],['active','✅ نشط'],['expired','⛔ منتهي'],['debt','🔴 دين'],['wireless','📡 وايرلس'],['fiber','💡 فايبر'],['names','✏️ عدّلوا أسماءهم']];
+  const defs = [['all','الكل'],['active','✅ نشط'],['expired','⛔ منتهي'],['debt','🔴 دين'],['wireless','📡 وايرلس'],['fiber','💡 فايبر'],['names','✏️ عدّلوا أسماءهم'],['audioYes','🎙 تم الرفع'],['audioNo','⬆️ لم ترفع']];
   host.innerHTML = defs.map(([k,l])=>{
     const n = all.filter(s=>{ const old=listFilter; listFilter=k; const r=listFilterFn(s); listFilter=old; return r; }).length;
     const on = k===listFilter;
@@ -1905,6 +1926,7 @@ function renderListFilters(){
   host.querySelectorAll('[data-lf]').forEach(b=> b.onclick = ()=>{ listFilter = b.dataset.lf; renderList(); });
 }
 function renderList(){
+  if(window._audioKeys===undefined && typeof sb!=='undefined' && sb && typeof cloudUser!=='undefined' && cloudUser){ loadAudioKeys(); }
   updateSubCountBadge();
   const listEl = document.getElementById('list');
   const q = document.getElementById('search').value.trim().toLowerCase();
@@ -1929,9 +1951,11 @@ function renderList(){
         </span>
       </div>
       <div class="meta">${escapeHtml(s.lineType||'')} · ينتهي ${fmtDateTime(s.expiryDate, s.expiryTime)}</div>
+      ${(listFilter==='audioNo'||listFilter==='audioYes') ? `<div style="margin-top:4px;"><button type="button" class="tbtn" data-aup="${s.id}" style="font-size:12px; padding:4px 10px;">${listFilter==='audioNo'?'⬆️ ارفع الصوت':'✏️ تعديل'}</button></div>` : ''}
     </div>`;
   }).join('');
 
+  listEl.querySelectorAll('[data-aup]').forEach(b=>{ b.onclick=(e)=>{ e.stopPropagation(); uploadAudioFor(b.dataset.aup); }; });
   listEl.querySelectorAll('.sub-item').forEach(el=>{
     el.addEventListener('click', ()=>{
       activeId = el.dataset.id; window._pickedRowId = el.dataset.id;
@@ -2584,6 +2608,7 @@ async function importAudio(files){
   }
   if(btn) btn.textContent=label;
   alert(`انرفع ${ok} من ${jobs.length}` + (fail.length ? '\nما انرفع: '+fail.join('، ') : ''));
+  loadAudioKeys();
 }
 document.addEventListener('click', e=>{ if(e.target && e.target.id==='btnAudioImport') startAudioImport(); });
 
