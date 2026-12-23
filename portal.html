@@ -311,7 +311,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 77 ✅ — تعديل 2026-12-22</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 81 ✅ — تعديل 2026-12-23</div>
 </div>
 
 
@@ -692,6 +692,55 @@ function speakWelcome(sub){
     speechSynthesis.cancel(); speechSynthesis.speak(u); return true;
   }catch(e){ return false; }
 }
+// ---------- مقاطع الأسماء المسجلة ----------
+let _nameMap=undefined;
+function normAr(s){ return String(s||'').trim().replace(/[\u064B-\u065F]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' '); }
+async function loadNameMap(){
+  if(_nameMap!==undefined) return _nameMap;
+  try{ const r=await fetch('audio/names.json',{cache:'no-cache'}); if(!r.ok) throw 0; const j=await r.json(); const m={}; for(const k in j) m[normAr(k)]=j[k]; _nameMap=m; }catch(e){ _nameMap=null; }
+  return _nameMap;
+}
+// تشغيل مقاطع بالترتيب: كل مقطع يبدأ بعد ما يخلص اللي قبله
+function playSeq(files){
+  return new Promise(res=>{
+    let i=0;
+    const next=()=>{
+      if(i>=files.length) return res(true);
+      const a=new Audio(files[i++]);
+      a.onended=next;
+      a.onerror=()=>res(false);
+      a.play().catch(()=>res(false));
+    };
+    next();
+  });
+}
+// الترحيب: 001 (أهلاً وسهلاً بك عزيزي المشترك) ← اسم المشترك ← 002 (أنت الآن في صفحة اشتراكك...) ← تنبيه الاشتراك ← 007 (عليك دين)
+function expiryClip(sub){
+  if(!sub.expiryDate) return null;
+  const exp=new Date(sub.expiryDate+'T'+(sub.expiryTime||'23:59')+':00');
+  const r=exp-Date.now(); if(isNaN(r)||r<=0) return null;
+  const d=r/86400000;
+  if(d<1) return '003.mp3';
+  const n=Math.floor(d);
+  if(n===1) return '005.mp3';
+  if(n===2) return '004.mp3';
+  if(n===3) return '006.mp3';
+  return null;
+}
+// مقطع الاسم: أول شي من السحابة (جدول qasm_audio)، وإذا ما لقاه يرجع لملف names.json بالمجلد
+async function nameClipSrc(sub){
+  try{ const b=await rpcP('qasm_audio_get',{p_key: normAr(sub.name)}); if(b) return 'data:audio/mpeg;base64,'+b; }catch(e){}
+  const m=await loadNameMap(); const f=m && m[normAr(sub.name)];
+  return f ? 'audio/'+f : null;
+}
+async function playNameClip(sub){
+  const nsrc=await nameClipSrc(sub); if(!nsrc) return false;
+  const seq=['audio/001.mp3', nsrc, 'audio/002.mp3'];
+  const ex=expiryClip(sub); if(ex) seq.push('audio/'+ex);
+  if(remainingDebtOf(sub)>0) seq.push('audio/007.mp3');
+  return await playSeq(seq);
+}
+async function welcomeAny(sub){ if(!(await playNameClip(sub))) speakWelcome(sub); }
 function render(v){
   try{ const d=new Date(); const lu=document.getElementById('lastUp'); if(lu) lu.textContent='آخر تحديث: '+d.toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}); }catch(e){}
   const sub = toSub(v);
@@ -703,8 +752,8 @@ function render(v){
   let wb=document.getElementById('welcomeBtnHost');
   if(!wb){ wb=document.createElement('div'); wb.id='welcomeBtnHost'; wb.style.cssText='text-align:center; margin:0 0 8px;'; $('cardHost').parentNode.insertBefore(wb,$('cardHost')); }
   wb.innerHTML='<button type="button" id="btnWelcome" style="background:#0b7a8a; color:#fff; border:0; border-radius:10px; padding:8px 14px; font-family:inherit; font-size:14px; cursor:pointer;">🔊 استمع للترحيب</button>';
-  $('btnWelcome').onclick=()=>speakWelcome(sub);
-  if(!_welcomed){ _welcomed=true; try{ speakWelcome(sub); }catch(e){} }
+  $('btnWelcome').onclick=()=>welcomeAny(sub);
+  if(!_welcomed){ _welcomed=true; try{ welcomeAny(sub); }catch(e){} }
   const ex=buildExtras(v); $('extraTop').innerHTML=ex.top; $('extraBot').innerHTML=ex.bot; try{ setupTicker(); }catch(e){} try{ setupFeedback(v); }catch(e){} try{ setupDebtPay(v, sub); }catch(e){}
   $('result').style.display = 'block'; $('loginCard').style.display = 'none'; $('hero').style.display='none';
   fit();

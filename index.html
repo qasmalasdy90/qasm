@@ -690,7 +690,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.24 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.25 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <div style="display:flex; gap:6px;">
@@ -817,6 +817,7 @@ async function cloudLogout(){
       <div id="subsTop" style="position:sticky; top:0; z-index:5; background:var(--bg,#eef1ec); padding-bottom:4px;">
       <button type="button" class="subs-close" id="subsCloseTop">▲ إغلاق قائمة المشتركين</button>
       <button class="add-btn" id="btnNew" style="display:block; width:100%; margin:6px 0;">+ مشترك جديد</button>
+      <button class="add-btn" id="btnAudioImport" style="display:block; width:100%; margin:6px 0;">🎙 استيراد المقاطع الجاهزة</button>
       <div id="listFilters" style="display:flex; flex-wrap:wrap; gap:5px; margin:6px 0 8px;"></div>
       <input class="search" id="search" placeholder="بحث بالاسم أو الهاتف...">
       </div>
@@ -2529,7 +2530,65 @@ function formTemplate(sub){
   `;
 }
 
+// ---------- صوت الاسم (يتحفظ بالسحابة، الإدارة فقط) ----------
+function audioKeyOf(name){ return String(name||'').trim().replace(/[\u064B-\u065F]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' '); }
+function fileToB64(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=()=>rej(new Error('read')); r.readAsDataURL(file); }); }
+async function audioHas(key){ const {data,error}=await sb.rpc('qasm_audio_list',{p_pass:cloudUser.pass}); if(error) return null; return Array.isArray(data) && data.includes(key); }
+function addAudioBlock(sub){
+  const tb=document.querySelector('#main .toolbar')||document.querySelector('.toolbar'); if(!tb) return;
+  const old=document.getElementById('audioBlock'); if(old) old.remove();
+  const box=document.createElement('div'); box.id='audioBlock'; box.className='card'; box.style.cssText='max-width:640px; margin-bottom:10px;';
+  box.innerHTML='<h3>🎙 صوت الاسم</h3><div id="audioSt" style="font-size:13px; margin-bottom:6px;">...</div>'
+    +'<input type="file" id="audioFile" accept="audio/*" style="font-size:13px;">'
+    +'<div style="display:flex; gap:6px; margin-top:8px;"><button type="button" class="tbtn primary" id="audioSave">💾 حفظ الصوت</button><button type="button" class="tbtn" id="audioDel">🗑 حذف</button></div>'
+    +'<div id="audioMsg" style="font-size:12px; margin-top:6px;"></div>';
+  tb.insertAdjacentElement('afterend', box);
+  const key=audioKeyOf(sub.name);
+  const msg=(t)=>{ const m=document.getElementById('audioMsg'); if(m) m.textContent=t; };
+  const refresh=async()=>{ const has=await audioHas(key); const st=document.getElementById('audioSt'); if(st) st.textContent = has===null ? '⚪ ما قدر يتحقق من السحابة' : has ? '✅ عنده مقطع محفوظ' : '⚪ ما عنده مقطع بعد'; };
+  refresh();
+  document.getElementById('audioSave').onclick=async()=>{
+    const f=document.getElementById('audioFile').files[0];
+    if(!f){ msg('اختر ملف الصوت أول'); return; }
+    if(f.size>600*1024){ msg('الملف كبير (أكثر من 600 كيلوبايت)'); return; }
+    msg('جاري الحفظ...');
+    try{ const b=await fileToB64(f); const {error}=await sb.rpc('qasm_audio_put',{p_pass:cloudUser.pass,p_key:key,p_b64:b}); if(error) throw error; msg('✅ انحفظ'); refresh(); }
+    catch(e){ msg('❌ ما انحفظ: '+(e.message||e)); }
+  };
+  document.getElementById('audioDel').onclick=async()=>{
+    if(!confirm('تحذف مقطع هذا الاسم؟')) return;
+    try{ const {error}=await sb.rpc('qasm_audio_del',{p_pass:cloudUser.pass,p_key:key}); if(error) throw error; msg('تم الحذف'); refresh(); }
+    catch(e){ msg('❌ ما انحذف: '+(e.message||e)); }
+  };
+}
+// استيراد الجاهز: ملف names.json + مقاطع mp3 (من مجلد audio)
+function startAudioImport(){
+  if(!sb||!cloudUser){ alert('السحابة غير متصلة'); return; }
+  const inp=document.createElement('input'); inp.type='file'; inp.multiple=true; inp.accept='.mp3,.json,audio/mpeg,application/json';
+  inp.onchange=()=>importAudio([...inp.files]);
+  inp.click();
+}
+async function importAudio(files){
+  const btn=document.getElementById('btnAudioImport'); const label=btn?btn.textContent:'';
+  const jf=files.find(f=>/\.json$/i.test(f.name));
+  if(!jf){ alert('ما لقيت ملف names.json بين الملفات'); return; }
+  let map; try{ map=JSON.parse(await jf.text()); }catch(e){ alert('ملف names.json ما يتقرأ'); return; }
+  const byFile={}; files.filter(f=>/\.mp3$/i.test(f.name)).forEach(f=>byFile[f.name]=f);
+  const jobs=Object.entries(map).filter(([n,f])=>byFile[f]);
+  let ok=0; const fail=[];
+  for(let i=0;i<jobs.length;i++){
+    const [n,f]=jobs[i];
+    if(btn) btn.textContent=`⏳ رفع ${i+1} من ${jobs.length}`;
+    try{ const b=await fileToB64(byFile[f]); const {error}=await sb.rpc('qasm_audio_put',{p_pass:cloudUser.pass,p_key:audioKeyOf(n),p_b64:b}); if(error) throw error; ok++; }
+    catch(e){ fail.push(n); }
+  }
+  if(btn) btn.textContent=label;
+  alert(`انرفع ${ok} من ${jobs.length}` + (fail.length ? '\nما انرفع: '+fail.join('، ') : ''));
+}
+document.addEventListener('click', e=>{ if(e.target && e.target.id==='btnAudioImport') startAudioImport(); });
+
 function bindForm(sub){
+  if(sub){ try{ addAudioBlock(sub); }catch(e){} }
   let formPhotos = sub ? (sub.photos && sub.photos.length ? sub.photos.slice() : (sub.photo ? [{src:sub.photo, date:sub.photoDate}] : [])) : [];
 
   // Typing/picking the subscription start hour auto-fills the same hour as the expiry
