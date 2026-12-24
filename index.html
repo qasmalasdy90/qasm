@@ -690,7 +690,7 @@ async function cloudLogout(){
       <div id="towerBalInfo" style="font-size:11.5px; color:#094f5c; margin-bottom:4px;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="logo"><span>EARTH</span><span>LINK</span></div>
-        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.26 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
+        <div style="text-align:left;"><div id="cloudStatus" style="font-size:12px; color:#7a7267; text-align:left; white-space:nowrap;">☁️ ...</div><div id="appVersion" style="font-size:11px; color:#0d6e7f; font-weight:700; margin-top:2px; white-space:nowrap;">النسخة 4.28 ✅</div><div id="appUpd" style="font-size:10.5px; color:#7a7267; margin-top:2px; white-space:nowrap;">آخر تحديث: --</div><button type="button" id="btnAppUpd" style="margin-top:3px; padding:3px 9px; border:1px solid #9cc0ea; background:#e8f1fb; color:#1662ad; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">🔄 تحديث الآن</button></div>
       </div>
     </div>
     <div style="display:flex; gap:6px;">
@@ -2592,19 +2592,40 @@ function startAudioImport(){
   inp.onchange=()=>importAudio([...inp.files]);
   inp.click();
 }
+// مفتاح الرفع من اسم الملف بدون ملف مفاتيح:
+// 001 إلى 007 (أو أي رقم من 3 خانات) = رسالة ترحيب/تنبيه باسم __رقم
+// أي اسم ثاني = اسم المشترك
+// الساعات: 1 إلى 24 باسم رقم (4.mp3) ← __h04
+// الأيام: يوم 1 إلى يوم 30 (يوم 5.mp3) ← __d05
+function keyFromFileName(fname){
+  const stem=String(fname||'').replace(/\.mp3$/i,'').trim();
+  if(/^\d{3}$/.test(stem)) return '__'+stem;
+  let m=stem.match(/^(\d{1,2})$/);
+  if(m && +m[1]>=1 && +m[1]<=24) return '__h'+String(+m[1]).padStart(2,'0');
+  m=stem.match(/^يوم\s*(\d{1,2})$/);
+  if(m && +m[1]>=1 && +m[1]<=30) return '__d'+String(+m[1]).padStart(2,'0');
+  return audioKeyOf(stem);
+}
 async function importAudio(files){
   const btn=document.getElementById('btnAudioImport'); const label=btn?btn.textContent:'';
+  const mp3s=files.filter(f=>/\.mp3$/i.test(f.name));
+  if(!mp3s.length){ alert('ما لقيت ملفات mp3'); return; }
+  // لو موجود names.json نستعمله، وإلا نستعمل أسماء الملفات مباشرة
   const jf=files.find(f=>/\.json$/i.test(f.name));
-  if(!jf){ alert('ما لقيت ملف names.json بين الملفات'); return; }
-  let map; try{ map=JSON.parse(await jf.text()); }catch(e){ alert('ملف names.json ما يتقرأ'); return; }
-  const byFile={}; files.filter(f=>/\.mp3$/i.test(f.name)).forEach(f=>byFile[f.name]=f);
-  const jobs=Object.entries(map).filter(([n,f])=>byFile[f]);
+  let jobs=[];
+  if(jf){
+    let map; try{ map=JSON.parse(await jf.text()); }catch(e){ alert('ملف names.json ما يتقرأ'); return; }
+    const byFile={}; mp3s.forEach(f=>byFile[f.name]=f);
+    jobs=Object.entries(map).filter(([n,f])=>byFile[f]).map(([n,f])=>({key:audioKeyOf(n), file:byFile[f], label:n}));
+  } else {
+    jobs=mp3s.map(f=>({key:keyFromFileName(f.name), file:f, label:f.name}));
+  }
   let ok=0; const fail=[];
   for(let i=0;i<jobs.length;i++){
-    const [n,f]=jobs[i];
+    const j=jobs[i];
     if(btn) btn.textContent=`⏳ رفع ${i+1} من ${jobs.length}`;
-    try{ const b=await fileToB64(byFile[f]); const {error}=await sb.rpc('qasm_audio_put',{p_pass:cloudUser.pass,p_key:audioKeyOf(n),p_b64:b}); if(error) throw error; ok++; }
-    catch(e){ fail.push(n); }
+    try{ const b=await fileToB64(j.file); const {error}=await sb.rpc('qasm_audio_put',{p_pass:cloudUser.pass,p_key:j.key,p_b64:b}); if(error) throw error; ok++; }
+    catch(e){ fail.push(j.label); }
   }
   if(btn) btn.textContent=label;
   alert(`انرفع ${ok} من ${jobs.length}` + (fail.length ? '\nما انرفع: '+fail.join('، ') : ''));
