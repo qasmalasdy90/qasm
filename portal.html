@@ -311,7 +311,7 @@ a.wa{display:block; text-align:center; text-decoration:none; background:#e8f5ec;
     <div class="err" id="err"></div>
   </div>
   <div id="result"><button id="btnAddHome" style="display:block; width:100%; margin:0 0 12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#d9a230,#e8b94a); color:#3a2a00; font-family:inherit; font-size:16.5px; font-weight:800; box-shadow:0 4px 12px rgba(217,162,48,.4);">📲 أضف الوصل للشاشة الرئيسية</button><div id="extraTop"></div><div id="cardHost"></div><div id="extraBot"></div><button class="again" id="btnRefresh" style="background:#e8f5ec; border-color:#25a35a; color:#1e7a45; font-weight:700;">🔄 تحديث الآن</button><div id="lastUp" style="text-align:center; font-size:12px; color:#777; margin:6px 0;"></div></div>
-  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 85 ✅ — تعديل 2026-12-24</div>
+  <div style="text-align:center; font-size:11px; color:#9aa; margin-top:10px;">النسخة 86 ✅ — تعديل 2026-12-24</div>
 </div>
 
 
@@ -727,7 +727,7 @@ function expiryClip(sub){
   const exp=new Date(sub.expiryDate+'T'+(sub.expiryTime||'23:59')+':00');
   const r=exp-Date.now(); if(isNaN(r)||r<=0) return null;
   if(r<=86400000){
-    const h=Math.min(24,Math.max(1,Math.ceil(r/3600000)));
+    const h=Math.min(24,Math.max(1,Math.floor(r/3600000)));
     return '__h'+String(h).padStart(2,'0');
   }
   const d=Math.floor(r/86400000);
